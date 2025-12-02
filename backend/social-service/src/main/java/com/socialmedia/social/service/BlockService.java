@@ -1,0 +1,103 @@
+package com.socialmedia.social.service;
+
+import com.socialmedia.social.dto.BlockRequest;
+import com.socialmedia.social.dto.BlockedUserResponse;
+import com.socialmedia.social.entity.BlockedUser;
+import com.socialmedia.social.repository.BlockedUserRepository;
+import com.socialmedia.social.repository.FollowerRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+
+@Service
+@RequiredArgsConstructor
+public class BlockService {
+    
+    private final BlockedUserRepository blockedUserRepository;
+    private final FollowerRepository followerRepository;
+    @Transactional
+    public BlockedUserResponse blockUser(Long blockerId, Long blockedId, BlockRequest request) {
+        if (blockerId.equals(blockedId)) {
+            throw new RuntimeException("Cannot block yourself");
+        }
+        
+        if (blockedUserRepository.existsByBlockerIdAndBlockedId(blockerId, blockedId)) {
+            throw new RuntimeException("User is already blocked");
+        }
+        
+        BlockedUser blockedUser = new BlockedUser();
+        blockedUser.setBlockerId(blockerId);
+        blockedUser.setBlockedId(blockedId);
+        blockedUser.setReason(request != null ? request.getReason() : null);
+        
+        BlockedUser saved = blockedUserRepository.save(blockedUser);
+        
+        removeFollowRelationships(blockerId, blockedId);
+        
+        return mapToResponse(saved);
+    }
+    
+    @Transactional
+    public void unblockUser(Long blockerId, Long blockedId) {
+        BlockedUser blockedUser = blockedUserRepository.findByBlockerIdAndBlockedId(blockerId, blockedId)
+                .orElseThrow(() -> new RuntimeException("Block relationship not found"));
+        
+        blockedUserRepository.delete(blockedUser);
+    }
+    
+    @Transactional(readOnly = true)
+    public boolean isBlocked(Long blockerId, Long blockedId) {
+        return blockedUserRepository.existsByBlockerIdAndBlockedId(blockerId, blockedId);
+    }
+    
+    
+    @Transactional(readOnly = true)
+    public boolean isEitherBlocked(Long userId1, Long userId2) {
+        return blockedUserRepository.isEitherBlocked(userId1, userId2);
+    }
+    
+    
+    @Transactional(readOnly = true)
+    public Page<BlockedUserResponse> getBlockedUsers(Long blockerId, Pageable pageable) {
+        Page<BlockedUser> blockedUsers = blockedUserRepository.findByBlockerIdOrderByCreatedAtDesc(blockerId, pageable);
+        return blockedUsers.map(this::mapToResponse);
+    }
+    
+   
+    @Transactional(readOnly = true)
+    public List<Long> getBlockedUserIds(Long blockerId) {
+        return blockedUserRepository.findBlockedIdsByBlockerId(blockerId);
+    }
+    
+    
+    @Transactional(readOnly = true)
+    public List<Long> getBlockerUserIds(Long blockedId) {
+        return blockedUserRepository.findBlockerIdsByBlockedId(blockedId);
+    }
+    
+    
+    @Transactional(readOnly = true)
+    public long countBlockedUsers(Long blockerId) {
+        return blockedUserRepository.countByBlockerId(blockerId);
+    }
+    
+    private void removeFollowRelationships(Long userId1, Long userId2) {
+        followerRepository.findByFollowerIdAndFollowingId(userId1, userId2)
+                .ifPresent(followerRepository::delete);
+        followerRepository.findByFollowerIdAndFollowingId(userId2, userId1)
+                .ifPresent(followerRepository::delete);
+    }
+    private BlockedUserResponse mapToResponse(BlockedUser blockedUser) {
+        return BlockedUserResponse.builder()
+                .id(blockedUser.getId())
+                .blockedUserId(blockedUser.getBlockedId())
+                .blockedUsername(null)
+                .reason(blockedUser.getReason())
+                .blockedAt(blockedUser.getCreatedAt())
+                .build();
+    }
+}

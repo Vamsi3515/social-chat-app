@@ -1,0 +1,89 @@
+package com.socialmedia.social.service;
+
+import com.socialmedia.social.entity.Comment;
+import com.socialmedia.social.entity.Like;
+import com.socialmedia.social.entity.Like.LikeTargetType;
+import com.socialmedia.social.entity.Post;
+import com.socialmedia.social.repository.CommentRepository;
+import com.socialmedia.social.repository.LikeRepository;
+import com.socialmedia.social.repository.PostRepository;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+@Service
+@RequiredArgsConstructor
+public class LikeService {
+
+    private final LikeRepository likeRepository;
+    private final PostRepository postRepository;
+    private final CommentRepository commentRepository;
+
+    @Transactional
+    public void likePost(Long postId, Long userId) {
+        if (likeRepository.existsByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.POST, postId)) {
+            throw new RuntimeException("Post already liked");
+        }
+        
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        Like like = new Like();
+        like.setUserId(userId);
+        like.setTargetType(LikeTargetType.POST);
+        like.setTargetId(postId);
+        
+        likeRepository.save(like);
+        
+        post.setLikesCount(post.getLikesCount() + 1);
+        postRepository.save(post);
+    }
+
+    @Transactional
+    public void unlikePost(Long postId, Long userId) {
+        Like like = likeRepository.findByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.POST, postId)
+                .orElseThrow(() -> new RuntimeException("Like not found"));
+        
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        likeRepository.delete(like);
+        
+        post.setLikesCount(Math.max(0, post.getLikesCount() - 1));
+        postRepository.save(post);
+    }
+
+    @Transactional
+    public void likeComment(Long commentId, Long userId) {
+        if (likeRepository.existsByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.COMMENT, commentId)) {
+            throw new RuntimeException("Comment already liked");
+        }
+        
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
+        
+        Like like = new Like();
+        like.setUserId(userId);
+        like.setTargetType(LikeTargetType.COMMENT);
+        like.setTargetId(commentId);
+        
+        likeRepository.save(like);
+        
+        comment.setLikesCount(comment.getLikesCount() + 1);
+        commentRepository.save(comment);
+    }
+
+    @Transactional
+    public void unlikeComment(Long commentId, Long userId) {
+        Like like = likeRepository.findByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.COMMENT, commentId)
+                .orElseThrow(() -> new RuntimeException("Like not found"));
+        
+        Comment comment = commentRepository.findById(commentId)
+                .orElseThrow(() -> new RuntimeException("Comment not found"));
+        
+        likeRepository.delete(like);
+        
+        comment.setLikesCount(Math.max(0, comment.getLikesCount() - 1));
+        commentRepository.save(comment);
+    }
+}

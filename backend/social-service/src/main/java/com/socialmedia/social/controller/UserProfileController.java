@@ -1,0 +1,217 @@
+package com.socialmedia.social.controller;
+
+import com.socialmedia.social.dto.UserProfileRequest;
+import com.socialmedia.social.dto.UserProfileResponse;
+import com.socialmedia.social.dto.UserSearchResult;
+import com.socialmedia.social.service.UserProfileService;
+import io.swagger.v3.oas.annotations.Operation;
+import io.swagger.v3.oas.annotations.Parameter;
+import io.swagger.v3.oas.annotations.responses.ApiResponse;
+import io.swagger.v3.oas.annotations.responses.ApiResponses;
+import io.swagger.v3.oas.annotations.tags.Tag;
+import jakarta.validation.Valid;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.Sort;
+import org.springframework.http.ResponseEntity;
+import org.springframework.web.bind.annotation.*;
+
+import java.util.List;
+
+@RestController
+@RequestMapping("/profiles")
+@RequiredArgsConstructor
+@Tag(name = "User Profiles", description = "View and manage user profiles")
+public class UserProfileController {
+    
+    private final UserProfileService userProfileService;
+    
+    @GetMapping("/me")
+    @Operation(
+        summary = "Get my profile",
+        description = "Get the profile of the authenticated user"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required"),
+        @ApiResponse(responseCode = "404", description = "Profile not found")
+    })
+    public ResponseEntity<UserProfileResponse> getMyProfile(
+            @Parameter(hidden = true) @RequestAttribute("userId") Long userId) {
+        
+        UserProfileResponse profile = userProfileService.getProfile(userId, userId);
+        return ResponseEntity.ok(profile);
+    }
+    
+    @PutMapping("/me")
+    @Operation(
+        summary = "Update my profile",
+        description = "Update the profile information of the authenticated user"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profile updated successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<UserProfileResponse> updateMyProfile(
+            @Parameter(hidden = true) @RequestAttribute("userId") Long userId,
+            @Valid @RequestBody UserProfileRequest request) {
+        
+        UserProfileResponse profile = userProfileService.updateProfile(userId, request);
+        return ResponseEntity.ok(profile);
+    }
+    
+    @GetMapping("/user/{userId}")
+    @Operation(
+        summary = "Get user profile by ID",
+        description = "Get the profile of a specific user by their user ID"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required"),
+        @ApiResponse(responseCode = "404", description = "Profile not found")
+    })
+    public ResponseEntity<UserProfileResponse> getUserProfile(
+            @Parameter(description = "User ID") @PathVariable Long userId,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        UserProfileResponse profile = userProfileService.getProfile(userId, requestingUserId);
+        return ResponseEntity.ok(profile);
+    }
+    
+    @GetMapping("/username/{username}")
+    @Operation(
+        summary = "Get user profile by username",
+        description = "Get the profile of a specific user by their username"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profile retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required"),
+        @ApiResponse(responseCode = "404", description = "Profile not found")
+    })
+    public ResponseEntity<UserProfileResponse> getUserProfileByUsername(
+            @Parameter(description = "Username") @PathVariable String username,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        UserProfileResponse profile = userProfileService.getProfileByUsername(username, requestingUserId);
+        return ResponseEntity.ok(profile);
+    }
+    
+    @GetMapping("/search")
+    @Operation(
+        summary = "Search users",
+        description = "Search for users by username or full name. Returns paginated results."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Search completed successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid search query"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<Page<UserSearchResult>> searchUsers(
+            @Parameter(description = "Search query (username or name)") @RequestParam String query,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UserSearchResult> results = userProfileService.searchUsers(query, requestingUserId, pageable);
+        return ResponseEntity.ok(results);
+    }
+    
+    @GetMapping("/search/public")
+    @Operation(
+        summary = "Search public users",
+        description = "Search for users with public profiles only"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Search completed successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<Page<UserSearchResult>> searchPublicUsers(
+            @Parameter(description = "Search query") @RequestParam String query,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UserSearchResult> results = userProfileService.searchPublicUsers(query, requestingUserId, pageable);
+        return ResponseEntity.ok(results);
+    }
+    
+    @GetMapping("/suggested")
+    @Operation(
+        summary = "Get suggested users",
+        description = "Get a list of users you might want to follow (users you don't currently follow)"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Suggestions retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<Page<UserSearchResult>> getSuggestedUsers(
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UserSearchResult> results = userProfileService.getSuggestedUsers(requestingUserId, pageable);
+        return ResponseEntity.ok(results);
+    }
+    
+    @GetMapping("/verified")
+    @Operation(
+        summary = "Get verified users",
+        description = "Get a list of verified users on the platform"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Verified users retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<Page<UserSearchResult>> getVerifiedUsers(
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UserSearchResult> results = userProfileService.getVerifiedUsers(requestingUserId, pageable);
+        return ResponseEntity.ok(results);
+    }
+    
+    @GetMapping("/location")
+    @Operation(
+        summary = "Search users by location",
+        description = "Find users in a specific location"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Search completed successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<Page<UserSearchResult>> searchByLocation(
+            @Parameter(description = "Location to search") @RequestParam String location,
+            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
+            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        Pageable pageable = PageRequest.of(page, size);
+        Page<UserSearchResult> results = userProfileService.searchByLocation(location, requestingUserId, pageable);
+        return ResponseEntity.ok(results);
+    }
+    
+    @PostMapping("/bulk")
+    @Operation(
+        summary = "Get user profiles in bulk",
+        description = "Get multiple user profiles by their IDs (useful for follower/following lists)"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profiles retrieved successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<List<UserSearchResult>> getUserProfilesBulk(
+            @RequestBody List<Long> userIds,
+            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+        
+        List<UserSearchResult> results = userProfileService.getUserProfilesByIds(userIds, requestingUserId);
+        return ResponseEntity.ok(results);
+    }
+}

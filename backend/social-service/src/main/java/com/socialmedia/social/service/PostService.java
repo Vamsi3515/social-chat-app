@@ -1,0 +1,138 @@
+package com.socialmedia.social.service;
+
+import com.socialmedia.social.dto.PostRequest;
+import com.socialmedia.social.dto.PostResponse;
+import com.socialmedia.social.entity.Post;
+import com.socialmedia.social.repository.*;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.Pageable;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class PostService {
+
+    private final PostRepository postRepository;
+    private final LikeRepository likeRepository;
+    private final SaveRepository saveRepository;
+    private final CommentRepository commentRepository;
+    private final ShareRepository shareRepository;
+    private final FollowerService followerService;
+    private final BlockService blockService;
+
+    @Transactional
+    public PostResponse createPost(PostRequest request, Long userId) {
+        Post post = new Post();
+        post.setUserId(userId);
+        post.setContent(request.getContent());
+        post.setImageUrls(request.getImageUrls());
+        post.setIsPublic(request.getIsPublic());
+        
+        Post savedPost = postRepository.save(post);
+        return mapToResponse(savedPost, userId);
+    }
+
+    @Transactional
+    public PostResponse updatePost(Long postId, PostRequest request, Long userId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        if (!post.getUserId().equals(userId)) {
+            throw new RuntimeException("Unauthorized to update this post");
+        }
+        
+        post.setContent(request.getContent());
+        post.setImageUrls(request.getImageUrls());
+        post.setIsPublic(request.getIsPublic());
+        
+        Post updatedPost = postRepository.save(post);
+        return mapToResponse(updatedPost, userId);
+    }
+
+    @Transactional
+    public void deletePost(Long postId, Long userId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        if (!post.getUserId().equals(userId)) {
+            throw new RuntimeException("Unauthorized to delete this post");
+        }
+        
+        commentRepository.deleteByPostId(postId);
+        likeRepository.deleteByTargetTypeAndTargetId(com.socialmedia.social.entity.Like.LikeTargetType.POST, postId);
+        saveRepository.deleteByPostId(postId);
+        shareRepository.deleteByPostId(postId);
+        
+        postRepository.delete(post);
+    }
+
+    @Transactional(readOnly = true)
+    public PostResponse getPost(Long postId, Long userId) {
+        Post post = postRepository.findById(postId)
+                .orElseThrow(() -> new RuntimeException("Post not found"));
+        return mapToResponse(post, userId);
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostResponse> getUserPosts(Long targetUserId, Long currentUserId, Pageable pageable) {
+        Page<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(targetUserId, pageable);
+        return posts.map(post -> mapToResponse(post, currentUserId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostResponse> getPublicPosts(Long userId, Pageable pageable) {
+        Page<Post> posts = postRepository.findByIsPublicTrueOrderByCreatedAtDesc(pageable);
+        return posts.map(post -> mapToResponse(post, userId));
+    }
+
+    @Transactional(readOnly = true)
+    public Page<PostResponse> getFeed(Long userId, Pageable pageable) {
+        List<Long> followingIds = followerService.getFollowingIds(userId);
+        
+        followingIds.add(userId);
+        
+        List<Long> blockedUserIds = blockService.getBlockedUserIds(userId);
+        List<Long> blockerUserIds = blockService.getBlockerUserIds(userId);
+        
+        followingIds = followingIds.stream()
+            .filter(id -> !blockedUserIds.contains(id) && !blockerUserIds.contains(id))
+            .collect(Collectors.toList());
+        
+        if (followingIds.isEmpty()) {
+            return Page.empty(pageable);
+        }
+        
+        Page<Post> posts = postRepository.findByUserIdIn(followingIds, pageable);
+        return posts.map(post -> mapToResponse(post, userId));
+    }
+
+    private PostResponse mapToResponse(Post post, Long userId) {
+        PostResponse response = new PostResponse();
+        response.setId(post.getId());
+        response.setUserId(post.getUserId());
+        response.setContent(post.getContent());
+        response.setImageUrls(post.getImageUrls());
+        response.setIsPublic(post.getIsPublic());
+        response.setLikesCount(post.getLikesCount());
+        response.setCommentsCount(post.getCommentsCount());
+        response.setSharesCount(post.getSharesCount());
+        response.setSavesCount(post.getSavesCount());
+        response.setCreatedAt(post.getCreatedAt());
+        response.setUpdatedAt(post.getUpdatedAt());
+        
+        if (userId != null) {
+            response.setIsLikedByCurrentUser(
+                likeRepository.existsByUserIdAndTargetTypeAndTargetId(
+                    userId, com.socialmedia.social.entity.Like.LikeTargetType.POST, post.getId()));
+            response.setIsSavedByCurrentUser(
+                saveRepository.existsByUserIdAndPostId(userId, post.getId()));
+        }
+        
+        return response;
+    }
+}
