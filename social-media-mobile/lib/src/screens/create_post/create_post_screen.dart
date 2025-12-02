@@ -1,0 +1,369 @@
+import 'dart:io';
+
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:fluttertoast/fluttertoast.dart';
+import 'package:video_player/video_player.dart';
+
+import '../../components/media_picker.dart';
+import '../../components/media_preview_carousel.dart';
+import '../../models/selected_media.dart';
+import '../../models/post.dart';
+import '../../services/media_service.dart';
+import '../../services/post_service.dart';
+
+class CreatePostScreen extends ConsumerStatefulWidget {
+  const CreatePostScreen({super.key});
+
+  @override
+  ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
+}
+
+class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with SingleTickerProviderStateMixin {
+  final _controller = TextEditingController();
+  final _mediaPicker = MediaPicker();
+  final List<SelectedMedia> _selected = [];
+  bool _uploading = false;
+  double _progress = 0.0;
+  List<String> _tags = [];
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  Future<void> _openPickerSheet() async {
+    showModalBottomSheet(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.photo_library),
+              title: const Text('Pick Photos'),
+              onTap: () async {
+                Navigator.of(c).pop();
+                final items = await _mediaPicker.pickImages();
+                if (items.isNotEmpty) setState(() => _selected.addAll(items));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.video_library),
+              title: const Text('Pick Video'),
+              onTap: () async {
+                Navigator.of(c).pop();
+                final item = await _mediaPicker.pickVideo();
+                if (item != null) setState(() => _selected.add(item));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.camera_alt),
+              title: const Text('Take Photo'),
+              onTap: () async {
+                Navigator.of(c).pop();
+                final item = await _mediaPicker.takePhoto();
+                if (item != null) setState(() => _selected.add(item));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.videocam),
+              title: const Text('Take Video'),
+              onTap: () async {
+                Navigator.of(c).pop();
+                final item = await _mediaPicker.takeVideo();
+                if (item != null) setState(() => _selected.add(item));
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.close),
+              title: const Text('Cancel'),
+              onTap: () => Navigator.of(c).pop(),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Future<void> _post() async {
+    if (_controller.text.trim().isEmpty && _selected.isEmpty) return;
+    setState(() {
+      _uploading = true;
+      _progress = 0.0;
+    });
+
+    final total = _selected.isEmpty ? 1 : _selected.length;
+    var completed = 0;
+
+    for (final m in _selected) {
+      await MediaService.uploadMedia(m, (p) {
+        setState(() {
+          _progress = (completed + p) / total;
+        });
+      });
+      completed++;
+    }
+
+    // create new post
+    final post = Post(
+      id: DateTime.now().millisecondsSinceEpoch.toString(),
+      authorName: 'You',
+      timestamp: DateTime.now(),
+      content: _controller.text.trim(),
+      media: List.from(_selected),
+    );
+
+    ref.read(postProvider.notifier).addPost(post);
+
+    setState(() {
+      _uploading = false;
+      _progress = 0.0;
+      _selected.clear();
+      _controller.clear();
+    });
+
+    Fluttertoast.showToast(msg: 'Posted successfully');
+    try {
+      Navigator.of(context).pop();
+    } catch (_) {}
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final primary = theme.colorScheme.primary;
+    final canPost = _controller.text.trim().isNotEmpty || _selected.isNotEmpty;
+
+    return Scaffold(
+      appBar: AppBar(
+        elevation: 0,
+        backgroundColor: theme.cardColor,
+        leading: IconButton(
+          icon: Icon(Icons.arrow_back, color: theme.iconTheme.color ?? Colors.black87),
+          onPressed: () => Navigator.of(context).pop(),
+        ),
+        title: Text('Create Post', style: TextStyle(color: primary, fontWeight: FontWeight.w700)),
+        actions: [
+          Padding(
+            padding: const EdgeInsets.all(8.0),
+            child: ElevatedButton(
+              onPressed: canPost && !_uploading ? _post : null,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: primary,
+                foregroundColor: Colors.white,
+                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+              ),
+              child: _uploading
+                  ? SizedBox(
+                      width: 100,
+                      child: LinearProgressIndicator(value: _progress, color: Colors.white, backgroundColor: primary.withAlpha((0.3 * 255).round())),
+                    )
+                  : const Text('Post'),
+            ),
+          )
+        ],
+      ),
+      body: SafeArea(
+        child: SingleChildScrollView(
+          padding: const EdgeInsets.all(16),
+          child: Column(
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Row(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  // Avatar initial simple circle
+                  CircleAvatar(radius: 22, backgroundColor: primary, child: Text('AJ', style: TextStyle(color: theme.textTheme.bodyLarge?.color ?? Colors.white))),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        TextField(
+                          controller: _controller,
+                          maxLines: null,
+                          minLines: 5,
+                          decoration: InputDecoration(
+                            hintText: "What's on your mind?",
+                            border: InputBorder.none,
+                          ),
+                        ),
+                        Row(
+                          mainAxisAlignment: MainAxisAlignment.spaceBetween,
+                          children: [
+                            Wrap(
+                              spacing: 8,
+                              children: _tags.map((t) => Chip(label: Text(t))).toList(),
+                            ),
+                            Text('${_controller.text.length}/280', style: TextStyle(color: theme.textTheme.bodySmall?.color, fontSize: 12)),
+                          ],
+                        )
+                      ],
+                    ),
+                  )
+                ],
+              ),
+              const SizedBox(height: 12),
+
+              // Media area
+              GestureDetector(
+                onTap: _openPickerSheet,
+                child: DottedBox(
+                  child: SizedBox(
+                    height: 140,
+                    child: Center(
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.cloud_upload, size: 36, color: theme.iconTheme.color?.withOpacity(0.5)),
+                          const SizedBox(height: 8),
+                          Text('Add photos or videos', style: TextStyle(color: theme.textTheme.bodyMedium?.color)),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+
+              const SizedBox(height: 12),
+
+              MediaPreviewCarousel(
+                items: _selected,
+                onRemove: (m) => setState(() => _selected.removeWhere((e) => e.id == m.id)),
+                onTap: (m) {
+                  if (m.type == MediaType.video) {
+                    showDialog(
+                        context: context,
+                        builder: (_) => VideoPreviewDialog(file: m.file));
+                  }
+                },
+              ),
+
+              const SizedBox(height: 18),
+
+              // action chips
+              Row(
+                children: [
+                  ActionPill(label: 'Photo', color: Colors.purple.shade100, onTap: () async {
+                    final items = await _mediaPicker.pickImages();
+                    if (items.isNotEmpty) setState(() => _selected.addAll(items));
+                  }),
+                  const SizedBox(width: 8),
+                  ActionPill(label: 'Video', color: Colors.green.shade50, onTap: () async {
+                    final item = await _mediaPicker.pickVideo();
+                    if (item != null) setState(() => _selected.add(item));
+                  }),
+                  const SizedBox(width: 8),
+                  ActionPill(label: 'Tag', color: Colors.teal.shade50, onTap: _openTagDialog),
+                ],
+              ),
+
+              const SizedBox(height: 12),
+
+              // privacy toggle
+              Row(
+                children: [
+                  const Text('Privacy:'),
+                  const SizedBox(width: 8),
+                  ToggleButtons(
+                    isSelected: [true, false],
+                    onPressed: (i) {},
+                    children: const [Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('Public')), Padding(padding: EdgeInsets.symmetric(horizontal: 12), child: Text('Friends'))],
+                  ),
+                ],
+              ),
+
+              const SizedBox(height: 40),
+            ],
+          ),
+        ),
+      ),
+    );
+  }
+
+  Future<void> _openTagDialog() async {
+    final sel = await showDialog<List<String>>(
+      context: context,
+      builder: (c) => SimpleDialog(
+        title: const Text('Tag people'),
+        children: [
+          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Alice']), child: const Text('Alice')),
+          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Bob']), child: const Text('Bob')),
+          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Charlie']), child: const Text('Charlie')),
+          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
+        ],
+      ),
+    );
+    if (sel != null && sel.isNotEmpty) setState(() => _tags = sel);
+  }
+}
+
+class DottedBox extends StatelessWidget {
+  final Widget child;
+  const DottedBox({super.key, required this.child});
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(borderRadius: BorderRadius.circular(12), border: Border.all(color: theme.dividerColor, width: 1.5, style: BorderStyle.solid)),
+      child: child,
+    );
+  }
+}
+
+class ActionPill extends StatelessWidget {
+  final String label;
+  final Color color;
+  final VoidCallback onTap;
+  const ActionPill({super.key, required this.label, required this.color, required this.onTap});
+  @override
+  Widget build(BuildContext context) {
+    final luminance = color.computeLuminance();
+    final textColor = luminance > 0.6 ? Colors.black : Colors.white;
+    return GestureDetector(
+      onTap: onTap,
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+        decoration: BoxDecoration(color: color, borderRadius: BorderRadius.circular(12)),
+        child: Text(label, style: TextStyle(color: textColor, fontWeight: FontWeight.w600)),
+      ),
+    );
+  }
+}
+
+class VideoPreviewDialog extends StatefulWidget {
+  final File file;
+  const VideoPreviewDialog({super.key, required this.file});
+  @override
+  State<VideoPreviewDialog> createState() => _VideoPreviewDialogState();
+}
+
+class _VideoPreviewDialogState extends State<VideoPreviewDialog> {
+  late VideoPlayerController _ctl;
+  @override
+  void initState() {
+    super.initState();
+    _ctl = VideoPlayerController.file(widget.file)..initialize().then((_) {
+      setState(() {});
+      _ctl.play();
+    });
+  }
+
+  @override
+  void dispose() {
+    _ctl.dispose();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Dialog(
+      child: AspectRatio(
+        aspectRatio: _ctl.value.aspectRatio,
+        child: VideoPlayer(_ctl),
+      ),
+    );
+  }
+}

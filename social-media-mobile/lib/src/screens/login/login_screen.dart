@@ -1,0 +1,153 @@
+import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
+import '../../components/app_logo.dart';
+import '../../components/custom_text_field.dart';
+import '../../theme/colors.dart';
+
+class LoginScreen extends StatefulWidget {
+  const LoginScreen({super.key});
+
+  @override
+  State<LoginScreen> createState() => _LoginScreenState();
+}
+
+class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+  final TextEditingController _userCtrl = TextEditingController();
+  final TextEditingController _passCtrl = TextEditingController();
+  bool _obscure = true;
+
+  late final AnimationController _animController;
+  late final Animation<Offset> _slide;
+  late final Animation<double> _fade;
+
+  @override
+  void initState() {
+    super.initState();
+    _animController = AnimationController(vsync: this, duration: const Duration(milliseconds: 250));
+    _slide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
+    _fade = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
+    _animController.forward();
+  }
+
+  @override
+  void dispose() {
+    _userCtrl.dispose();
+    _passCtrl.dispose();
+    _animController.dispose();
+    super.dispose();
+  }
+
+  void _login() {
+    final snack = ScaffoldMessenger.of(context);
+    if (_userCtrl.text.isEmpty || _passCtrl.text.isEmpty) {
+      snack.showSnackBar(const SnackBar(content: Text('Please enter credentials')));
+      return;
+    }
+    snack.showSnackBar(const SnackBar(content: Text('Logged in (mock)')));
+    GoRouter.of(context).push('/home');
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final width = MediaQuery.of(context).size.width;
+    final contentWidth = width > 520 ? 520.0 : width * 0.94;
+    return Scaffold(
+      backgroundColor: AppColors.background,
+      body: SafeArea(
+        child: RepaintBoundary(
+          child: Center(
+            child: SlideTransition(
+              position: _slide,
+              child: FadeTransition(
+                opacity: _fade,
+                child: ConstrainedBox(
+                  constraints: BoxConstraints(maxWidth: contentWidth),
+                  child: SingleChildScrollView(
+                    padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: <Widget>[
+                        const SizedBox(height: 8),
+                        const AppLogo(size: 86),
+                        const SizedBox(height: 12),
+                        Text('SocialChat', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                        const SizedBox(height: 8),
+                        Text('Connect with friends and share moments', textAlign: TextAlign.center, style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.muted)),
+                        const SizedBox(height: 22),
+                        CustomTextField(controller: _userCtrl, hintText: 'Email or Username', keyboardType: TextInputType.emailAddress),
+                        const SizedBox(height: 14),
+                        CustomTextField(
+                          controller: _passCtrl,
+                          hintText: 'Password',
+                          obscureText: _obscure,
+                          suffix: IconButton(
+                            icon: Icon(_obscure ? Icons.visibility_off : Icons.visibility, color: AppColors.muted),
+                            onPressed: () => setState(() => _obscure = !_obscure),
+                          ),
+                        ),
+                        const SizedBox(height: 18),
+                        // Gradient login button with shadow
+                        Container(
+                          width: double.infinity,
+                          decoration: BoxDecoration(
+                            borderRadius: BorderRadius.circular(14),
+                            boxShadow: [
+                              BoxShadow(color: Colors.black.withAlpha((0.18 * 255).round()), offset: const Offset(0, 6), blurRadius: 12),
+                            ],
+                            gradient: LinearGradient(colors: [AppColors.primary, AppColors.primaryVariant], begin: Alignment.topLeft, end: Alignment.bottomRight),
+                          ),
+                          child: Material(
+                            color: Colors.transparent,
+                            child: InkWell(
+                              borderRadius: BorderRadius.circular(14),
+                              onTap: _login,
+                              child: const Padding(
+                                padding: EdgeInsets.symmetric(vertical: 16),
+                                child: Center(child: Text('Login', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                              ),
+                            ),
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Align(
+                          alignment: Alignment.centerLeft,
+                          child: TextButton(
+                            onPressed: () {},
+                            child: const Text('Forgot Password?'),
+                          ),
+                        ),
+                        const SizedBox(height: 6),
+                        Text("Don't have an account?", style: Theme.of(context).textTheme.bodyMedium),
+                        const SizedBox(height: 8),
+                        OutlinedButton(
+                          onPressed: () {
+                            try {
+                              (GoRouter.of(context) as dynamic).push('/signup');
+                            } catch (_) {
+                              try {
+                                GoRouter.of(context).push('/signup');
+                              } catch (_) {
+                                GoRouter.of(context).go('/signup');
+                              }
+                            }
+                          },
+                          style: OutlinedButton.styleFrom(
+                            side: BorderSide(color: AppColors.primary.withAlpha((0.9 * 255).round())),
+                            shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                            padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 12),
+                          ),
+                          child: Text('Sign Up', style: TextStyle(color: AppColors.primary, fontWeight: FontWeight.w700)),
+                        ),
+                        const SizedBox(height: 24),
+                      ],
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ),
+        ),
+      ),
+    );
+  }
+}

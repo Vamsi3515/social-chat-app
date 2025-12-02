@@ -1,0 +1,31 @@
+name: social_chat_app
+description: A static mock social media + chat Flutter app scaffold.
+publish_to: 'none'
+version: 0.1.0
+environment:
+  sdk: '>=3.0.0 <4.0.0'
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.2
+  # Use a flexible constraint so `flutter pub get` can pick a compatible version
+  # Run `flutter pub add go_router` locally to pin a specific version later.
+  go_router: any
+  google_fonts: ^4.0.4
+  flutter_riverpod: ^2.3.6
+  image_picker: any
+  video_player: any
+  flutter_image_compress: any
+  fluttertoast: any
+  uuid: ^3.0.6
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^2.0.0
+
+flutter:
+  uses-material-design: true
+  assets:
+    - assets/

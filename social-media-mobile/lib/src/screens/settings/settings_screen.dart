@@ -1,0 +1,147 @@
+import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:go_router/go_router.dart';
+import '../../theme/theme_provider.dart';
+import '../../theme/app_theme.dart';
+
+class SettingsScreen extends ConsumerWidget {
+  const SettingsScreen({super.key});
+
+  @override
+  Widget build(BuildContext context, WidgetRef ref) {
+    final themeMode = ref.watch(themeModeProvider);
+    final isDark = themeMode == ThemeMode.dark;
+    final primary = Theme.of(context).colorScheme.primary;
+
+    return Scaffold(
+      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+      body: SafeArea(
+        child: Column(
+          children: [
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6),
+              child: Row(
+                children: [
+                  IconButton(
+                    icon: Icon(Icons.arrow_back, color: primary),
+                    onPressed: () {
+                      if (Navigator.of(context).canPop()) {
+                        Navigator.of(context).pop();
+                      } else {
+                        try {
+                          // try to go home as a fallback
+                          // ignore: avoid_dynamic_calls
+                          final router = (GoRouter.of(context) as dynamic);
+                          if (router != null) router.go('/home');
+                        } catch (_) {}
+                      }
+                    },
+                  ),
+                  Expanded(
+                    child: Center(
+                      child: Text('Settings', style: TextStyle(color: primary, fontSize: 22, fontWeight: FontWeight.w800)),
+                    ),
+                  ),
+                  IconButton(
+                    icon: Icon(Icons.settings, color: primary),
+                    onPressed: () {},
+                  ),
+                ],
+              ),
+            ),
+            const Divider(height: 1),
+            const SizedBox(height: 18),
+
+            Padding(
+              padding: const EdgeInsets.symmetric(horizontal: 16.0),
+              child: Column(
+                children: [
+                  // Dark Mode tile
+                        _buildTile(context,
+                    leading: Icons.dark_mode,
+                    title: 'Dark Mode',
+                    subtitle: 'Switch theme',
+                    trailing: Switch.adaptive(
+                      value: isDark,
+                      onChanged: (v) => ref.read(themeModeProvider.notifier).state = v ? ThemeMode.dark : ThemeMode.light,
+                      activeColor: primary,
+                    ),
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTile(context,
+                    leading: Icons.notifications,
+                    title: 'Notifications',
+                    subtitle: 'Mentions, likes & follows',
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {},
+                  ),
+                  const SizedBox(height: 12),
+                  _buildTile(context,
+                    leading: Icons.lock,
+                    title: 'Privacy',
+                    subtitle: 'Account privacy & security',
+                    trailing: const Icon(Icons.chevron_right),
+                    onTap: () {},
+                  ),
+                ],
+              ),
+            ),
+            const SizedBox(height: 12),
+            const Expanded(child: SizedBox()),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildTile(BuildContext context, {
+    required IconData leading,
+    required String title,
+    String? subtitle,
+    Widget? trailing,
+    VoidCallback? onTap,
+  }) {
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(14),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
+        decoration: BoxDecoration(
+          color: Theme.of(context).cardColor,
+          borderRadius: BorderRadius.circular(14),
+        ),
+        child: Row(
+          children: [
+            Container(
+              width: 48,
+              height: 48,
+              decoration: BoxDecoration(
+                color: Colors.green,
+                borderRadius: BorderRadius.circular(12),
+              ),
+              child: Icon(leading, color: Colors.white),
+            ),
+            const SizedBox(width: 12),
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(title, style: const TextStyle(fontWeight: FontWeight.w700)),
+                  if (subtitle != null) ...[
+                    const SizedBox(height: 6),
+                    Text(subtitle, style: TextStyle(color: Colors.grey[400], fontSize: 13)),
+                  ]
+                ],
+              ),
+            ),
+            if (trailing != null) trailing,
+          ],
+        ),
+      ),
+    );
+  }
+}
+
+// Helper for reading theme cardColor in a pure widget helper when context isn't available.
+// There's no global navigatorKey in project; using a cheap workaround by importing material's default context
+// but to keep this file self-contained we avoid using global keys and instead use Theme.of(context) when possible.
