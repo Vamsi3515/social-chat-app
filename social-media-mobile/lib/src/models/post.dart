@@ -1,7 +1,7 @@
 import 'selected_media.dart';
 
 class Post {
-  final String id;
+  final int id;
   final String authorName;
   final DateTime timestamp;
   final String content;
@@ -33,11 +33,25 @@ class Post {
     if (diff.inDays < 7) return '${diff.inDays}d';
     return '${(diff.inDays / 7).floor()}w';
   }
+
+  factory Post.fromJson(Map<String, dynamic> json) {
+    return Post(
+      id: json['id'],
+      authorName: 'User ${json['userId']}', // Placeholder, need to fetch user name
+      timestamp: DateTime.parse(json['createdAt']),
+      content: json['content'],
+      likes: json['likesCount'],
+      comments: json['commentsCount'],
+      media: (json['imageUrls'] as List<dynamic>?)
+          ?.map((url) => SelectedMedia(type: MediaType.image, path: 'http://localhost:8080$url'))
+          .toList() ?? [],
+    );
+  }
 }
 
 final mockPosts = <Post>[
   Post(
-    id: 'p1',
+    id: 1,
     authorName: 'John Doe',
     timestamp: DateTime.now().subtract(const Duration(hours: 2)),
     content: 'Just had an amazing day at the beach! The sunset was incredible 🌅',
@@ -45,7 +59,7 @@ final mockPosts = <Post>[
     comments: 12,
   ),
   Post(
-    id: 'p2',
+    id: 2,
     authorName: 'Sarah Wilson',
     timestamp: DateTime.now().subtract(const Duration(hours: 4)),
     content: 'Coffee and code - perfect combination for a productive morning! ☕️',
@@ -53,7 +67,7 @@ final mockPosts = <Post>[
     comments: 8,
   ),
   Post(
-    id: 'p3',
+    id: 3,
     authorName: 'Alex Green',
     timestamp: DateTime.now().subtract(const Duration(days: 1)),
     content: 'Hiked a new trail today — the views were worth every step.',

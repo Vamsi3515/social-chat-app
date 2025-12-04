@@ -4,6 +4,7 @@ import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../components/two_step_card.dart';
 import '../../theme/colors.dart';
+import '../../services/api_service.dart';
 
 class SignupScreen extends StatefulWidget {
   const SignupScreen({super.key});
@@ -18,6 +19,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
   final TextEditingController _emailCtrl = TextEditingController();
   final TextEditingController _passwordCtrl = TextEditingController();
   bool _obscure = true;
+  bool _isLoading = false;
 
   late final AnimationController _animController;
   late final Animation<Offset> _slide;
@@ -42,8 +44,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     super.dispose();
   }
 
-  void _submit() {
-    // Mock validation
+  Future<void> _submit() async {
     final full = _fullNameCtrl.text.trim();
     final user = _usernameCtrl.text.trim();
     final email = _emailCtrl.text.trim();
@@ -57,8 +58,16 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
       snack.showSnackBar(const SnackBar(content: Text('Password must be at least 6 characters')));
       return;
     }
-    snack.showSnackBar(const SnackBar(content: Text('Account created (mock)')));
-    GoRouter.of(context).push('/home');
+    setState(() => _isLoading = true);
+    try {
+      await ApiService.register(user, email, pass, full);
+      snack.showSnackBar(const SnackBar(content: Text('Account created successfully')));
+      GoRouter.of(context).push('/home');
+    } catch (e) {
+      snack.showSnackBar(SnackBar(content: Text('Signup failed: $e')));
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -117,7 +126,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
                           SizedBox(
                             width: double.infinity,
                             child: ElevatedButton(
-                              onPressed: _submit,
+                              onPressed: _isLoading ? null : _submit,
                               style: ElevatedButton.styleFrom(
                                 backgroundColor: AppColors.primary,
                                 foregroundColor: Colors.white,
@@ -125,7 +134,13 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
                                 padding: const EdgeInsets.symmetric(vertical: 16),
                                 shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
                               ),
-                              child: const Text('Sign Up', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
+                              child: _isLoading
+                                  ? const SizedBox(
+                                      width: 20,
+                                      height: 20,
+                                      child: CircularProgressIndicator(color: Colors.white),
+                                    )
+                                  : const Text('Sign Up', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w600)),
                             ),
                           ),
                           const SizedBox(height: 16),

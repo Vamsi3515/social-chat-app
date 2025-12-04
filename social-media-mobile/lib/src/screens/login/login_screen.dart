@@ -3,6 +3,7 @@ import 'package:go_router/go_router.dart';
 import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../theme/colors.dart';
+import '../../services/api_service.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -15,6 +16,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
   final TextEditingController _userCtrl = TextEditingController();
   final TextEditingController _passCtrl = TextEditingController();
   bool _obscure = true;
+  bool _isLoading = false;
 
   late final AnimationController _animController;
   late final Animation<Offset> _slide;
@@ -37,14 +39,22 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     super.dispose();
   }
 
-  void _login() {
+  Future<void> _login() async {
     final snack = ScaffoldMessenger.of(context);
     if (_userCtrl.text.isEmpty || _passCtrl.text.isEmpty) {
       snack.showSnackBar(const SnackBar(content: Text('Please enter credentials')));
       return;
     }
-    snack.showSnackBar(const SnackBar(content: Text('Logged in (mock)')));
-    GoRouter.of(context).push('/home');
+    setState(() => _isLoading = true);
+    try {
+      await ApiService.login(_userCtrl.text, _passCtrl.text);
+      snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));
+      GoRouter.of(context).push('/home');
+    } catch (e) {
+      snack.showSnackBar(SnackBar(content: Text('Login failed: $e')));
+    } finally {
+      setState(() => _isLoading = false);
+    }
   }
 
   @override
@@ -100,10 +110,18 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                             color: Colors.transparent,
                             child: InkWell(
                               borderRadius: BorderRadius.circular(14),
-                              onTap: _login,
-                              child: const Padding(
-                                padding: EdgeInsets.symmetric(vertical: 16),
-                                child: Center(child: Text('Login', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700))),
+                              onTap: _isLoading ? null : _login,
+                              child: Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 16),
+                                child: Center(
+                                  child: _isLoading
+                                      ? const SizedBox(
+                                          width: 20,
+                                          height: 20,
+                                          child: CircularProgressIndicator(color: Colors.white),
+                                        )
+                                      : const Text('Login', style: TextStyle(color: Colors.white, fontWeight: FontWeight.w700)),
+                                ),
                               ),
                             ),
                           ),
