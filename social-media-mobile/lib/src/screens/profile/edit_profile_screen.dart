@@ -1,5 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
+import 'package:image_picker/image_picker.dart';
+import 'package:path_provider/path_provider.dart';
+import 'dart:io';
+import 'dart:typed_data';
+import 'profile_image_cropper.dart';
 import '../../components/custom_text_field.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
@@ -8,12 +13,14 @@ class EditProfileScreen extends StatefulWidget {
   final String currentFullName;
   final String currentUsername;
   final String? currentBio;
+  final String? currentProfilePicUrl;
   
   const EditProfileScreen({
     super.key,
     required this.currentFullName,
     required this.currentUsername,
     this.currentBio,
+    this.currentProfilePicUrl,
   });
 
   @override
@@ -25,6 +32,9 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
   late final TextEditingController _usernameCtrl;
   late final TextEditingController _bioCtrl;
   bool _isLoading = false;
+  File? _selectedImage;
+  String? _profilePicUrl;
+  bool _isUploadingImage = false;
 
   @override
   void initState() {
@@ -32,6 +42,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _fullNameCtrl = TextEditingController(text: widget.currentFullName);
     _usernameCtrl = TextEditingController(text: widget.currentUsername);
     _bioCtrl = TextEditingController(text: widget.currentBio ?? '');
+    _profilePicUrl = widget.currentProfilePicUrl;
   }
 
   @override
@@ -40,6 +51,81 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
     _usernameCtrl.dispose();
     _bioCtrl.dispose();
     super.dispose();
+  }
+
+  Future<void> _pickAndUploadImage() async {
+    final snack = ScaffoldMessenger.of(context);
+    try {
+      final source = await showDialog<ImageSource>(
+        context: context,
+        builder: (context) => AlertDialog(
+          title: const Text('Choose Image Source'),
+          content: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              ListTile(
+                leading: const Icon(Icons.photo_library),
+                title: const Text('Gallery'),
+                onTap: () => Navigator.pop(context, ImageSource.gallery),
+              ),
+              ListTile(
+                leading: const Icon(Icons.camera_alt),
+                title: const Text('Camera'),
+                onTap: () => Navigator.pop(context, ImageSource.camera),
+              ),
+            ],
+          ),
+        ),
+      );
+
+      if (source == null) return;
+
+      final picker = ImagePicker();
+      final pickedFile = await picker.pickImage(
+        source: source,
+        maxWidth: 1600,
+        maxHeight: 1600,
+        imageQuality: 90,
+      );
+
+      if (pickedFile == null) return;
+
+      // Read bytes and open in-app cropper (pure Dart, no platform crashes)
+      final originalBytes = await pickedFile.readAsBytes();
+      final croppedBytes = await Navigator.of(context).push<Uint8List>(
+        MaterialPageRoute(
+          builder: (_) => ProfileImageCropper(imageBytes: originalBytes),
+        ),
+      );
+
+      if (croppedBytes == null) return; // user canceled
+
+      // Save cropped bytes to temp file for upload
+      final tempDir = await getTemporaryDirectory();
+      final croppedPath = '${tempDir.path}/profile_cropped_${DateTime.now().millisecondsSinceEpoch}.jpg';
+      final croppedFile = File(croppedPath);
+      await croppedFile.writeAsBytes(croppedBytes, flush: true);
+
+      setState(() {
+        _selectedImage = croppedFile;
+        _isUploadingImage = true;
+      });
+
+      final uploadedUrl = await ApiService.uploadImage(croppedFile.path);
+      
+      if (mounted) {
+        setState(() {
+          _profilePicUrl = uploadedUrl;
+          _isUploadingImage = false;
+        });
+        snack.showSnackBar(const SnackBar(content: Text('Profile picture uploaded')));
+      }
+    } catch (e) {
+      if (mounted) {
+        setState(() => _isUploadingImage = false);
+        snack.showSnackBar(SnackBar(content: Text('Failed to upload image: ${e.toString()}')));
+      }
+    }
   }
 
   Future<void> _saveProfile() async {
@@ -61,6 +147,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
         username: _usernameCtrl.text.trim(),
         fullName: _fullNameCtrl.text.trim(),
         bio: _bioCtrl.text.trim().isEmpty ? null : _bioCtrl.text.trim(),
+        profilePictureUrl: _profilePicUrl,
       );
       
       // Update cached profile info
@@ -127,33 +214,59 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                   children: [
                     // Profile Photo
                     Center(
-                      child: Stack(
-                        children: [
-                          CircleAvatar(
-                            radius: 54,
-                            backgroundColor: primary,
-                            child: Text(
-                              _getInitials(_fullNameCtrl.text),
-                              style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700),
-                            ),
-                          ),
-                          Positioned(
-                            bottom: 0,
-                            right: 0,
-                            child: Container(
-                              decoration: BoxDecoration(
-                                color: theme.cardColor,
-                                shape: BoxShape.circle,
-                                border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                      child: GestureDetector(
+                        onTap: _isUploadingImage ? null : _pickAndUploadImage,
+                        child: Stack(
+                          children: [
+                            _isUploadingImage
+                                ? CircleAvatar(
+                                    radius: 54,
+                                    backgroundColor: Colors.grey[300],
+                                    child: const CircularProgressIndicator(),
+                                  )
+                                : _selectedImage != null
+                                    ? CircleAvatar(
+                                        radius: 54,
+                                        backgroundImage: FileImage(_selectedImage!),
+                                      )
+                                    : _profilePicUrl != null && _profilePicUrl!.isNotEmpty
+                                        ? CircleAvatar(
+                                            radius: 54,
+                                            backgroundImage: NetworkImage(
+                                              _profilePicUrl!.startsWith('http')
+                                                  ? _profilePicUrl!
+                                                  : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                                            ),
+                                          )
+                                        : CircleAvatar(
+                                            radius: 54,
+                                            backgroundColor: primary,
+                                            child: Text(
+                                              _getInitials(_fullNameCtrl.text),
+                                              style: theme.textTheme.headlineSmall?.copyWith(
+                                                color: Colors.white,
+                                                fontWeight: FontWeight.w700,
+                                              ),
+                                            ),
+                                          ),
+                            Positioned(
+                              bottom: 0,
+                              right: 0,
+                              child: Container(
+                                decoration: BoxDecoration(
+                                  color: theme.cardColor,
+                                  shape: BoxShape.circle,
+                                  border: Border.all(color: theme.scaffoldBackgroundColor, width: 2),
+                                ),
+                                child: CircleAvatar(
+                                  radius: 16,
+                                  backgroundColor: primary,
+                                  child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
+                                ),
                               ),
-                              child: CircleAvatar(
-                                radius: 16,
-                                backgroundColor: primary,
-                                child: const Icon(Icons.camera_alt, size: 16, color: Colors.white),
-                              ),
                             ),
-                          ),
-                        ],
+                          ],
+                        ),
                       ),
                     ),
                     const SizedBox(height: 32),

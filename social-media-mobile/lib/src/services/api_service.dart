@@ -397,4 +397,38 @@ class ApiService {
       throw Exception(message);
     }
   }
+
+  static Future<List<Post>> getUserPosts(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== FETCHING USER POSTS ==========');
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/posts/user/$userId?page=0&size=50'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+
+      if (decoded is Map<String, dynamic> && decoded['content'] is List) {
+        final List<dynamic> data = decoded['content'] as List;
+        print('Found ${data.length} user posts in Page response');
+        return data.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      if (decoded is List) {
+        print('Found ${decoded.length} user posts in List response');
+        return decoded.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      throw Exception('Unexpected user posts response');
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to load user posts (code ${response.statusCode})');
+    throw Exception(message);
+  }
 }

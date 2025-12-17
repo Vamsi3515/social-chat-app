@@ -4,6 +4,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'edit_profile_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
+import '../../models/post.dart';
+import '../post_detail/post_detail_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -22,9 +24,12 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
   String _fullName = '';
   String _username = '';
   String _bio = '';
+  String? _profilePicUrl;
   int _postsCount = 0;
   int _followersCount = 0;
   int _followingCount = 0;
+  int _userId = 0;
+  List<Post> _userPosts = [];
 
   @override
   void initState() {
@@ -51,14 +56,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
           _fullName = profile['fullName'] ?? '';
           _username = profile['username'] ?? '';
           _bio = profile['bio'] ?? '';
+          _profilePicUrl = profile['profilePictureUrl'];
           _postsCount = profile['postsCount'] ?? 0;
           _followersCount = profile['followersCount'] ?? 0;
           _followingCount = profile['followingCount'] ?? 0;
+          _userId = profile['userId'] ?? 0;
           print('\n[STATE UPDATED]');
           print('_fullName: $_fullName');
           print('_username: $_username');
+          print('_userId: $_userId');
+          print('_profilePicUrl: $_profilePicUrl');
           _isLoading = false;
         });
+        // Fetch user posts after profile loads
+        if (_userId > 0) {
+          _loadUserPosts();
+        }
       }
     } catch (e) {
       print('\n[ERROR IN _loadProfile]');
@@ -69,6 +82,22 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
           _isLoading = false;
         });
       }
+    }
+  }
+
+  Future<void> _loadUserPosts() async {
+    try {
+      print('\n========== LOADING USER POSTS ==========');
+      print('userId: $_userId');
+      final posts = await ApiService.getUserPosts(_userId);
+      if (mounted) {
+        setState(() {
+          _userPosts = posts;
+          print('Loaded ${_userPosts.length} posts');
+        });
+      }
+    } catch (e) {
+      print('Error loading user posts: $e');
     }
   }
 
@@ -89,6 +118,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
           currentFullName: _fullName,
           currentUsername: _username,
           currentBio: _bio,
+          currentProfilePicUrl: _profilePicUrl,
         ),
       ),
     );
@@ -208,11 +238,26 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                               child: Stack(
                                 alignment: Alignment.bottomRight,
                                 children: [
-                                  CircleAvatar(
-                                    radius: 54,
-                                    backgroundColor: theme.colorScheme.primary,
-                                    child: Text(_getInitials(_fullName), style: theme.textTheme.headlineSmall?.copyWith(color: Colors.white, fontWeight: FontWeight.w700)),
-                                  ),
+                                  _profilePicUrl != null && _profilePicUrl!.isNotEmpty
+                                      ? CircleAvatar(
+                                          radius: 54,
+                                          backgroundImage: NetworkImage(
+                                            _profilePicUrl!.startsWith('http')
+                                                ? _profilePicUrl!
+                                                : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                                          ),
+                                        )
+                                      : CircleAvatar(
+                                          radius: 54,
+                                          backgroundColor: theme.colorScheme.primary,
+                                          child: Text(
+                                            _getInitials(_fullName),
+                                            style: theme.textTheme.headlineSmall?.copyWith(
+                                              color: Colors.white,
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
+                                        ),
                                   Container(
                                     margin: const EdgeInsets.only(right: 4, bottom: 4),
                                     decoration: BoxDecoration(color: theme.cardColor, shape: BoxShape.circle),
@@ -250,18 +295,21 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                       // Grid of posts
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18.0),
-                        child: _postsCount == 0
-                            ? Center(
-                                child: Text(
-                                  'No posts yet',
-                                  style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                        child: _userPosts.isEmpty
+                            ? Padding(
+                                padding: const EdgeInsets.symmetric(vertical: 32.0),
+                                child: Center(
+                                  child: Text(
+                                    'No posts yet',
+                                    style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                                  ),
                                 ),
                               )
                             : GridView.builder(
                                 shrinkWrap: true,
                                 physics: const NeverScrollableScrollPhysics(),
                                 padding: const EdgeInsets.only(top: 8, bottom: 24),
-                                itemCount: _postsCount,
+                                itemCount: _userPosts.length,
                                 gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
                                   crossAxisCount: 3,
                                   crossAxisSpacing: 14,
@@ -269,7 +317,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                                   childAspectRatio: 1,
                                 ),
                                 itemBuilder: (context, index) {
-                                  return _buildPostTile(index);
+                                  return _buildPostTile(_userPosts[index]);
                                 },
                               ),
                       ),
@@ -294,13 +342,69 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
     );
   }
 
-  Widget _buildPostTile(int idx) {
+  Widget _buildPostTile(Post post) {
+    final hasMedia = post.imageUrls.isNotEmpty;
+    final mediaUrl = hasMedia ? post.imageUrls.first : null;
+    final isVideo = mediaUrl != null && 
+        (mediaUrl.toLowerCase().endsWith('.mp4') ||
+         mediaUrl.toLowerCase().endsWith('.webm') ||
+         mediaUrl.toLowerCase().endsWith('.mov'));
+
     return ClipRRect(
       borderRadius: BorderRadius.circular(12),
-      child: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(colors: [Colors.green.shade400, Colors.green.shade700]),
-        ),
+      child: GestureDetector(
+        onTap: () {
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PostDetailScreen(post: post),
+            ),
+          );
+        },
+        child: hasMedia
+            ? Stack(
+                fit: StackFit.expand,
+                children: [
+                  if (isVideo)
+                    Container(
+                      color: Colors.black,
+                      child: const Center(
+                        child: Icon(
+                          Icons.play_circle_filled,
+                          color: Colors.white,
+                          size: 32,
+                        ),
+                      ),
+                    )
+                  else
+                    Image.network(
+                      mediaUrl!.startsWith('http') ? mediaUrl : 'http://192.168.31.74:8080/api/social$mediaUrl',
+                      fit: BoxFit.cover,
+                      errorBuilder: (context, error, stackTrace) {
+                        return Container(
+                          color: Colors.grey[300],
+                          child: const Center(
+                            child: Icon(Icons.broken_image, color: Colors.grey),
+                          ),
+                        );
+                      },
+                    ),
+                ],
+              )
+            : Container(
+                color: Colors.grey[300],
+                child: Center(
+                  child: Text(
+                    post.content.length > 50
+                        ? '${post.content.substring(0, 50)}...'
+                        : post.content,
+                    style: TextStyle(color: Colors.grey[600], fontSize: 10),
+                    textAlign: TextAlign.center,
+                    maxLines: 4,
+                    overflow: TextOverflow.ellipsis,
+                  ),
+                ),
+              ),
       ),
     );
   }

@@ -280,14 +280,23 @@ class _PostHeader extends StatelessWidget {
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: [
-          CircleAvatar(
-            backgroundColor: Theme.of(context).colorScheme.primary,
-            child: Text(
-              post.initials,
-              style: const TextStyle(
-                  color: Colors.white, fontWeight: FontWeight.w700),
-            ),
-          ),
+          post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
+              ? CircleAvatar(
+                  radius: 20,
+                  backgroundImage: NetworkImage(
+                    post.profilePicUrl!.startsWith('http')
+                        ? post.profilePicUrl!
+                        : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
+                  ),
+                )
+              : CircleAvatar(
+                  backgroundColor: Theme.of(context).colorScheme.primary,
+                  child: Text(
+                    post.initials,
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700),
+                  ),
+                ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
