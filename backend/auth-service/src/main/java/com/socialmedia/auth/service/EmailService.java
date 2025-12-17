@@ -1,7 +1,8 @@
 package com.socialmedia.auth.service;
 
 import lombok.RequiredArgsConstructor;
-import lombok.extern.slf4j.Slf4j;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
@@ -9,9 +10,8 @@ import org.springframework.scheduling.annotation.Async;
 import org.springframework.stereotype.Service;
 
 @Service
-@RequiredArgsConstructor
-@Slf4j
 public class EmailService {
+    private static final Logger log = LoggerFactory.getLogger(EmailService.class);
     
     private final JavaMailSender mailSender;
     
@@ -20,9 +20,20 @@ public class EmailService {
     
     @Value("${app.frontend.url:http://localhost:3000}")
     private String frontendUrl;
+
+    @Value("${app.mail.enabled:false}")
+    private boolean mailEnabled;
+
+    public EmailService(JavaMailSender mailSender) {
+        this.mailSender = mailSender;
+    }
     
     @Async
     public void sendPasswordResetEmail(String toEmail, String username, String resetToken) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping password reset email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -57,6 +68,10 @@ public class EmailService {
     
     @Async
     public void sendWelcomeEmail(String toEmail, String username) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping welcome email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -93,6 +108,10 @@ public class EmailService {
     
     @Async
     public void sendPasswordChangedEmail(String toEmail, String username) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping password changed email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -122,6 +141,10 @@ public class EmailService {
     
     @Async
     public void sendNewFollowerNotification(String toEmail, String username, String followerUsername) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping follower email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -149,6 +172,10 @@ public class EmailService {
     
     @Async
     public void sendPostLikedNotification(String toEmail, String username, String likerUsername) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping post liked email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);
@@ -176,6 +203,10 @@ public class EmailService {
     
     @Async
     public void sendNewCommentNotification(String toEmail, String username, String commenterUsername, String commentText) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping comment email to {}", toEmail);
+            return;
+        }
         try {
             SimpleMailMessage message = new SimpleMailMessage();
             message.setFrom(fromEmail);

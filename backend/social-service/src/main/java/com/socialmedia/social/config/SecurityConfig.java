@@ -29,9 +29,17 @@ public class SecurityConfig {
             .sessionManagement(session -> session
                 .sessionCreationPolicy(SessionCreationPolicy.STATELESS))
             .authorizeHttpRequests(auth -> auth
-                .requestMatchers("/health", "/actuator/**", "/ws/**", 
-                                "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html").permitAll()
+                .requestMatchers("/health", "/actuator/**", "/ws/**",
+                                "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html",
+                                "/profiles/create", "/files/**").permitAll() // allow auth-service to sync profiles and public file access
                 .anyRequest().authenticated()
+            )
+            .exceptionHandling(ex -> ex
+                .authenticationEntryPoint((request, response, authException) -> {
+                    System.out.println("[SECURITY] Authentication failed for path: " + request.getRequestURI());
+                    System.out.println("[SECURITY] Exception: " + authException.getMessage());
+                    response.sendError(401, "Unauthorized: " + authException.getMessage());
+                })
             )
             .addFilterBefore(jwtAuthenticationFilter, UsernamePasswordAuthenticationFilter.class);
 

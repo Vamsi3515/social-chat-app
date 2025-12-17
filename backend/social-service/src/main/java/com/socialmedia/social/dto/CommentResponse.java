@@ -14,6 +14,8 @@ public class CommentResponse {
     private Long id;
     private Long postId;
     private Long userId;
+    private String authorName;
+    private String authorProfilePictureUrl;
     private String content;
     private Long parentCommentId;
     private Integer likesCount;

@@ -13,6 +13,9 @@ import java.time.LocalDate;
 @AllArgsConstructor
 public class UserProfileRequest {
     
+    @Size(min = 3, max = 30, message = "Username must be between 3 and 30 characters")
+    private String username;
+    
     @Size(max = 100, message = "Full name must not exceed 100 characters")
     private String fullName;
     

@@ -10,6 +10,7 @@ import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -27,11 +28,34 @@ public class UserProfileService {
     
     @Transactional
     public UserProfileResponse createProfile(Long userId, String username, String email, String fullName) {
-        if (userProfileRepository.existsByUserId(userId)) {
-            throw new IllegalArgumentException("Profile already exists for this user");
+        System.out.println("\n===== CREATE/UPDATE PROFILE =====");
+        System.out.println("userId: " + userId);
+        System.out.println("username: " + username);
+        System.out.println("email: " + email);
+        System.out.println("fullName: " + fullName);
+        
+        // Check if profile already exists
+        UserProfile profile = userProfileRepository.findByUserId(userId)
+                .orElse(null);
+        
+        if (profile != null) {
+            System.out.println("\n[PROFILE EXISTS - UPDATING]");
+            System.out.println("Old fullName: " + profile.getFullName());
+            System.out.println("Old username: " + profile.getUsername());
+            // Profile exists, update with real data (in case it was created with placeholders)
+            profile.setUsername(username);
+            profile.setEmail(email);
+            profile.setFullName(fullName);
+            System.out.println("New fullName: " + profile.getFullName());
+            System.out.println("New username: " + profile.getUsername());
+            UserProfile updatedProfile = userProfileRepository.save(profile);
+            System.out.println("Profile updated and saved");
+            return mapToResponse(updatedProfile, userId);
         }
         
-        UserProfile profile = new UserProfile();
+        System.out.println("\n[PROFILE DOES NOT EXIST - CREATING NEW]");
+        // Profile doesn't exist, create new one
+        profile = new UserProfile();
         profile.setUserId(userId);
         profile.setUsername(username);
         profile.setEmail(email);
@@ -39,16 +63,88 @@ public class UserProfileService {
         profile.setIsPrivate(false);
         profile.setIsVerified(false);
         
+        // Explicitly set timestamps if not auto-set by Hibernate
+        if (profile.getCreatedAt() == null) {
+            profile.setCreatedAt(java.time.LocalDateTime.now());
+        }
+        if (profile.getUpdatedAt() == null) {
+            profile.setUpdatedAt(java.time.LocalDateTime.now());
+        }
+        
         UserProfile savedProfile = userProfileRepository.save(profile);
+        System.out.println("New profile created with fullName: " + savedProfile.getFullName());
         return mapToResponse(savedProfile, userId);
     }
     
-    @Transactional(readOnly = true)
+    @Transactional
     public UserProfileResponse getProfile(Long userId, Long requestingUserId) {
+        System.out.println("\n===== GET PROFILE =====");
+        System.out.println("Requested userId: " + userId);
+        
         UserProfile profile = userProfileRepository.findByUserId(userId)
-                .orElseThrow(() -> new RuntimeException("Profile not found"));
+                .orElseGet(() -> {
+                    System.out.println("Profile not found, auto-creating with placeholder");
+                    // Auto-create profile if it doesn't exist
+                    UserProfile newProfile = new UserProfile();
+                    newProfile.setUserId(userId);
+                    newProfile.setUsername("user_" + userId);
+                    newProfile.setEmail("user_" + userId + "@social.com");
+                    newProfile.setFullName("User " + userId);
+                    newProfile.setIsPrivate(false);
+                    newProfile.setIsVerified(false);
+                    
+                    // Explicitly set timestamps if not auto-set by Hibernate
+                    if (newProfile.getCreatedAt() == null) {
+                        newProfile.setCreatedAt(java.time.LocalDateTime.now());
+                    }
+                    if (newProfile.getUpdatedAt() == null) {
+                        newProfile.setUpdatedAt(java.time.LocalDateTime.now());
+                    }
+                    
+                    return userProfileRepository.save(newProfile);
+                });
+        
+        System.out.println("Profile found/created:");
+        System.out.println("  userId: " + profile.getUserId());
+        System.out.println("  username: " + profile.getUsername());
+        System.out.println("  email: " + profile.getEmail());
+        System.out.println("  fullName: " + profile.getFullName());
+        System.out.println("  createdAt: " + profile.getCreatedAt());
         
         return mapToResponseWithStats(profile, requestingUserId);
+    }
+
+    @Transactional
+    public UserProfileResponse initializeProfile(Long userId) {
+        // Check if profile already exists
+        UserProfile profile = userProfileRepository.findByUserId(userId)
+                .orElse(null);
+        
+        if (profile != null) {
+            // Profile exists, just return it
+            return mapToResponseWithStats(profile, userId);
+        }
+        
+        // Profile doesn't exist, create a new one with placeholder data
+        // This will be updated by user via edit profile
+        UserProfile newProfile = new UserProfile();
+        newProfile.setUserId(userId);
+        newProfile.setUsername("user_" + userId);
+        newProfile.setEmail("user_" + userId + "@social.com");
+        newProfile.setFullName("User " + userId);
+        newProfile.setIsPrivate(false);
+        newProfile.setIsVerified(false);
+        
+        // Explicitly set timestamps if not auto-set by Hibernate
+        if (newProfile.getCreatedAt() == null) {
+            newProfile.setCreatedAt(java.time.LocalDateTime.now());
+        }
+        if (newProfile.getUpdatedAt() == null) {
+            newProfile.setUpdatedAt(java.time.LocalDateTime.now());
+        }
+        
+        UserProfile savedProfile = userProfileRepository.save(newProfile);
+        return mapToResponseWithStats(savedProfile, userId);
     }
     
     @Transactional(readOnly = true)
@@ -61,8 +157,24 @@ public class UserProfileService {
     
     @Transactional
     public UserProfileResponse updateProfile(Long userId, UserProfileRequest request) {
+        System.out.println("\n===== UPDATE PROFILE =====");
+        System.out.println("userId: " + userId);
+        System.out.println("Request username: " + request.getUsername());
+        System.out.println("Request fullName: " + request.getFullName());
+        
         UserProfile profile = userProfileRepository.findByUserId(userId)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
+        
+        System.out.println("Current username: " + profile.getUsername());
+        System.out.println("Current fullName: " + profile.getFullName());
+        
+        // Check if username is being changed and if it's already taken
+        if (request.getUsername() != null && !request.getUsername().equals(profile.getUsername())) {
+            if (userProfileRepository.findByUsername(request.getUsername()).isPresent()) {
+                throw new RuntimeException("Username already taken");
+            }
+            profile.setUsername(request.getUsername());
+        }
         
         if (request.getFullName() != null) {
             profile.setFullName(request.getFullName());
@@ -90,6 +202,9 @@ public class UserProfileService {
         }
         
         UserProfile updatedProfile = userProfileRepository.save(profile);
+        System.out.println("\n[PROFILE SAVED TO DATABASE]");
+        System.out.println("Saved username: " + updatedProfile.getUsername());
+        System.out.println("Saved fullName: " + updatedProfile.getFullName());
         return mapToResponseWithStats(updatedProfile, userId);
     }
     
@@ -103,19 +218,27 @@ public class UserProfileService {
         List<Long> blockerUserIds = blockService.getBlockerUserIds(requestingUserId);
         
         Page<UserProfile> profiles = userProfileRepository.searchUsers(query.trim(), pageable);
-        return profiles
-            .filter(profile -> !blockedUserIds.contains(profile.getUserId()) && 
-                              !blockerUserIds.contains(profile.getUserId()))
-            .map(profile -> mapToSearchResult(profile, requestingUserId));
+
+        List<UserProfile> filteredProfiles = profiles.stream()
+            .filter(profile -> !blockedUserIds.contains(profile.getUserId()) &&
+                               !blockerUserIds.contains(profile.getUserId()))
+            .toList();
+
+        List<UserSearchResult> results = filteredProfiles.stream()
+            .map(profile -> mapToSearchResult(profile, requestingUserId))
+            .toList();
+
+        return new PageImpl<>(results, pageable, filteredProfiles.size());
     }
     
     @Transactional(readOnly = true)
     public Page<UserSearchResult> searchPublicUsers(String query, Long requestingUserId, Pageable pageable) {
+        Page<UserProfile> profiles;
         if (query == null || query.trim().isEmpty()) {
-            throw new IllegalArgumentException("Search query cannot be empty");
+            profiles = userProfileRepository.findAll(pageable);
+        } else {
+            profiles = userProfileRepository.searchUsers(query.trim(), pageable);
         }
-        
-        Page<UserProfile> profiles = userProfileRepository.searchPublicUsers(query.trim(), pageable);
         return profiles.map(profile -> mapToSearchResult(profile, requestingUserId));
     }
     
@@ -127,25 +250,19 @@ public class UserProfileService {
         List<Long> blockedUserIds = blockService.getBlockedUserIds(requestingUserId);
         List<Long> blockerUserIds = blockService.getBlockerUserIds(requestingUserId);
         
-        Page<UserProfile> profiles = userProfileRepository.searchPublicUsers("", pageable);
-        
-        return profiles
+        Page<UserProfile> profiles = userProfileRepository.findAll(pageable);
+
+        List<UserProfile> filteredProfiles = profiles.stream()
             .filter(profile -> !followingIds.contains(profile.getUserId()) &&
-                              !blockedUserIds.contains(profile.getUserId()) &&
-                              !blockerUserIds.contains(profile.getUserId()))
-            .map(profile -> mapToSearchResult(profile, requestingUserId));
-    }
-    
-    @Transactional(readOnly = true)
-    public Page<UserSearchResult> getVerifiedUsers(Long requestingUserId, Pageable pageable) {
-        Page<UserProfile> profiles = userProfileRepository.findByIsVerifiedTrue(pageable);
-        return profiles.map(profile -> mapToSearchResult(profile, requestingUserId));
-    }
-    
-    @Transactional(readOnly = true)
-    public Page<UserSearchResult> searchByLocation(String location, Long requestingUserId, Pageable pageable) {
-        Page<UserProfile> profiles = userProfileRepository.searchByLocation(location, pageable);
-        return profiles.map(profile -> mapToSearchResult(profile, requestingUserId));
+                               !blockedUserIds.contains(profile.getUserId()) &&
+                               !blockerUserIds.contains(profile.getUserId()))
+            .toList();
+
+        List<UserSearchResult> results = filteredProfiles.stream()
+            .map(profile -> mapToSearchResult(profile, requestingUserId))
+            .toList();
+
+        return new PageImpl<>(results, pageable, filteredProfiles.size());
     }
     
     @Transactional(readOnly = true)

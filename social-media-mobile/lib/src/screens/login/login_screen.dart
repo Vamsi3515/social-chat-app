@@ -29,6 +29,17 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     _slide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _fade = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
     _animController.forward();
+    _redirectIfLoggedIn();
+  }
+
+  Future<void> _redirectIfLoggedIn() async {
+    final hasSession = await ApiService.hasSession();
+    if (!mounted || !hasSession) return;
+    try {
+      GoRouter.of(context).go('/home');
+    } catch (_) {
+      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+    }
   }
 
   @override
@@ -48,10 +59,26 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     setState(() => _isLoading = true);
     try {
       await ApiService.login(_userCtrl.text, _passCtrl.text);
+
+      // After login, fetch the latest profile from social-service
+      // to ensure username/fullName are up to date and not stale
+      try {
+        final profile = await ApiService.getMyProfile();
+        await ApiService.updateStoredProfile(
+          username: profile['username'] as String?,
+          fullName: profile['fullName'] as String?,
+        );
+        print('[LOGIN] Profile synced: ${profile['username']}');
+      } catch (e) {
+        print('[LOGIN] Profile sync failed: $e');
+        // Ignore profile refresh failures; proceed to home
+      }
+
       snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));
-      GoRouter.of(context).push('/home');
+      GoRouter.of(context).go('/home');
     } catch (e) {
-      snack.showSnackBar(SnackBar(content: Text('Login failed: $e')));
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      snack.showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Login failed')));
     } finally {
       setState(() => _isLoading = false);
     }

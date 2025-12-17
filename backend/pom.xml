@@ -28,6 +28,7 @@
         <spring-cloud.version>2023.0.0</spring-cloud.version>
         <jwt.version>0.12.3</jwt.version>
         <mapstruct.version>1.5.5.Final</mapstruct.version>
+        <lombok.version>1.18.34</lombok.version>
     </properties>
 
     <dependencyManagement>

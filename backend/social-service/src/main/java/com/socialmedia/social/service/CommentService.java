@@ -5,9 +5,11 @@ import com.socialmedia.social.dto.CommentResponse;
 import com.socialmedia.social.entity.Comment;
 import com.socialmedia.social.entity.Like.LikeTargetType;
 import com.socialmedia.social.entity.Post;
+import com.socialmedia.social.entity.UserProfile;
 import com.socialmedia.social.repository.CommentRepository;
 import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
+import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -24,6 +26,7 @@ public class CommentService {
     private final CommentRepository commentRepository;
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
+    private final UserProfileRepository userProfileRepository;
 
     @Transactional
     public CommentResponse createComment(CommentRequest request, Long userId) {
@@ -94,6 +97,14 @@ public class CommentService {
         response.setLikesCount(comment.getLikesCount());
         response.setCreatedAt(comment.getCreatedAt());
         response.setUpdatedAt(comment.getUpdatedAt());
+        
+        // Fetch user profile to get author name and picture
+        userProfileRepository.findByUserId(comment.getUserId()).ifPresent(userProfile -> {
+            response.setAuthorName(userProfile.getFullName() != null && !userProfile.getFullName().isEmpty() 
+                ? userProfile.getFullName() 
+                : userProfile.getUsername());
+            response.setAuthorProfilePictureUrl(userProfile.getProfilePictureUrl());
+        });
         
         if (userId != null) {
             response.setIsLikedByCurrentUser(

@@ -28,9 +28,12 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
         
         try {
             String jwt = getJwtFromRequest(request);
+            System.out.println("[JWT FILTER] Request path: " + request.getRequestURI());
+            System.out.println("[JWT FILTER] JWT token present: " + (jwt != null));
             
             if (StringUtils.hasText(jwt) && tokenProvider.validateToken(jwt)) {
                 Long userId = tokenProvider.getUserIdFromToken(jwt);
+                System.out.println("[JWT FILTER] Token valid, userId: " + userId);
                 
                 UsernamePasswordAuthenticationToken authentication = 
                     new UsernamePasswordAuthenticationToken(userId, null, 
@@ -39,9 +42,17 @@ public class JwtAuthenticationFilter extends OncePerRequestFilter {
                 SecurityContextHolder.getContext().setAuthentication(authentication);
                 
                 request.setAttribute("userId", userId);
+                System.out.println("[JWT FILTER] Authentication set for userId: " + userId);
+            } else {
+                System.out.println("[JWT FILTER] Token validation failed. JWT present: " + StringUtils.hasText(jwt));
+                if (StringUtils.hasText(jwt)) {
+                    System.out.println("[JWT FILTER] Token validation result: " + tokenProvider.validateToken(jwt));
+                }
             }
         } catch (Exception ex) {
             logger.error("Could not set user authentication in security context", ex);
+            System.out.println("[JWT FILTER] Exception: " + ex.getMessage());
+            ex.printStackTrace();
         }
         
         filterChain.doFilter(request, response);

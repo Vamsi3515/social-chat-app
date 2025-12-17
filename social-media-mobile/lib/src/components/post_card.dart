@@ -1,5 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:video_player/video_player.dart';
 import '../models/post.dart';
+import '../screens/fullscreen_media/fullscreen_image_viewer.dart';
+import '../screens/fullscreen_media/fullscreen_video_player.dart';
+ import 'post_actions_widget.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -48,7 +52,7 @@ class _PostCardState extends State<PostCard>
     return RepaintBoundary(
       child: FadeTransition(
         opacity: _opacityAnim,
-          child: SlideTransition(
+        child: SlideTransition(
           position: _offsetAnim,
           child: Container(
             margin: const EdgeInsets.symmetric(vertical: 10),
@@ -68,46 +72,198 @@ class _PostCardState extends State<PostCard>
               children: [
                 _PostHeader(post: widget.post),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
-                  child: Text(widget.post.content, style: theme.textTheme.bodyMedium),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
+                  child: Text(widget.post.content,
+                      style: theme.textTheme.bodyMedium),
                 ),
-                // image placeholder
-                Container(
-                  height: 200,
-                  margin: const EdgeInsets.symmetric(horizontal: 14),
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(8),
-                    gradient: LinearGradient(
-                      colors: [
-                        theme.colorScheme.primary,
-                        theme.colorScheme.primary.withAlpha((0.6 * 255).round()),
-                      ],
-                      begin: Alignment.topLeft,
-                      end: Alignment.bottomRight,
-                    ),
+                if (widget.post.imageUrls.isNotEmpty)
+                  GestureDetector(
+                    onTap: () {
+                      final url = widget.post.imageUrls.first;
+                      final isVideo = url.endsWith('.mp4') ||
+                          url.endsWith('.webm') ||
+                          url.endsWith('.mov');
+                      
+                      if (isVideo) {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => FullscreenVideoPlayer(
+                              videoUrl: url,
+                            ),
+                          ),
+                        );
+                      } else {
+                        Navigator.push(
+                          context,
+                          MaterialPageRoute(
+                            builder: (context) => FullscreenImageViewer(
+                              imageUrl: url,
+                            ),
+                          ),
+                        );
+                      }
+                    },
+                    child: _MediaDisplay(url: widget.post.imageUrls.first),
                   ),
-                  child: const Center(
-                    child: Icon(
-                      Icons.image,
-                      color: Colors.white70,
-                      size: 48,
-                    ),
-                  ),
-                ),
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
                   child: Text(
                     'Liked by ${widget.post.authorName.toLowerCase().replaceAll(' ', '_')} and ${widget.post.likes} others',
-                    style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
+                    style: theme.textTheme.bodySmall
+                        ?.copyWith(color: theme.textTheme.bodySmall?.color),
                   ),
                 ),
                 const Divider(height: 1),
-                _PostActions(post: widget.post),
+                PostActionsWidget(post: widget.post),
               ],
             ),
           ),
         ),
       ),
+    );
+  }
+}
+
+class _MediaDisplay extends StatefulWidget {
+  final String url;
+
+  const _MediaDisplay({required this.url});
+
+  @override
+  State<_MediaDisplay> createState() => _MediaDisplayState();
+}
+
+class _MediaDisplayState extends State<_MediaDisplay> {
+  bool get _isVideo {
+    final lowerUrl = widget.url.toLowerCase();
+    return lowerUrl.endsWith('.mp4') ||
+        lowerUrl.endsWith('.webm') ||
+        lowerUrl.endsWith('.mov');
+  }
+
+  void _openVideoPlayer(BuildContext context) {
+    Navigator.push(
+      context,
+      MaterialPageRoute(
+        builder: (context) => FullscreenVideoPlayer(
+          videoUrl: widget.url,
+        ),
+      ),
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return GestureDetector(
+      behavior: HitTestBehavior.translucent,
+      onTap: _isVideo ? () => _openVideoPlayer(context) : null,
+      child: Container(
+        height: 240,
+        margin: const EdgeInsets.symmetric(horizontal: 0, vertical: 0),
+        decoration: BoxDecoration(
+          borderRadius: BorderRadius.circular(8),
+          color: Colors.grey[200],
+        ),
+        child: ClipRRect(
+          borderRadius: BorderRadius.circular(8),
+          child: _isVideo ? _buildVideoThumbnail() : _buildImage(),
+        ),
+      ),
+    );
+  }
+
+  Widget _buildVideoThumbnail() {
+    // Show video thumbnail instead of initializing video player
+    // This prevents MediaCodec resource exhaustion
+    return Container(
+      color: Colors.black,
+      child: Center(
+        child: Stack(
+          alignment: Alignment.center,
+          children: [
+            Container(
+              color: Colors.grey[800],
+              child: const Center(
+                child: Icon(
+                  Icons.play_circle_filled,
+                  color: Colors.white,
+                  size: 64,
+                ),
+              ),
+            ),
+            Positioned(
+              bottom: 0,
+              left: 0,
+              right: 0,
+              child: Container(
+                decoration: BoxDecoration(
+                  gradient: LinearGradient(
+                    begin: Alignment.bottomCenter,
+                    end: Alignment.topCenter,
+                    colors: [Colors.black.withOpacity(0.8), Colors.transparent],
+                  ),
+                ),
+                padding: const EdgeInsets.all(8),
+                child: const Text(
+                  'Tap to watch video',
+                  style: TextStyle(
+                    color: Colors.white,
+                    fontSize: 12,
+                  ),
+                  textAlign: TextAlign.center,
+                ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildImage() {
+    // Ensure full URL for images too
+    String imageUrl = widget.url;
+    if (!imageUrl.startsWith('http')) {
+      imageUrl = 'http://192.168.31.74:8080/api/social$imageUrl';
+    }
+    
+    return Image.network(
+      imageUrl,
+      fit: BoxFit.cover,
+      width: double.infinity,
+      loadingBuilder: (context, child, loadingProgress) {
+        if (loadingProgress == null) return child;
+        return Center(
+          child: CircularProgressIndicator(
+            value: loadingProgress.expectedTotalBytes != null
+                ? loadingProgress.cumulativeBytesLoaded /
+                    loadingProgress.expectedTotalBytes!
+                : null,
+          ),
+        );
+      },
+      errorBuilder: (context, error, stackTrace) {
+        print('Image load error: $error');
+        return Container(
+          color: Colors.grey[300],
+          child: Center(
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                Icon(Icons.broken_image, size: 48, color: Colors.grey[600]),
+                const SizedBox(height: 8),
+                Text(
+                  'Image not available',
+                  style: TextStyle(color: Colors.grey[600]),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
     );
   }
 }
@@ -127,16 +283,19 @@ class _PostHeader extends StatelessWidget {
           CircleAvatar(
             backgroundColor: Theme.of(context).colorScheme.primary,
             child: Text(
-                post.initials,
-                style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
-              ),
+              post.initials,
+              style: const TextStyle(
+                  color: Colors.white, fontWeight: FontWeight.w700),
+            ),
           ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(post.authorName, style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700)),
+                Text(post.authorName,
+                    style: theme.textTheme.titleMedium
+                        ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
                 Text(post.timeAgo, style: theme.textTheme.bodySmall),
               ],
@@ -152,45 +311,3 @@ class _PostHeader extends StatelessWidget {
   }
 }
 
-class _PostActions extends StatelessWidget {
-  final Post post;
-
-  const _PostActions({required this.post});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Padding(
-      padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 8),
-      child: Row(
-        children: [
-          _ActionItem(icon: Icons.favorite_border, label: post.likes.toString()),
-          const SizedBox(width: 8),
-          _ActionItem(icon: Icons.chat_bubble_outline, label: post.comments.toString()),
-          const Spacer(),
-          IconButton(onPressed: () {}, icon: Icon(Icons.send, color: theme.iconTheme.color)),
-          IconButton(onPressed: () {}, icon: Icon(Icons.bookmark_border, color: theme.iconTheme.color)),
-        ],
-      ),
-    );
-  }
-}
-
-class _ActionItem extends StatelessWidget {
-  final IconData icon;
-  final String label;
-
-  const _ActionItem({required this.icon, required this.label});
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Row(
-      children: [
-        Icon(icon, size: 18, color: theme.textTheme.bodySmall?.color),
-        const SizedBox(width: 6),
-        Text(label, style: TextStyle(color: theme.textTheme.bodySmall?.color)),
-      ],
-    );
-  }
-}

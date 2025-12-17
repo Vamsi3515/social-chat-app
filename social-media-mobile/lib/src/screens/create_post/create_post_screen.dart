@@ -8,7 +8,6 @@ import 'package:video_player/video_player.dart';
 import '../../components/media_picker.dart';
 import '../../components/media_preview_carousel.dart';
 import '../../models/selected_media.dart';
-import '../../models/post.dart';
 import '../../services/media_service.dart';
 import '../../services/post_service.dart';
 
@@ -87,46 +86,65 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
   }
 
   Future<void> _post() async {
-    if (_controller.text.trim().isEmpty && _selected.isEmpty) return;
+    final content = _controller.text.trim();
+    if (content.isEmpty && _selected.isEmpty) {
+      Fluttertoast.showToast(msg: 'Please add some content or media before posting');
+      return;
+    }
+
     setState(() {
       _uploading = true;
       _progress = 0.0;
     });
 
-    final total = _selected.isEmpty ? 1 : _selected.length;
-    var completed = 0;
+    // Upload selected media
+    final List<String> uploadedUrls = [];
+    if (_selected.isNotEmpty) {
+      final total = _selected.length;
+      var completed = 0;
 
-    for (final m in _selected) {
-      await MediaService.uploadMedia(m, (p) {
-        setState(() {
-          _progress = (completed + p) / total;
-        });
-      });
-      completed++;
+      for (final m in _selected) {
+        try {
+          final url = await MediaService.uploadMedia(m, (p) {
+            setState(() {
+              _progress = (completed + p) / total;
+            });
+          });
+          uploadedUrls.add(url);
+          completed++;
+        } catch (e) {
+          Fluttertoast.showToast(msg: 'Failed to upload media: $e');
+          setState(() {
+            _uploading = false;
+            _progress = 0.0;
+          });
+          return;
+        }
+      }
     }
 
-    // create new post
-    final post = Post(
-      id: DateTime.now().millisecondsSinceEpoch.toString(),
-      authorName: 'You',
-      timestamp: DateTime.now(),
-      content: _controller.text.trim(),
-      media: List.from(_selected),
-    );
-
-    ref.read(postProvider.notifier).addPost(post);
-
-    setState(() {
-      _uploading = false;
-      _progress = 0.0;
-      _selected.clear();
-      _controller.clear();
-    });
-
-    Fluttertoast.showToast(msg: 'Posted successfully');
+    var success = false;
     try {
-      Navigator.of(context).pop();
-    } catch (_) {}
+      await ref.read(postProvider.notifier).addPost(content: content, imageUrls: uploadedUrls);
+      success = true;
+      Fluttertoast.showToast(msg: 'Posted successfully');
+      if (mounted) {
+        Navigator.of(context).pop();
+      }
+    } catch (e) {
+      Fluttertoast.showToast(msg: 'Failed to post: $e');
+    } finally {
+      if (mounted) {
+        setState(() {
+          _uploading = false;
+          _progress = 0.0;
+          if (success) {
+            _selected.clear();
+            _controller.clear();
+          }
+        });
+      }
+    }
   }
 
   @override

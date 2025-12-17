@@ -20,6 +20,8 @@ public class PostResponse {
     private Integer commentsCount;
     private Integer sharesCount;
     private Integer savesCount;
+    private String authorName;
+    private String authorProfilePictureUrl;
     private Boolean isLikedByCurrentUser;
     private Boolean isSavedByCurrentUser;
     private LocalDateTime createdAt;

@@ -32,6 +32,17 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     _slide = Tween<Offset>(begin: const Offset(0, 0.04), end: Offset.zero).animate(CurvedAnimation(parent: _animController, curve: Curves.easeOut));
     _fade = CurvedAnimation(parent: _animController, curve: Curves.easeIn);
     _animController.forward();
+    _redirectIfLoggedIn();
+  }
+
+  Future<void> _redirectIfLoggedIn() async {
+    final hasSession = await ApiService.hasSession();
+    if (!mounted || !hasSession) return;
+    try {
+      GoRouter.of(context).go('/home');
+    } catch (_) {
+      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
+    }
   }
 
   @override
@@ -62,9 +73,10 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     try {
       await ApiService.register(user, email, pass, full);
       snack.showSnackBar(const SnackBar(content: Text('Account created successfully')));
-      GoRouter.of(context).push('/home');
+      GoRouter.of(context).go('/home');
     } catch (e) {
-      snack.showSnackBar(SnackBar(content: Text('Signup failed: $e')));
+      final msg = e.toString().replaceFirst('Exception: ', '');
+      snack.showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Signup failed')));
     } finally {
       setState(() => _isLoading = false);
     }

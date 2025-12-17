@@ -3,17 +3,21 @@ import 'dart:async';
 
 import 'package:uuid/uuid.dart';
 import '../models/selected_media.dart';
+import 'api_service.dart';
 
 class MediaService {
   static final _uuid = Uuid();
 
-  static Future<void> uploadMedia(SelectedMedia media, void Function(double) onProgress) async {
-    const totalTicks = 10;
-    for (var i = 1; i <= totalTicks; i++) {
-      await Future.delayed(const Duration(milliseconds: 120));
-      onProgress(i / totalTicks);
+  static Future<String> uploadMedia(SelectedMedia media, void Function(double) onProgress) async {
+    try {
+      onProgress(0.3);
+      final url = await ApiService.uploadImage(media.file.path);
+      onProgress(1.0);
+      return url;
+    } catch (e) {
+      onProgress(0.0);
+      rethrow;
     }
-    await Future.delayed(const Duration(milliseconds: 150));
   }
 
   static SelectedMedia fromFile(File file, MediaType type, {String? thumb, Duration? duration}) {

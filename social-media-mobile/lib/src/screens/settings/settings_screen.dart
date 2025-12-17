@@ -3,6 +3,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:go_router/go_router.dart';
 import '../../theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
+import '../../services/api_service.dart';
+import '../../services/post_service.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -12,6 +14,25 @@ class SettingsScreen extends ConsumerWidget {
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
     final primary = Theme.of(context).colorScheme.primary;
+    Future<void> handleLogout() async {
+      final messenger = ScaffoldMessenger.of(context);
+      try {
+        await ApiService.logout();
+        // Clear all cached state to prevent cross-user data leaks
+        ref.read(postProvider.notifier).clearPosts();
+        print('[LOGOUT] Session cleared, providers reset');
+        messenger.showSnackBar(const SnackBar(content: Text('Logged out')));
+      } catch (e) {
+        print('[LOGOUT] Error during logout: $e');
+        messenger.showSnackBar(SnackBar(content: Text('Logout error, session cleared: $e')));
+      } finally {
+        try {
+          GoRouter.of(context).go('/get-started');
+        } catch (_) {
+          Navigator.of(context).pushNamedAndRemoveUntil('/get-started', (route) => false);
+        }
+      }
+    }
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
@@ -83,6 +104,15 @@ class SettingsScreen extends ConsumerWidget {
                     trailing: const Icon(Icons.chevron_right),
                     onTap: () {},
                   ),
+                  const SizedBox(height: 12),
+                  _buildTile(
+                    context,
+                    leading: Icons.logout,
+                    title: 'Logout',
+                    subtitle: 'Sign out of this device',
+                    iconBgColor: Colors.redAccent,
+                    onTap: handleLogout,
+                  ),
                 ],
               ),
             ),
@@ -100,6 +130,7 @@ class SettingsScreen extends ConsumerWidget {
     String? subtitle,
     Widget? trailing,
     VoidCallback? onTap,
+    Color iconBgColor = Colors.green,
   }) {
     return InkWell(
       onTap: onTap,
@@ -116,7 +147,7 @@ class SettingsScreen extends ConsumerWidget {
               width: 48,
               height: 48,
               decoration: BoxDecoration(
-                color: Colors.green,
+                color: iconBgColor,
                 borderRadius: BorderRadius.circular(12),
               ),
               child: Icon(leading, color: Colors.white),

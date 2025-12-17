@@ -11,10 +11,7 @@ import java.time.LocalDate;
 import java.time.LocalDateTime;
 
 @Entity
-@Table(name = "user_profiles", indexes = {
-    @Index(name = "idx_user_id", columnList = "user_id", unique = true),
-    @Index(name = "idx_username", columnList = "username")
-})
+@Table(name = "users")
 @Data
 @NoArgsConstructor
 @AllArgsConstructor
@@ -24,7 +21,8 @@ public class UserProfile {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
     
-    @Column(name = "user_id", nullable = false, unique = true)
+    // userId maps to the same id field (not a separate column)
+    @Transient
     private Long userId;
     
     @Column(name = "username", nullable = false, unique = true, length = 50)
@@ -39,25 +37,26 @@ public class UserProfile {
     @Column(name = "bio", length = 500)
     private String bio;
     
-    @Column(name = "profile_picture_url", length = 500)
+    @Column(name = "profile_picture", length = 255)
     private String profilePictureUrl;
     
-    @Column(name = "cover_photo_url", length = 500)
+    // These fields are in user_profile_extensions table (not mapped here)
+    @Transient
     private String coverPhotoUrl;
     
-    @Column(name = "location", length = 100)
+    @Transient
     private String location;
     
-    @Column(name = "website", length = 200)
+    @Transient
     private String website;
     
-    @Column(name = "date_of_birth")
+    @Transient
     private LocalDate dateOfBirth;
     
-    @Column(name = "is_private", nullable = false)
+    @Transient
     private Boolean isPrivate = false;
     
-    @Column(name = "is_verified", nullable = false)
+    @Transient
     private Boolean isVerified = false;
     
     @CreationTimestamp
@@ -67,4 +66,14 @@ public class UserProfile {
     @UpdateTimestamp
     @Column(name = "updated_at")
     private LocalDateTime updatedAt;
+    
+    // Getter for userId returns id
+    public Long getUserId() {
+        return this.id;
+    }
+    
+    // Setter for userId sets id
+    public void setUserId(Long userId) {
+        this.id = userId;
+    }
 }

@@ -8,7 +8,6 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
@@ -16,11 +15,14 @@ import java.util.Map;
 
 @RestController
 @RequestMapping("/password-reset")
-@RequiredArgsConstructor
 @Tag(name = "Password Reset", description = "Password reset and recovery endpoints")
 public class PasswordResetController {
     
     private final AuthService authService;
+
+    public PasswordResetController(AuthService authService) {
+        this.authService = authService;
+    }
     
     @PostMapping("/request")
     @Operation(summary = "Request password reset", description = "Send password reset email to user")

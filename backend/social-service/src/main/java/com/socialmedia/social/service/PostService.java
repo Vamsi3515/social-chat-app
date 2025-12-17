@@ -4,12 +4,14 @@ import com.socialmedia.social.dto.PostRequest;
 import com.socialmedia.social.dto.PostResponse;
 import com.socialmedia.social.entity.Post;
 import com.socialmedia.social.repository.*;
+import com.socialmedia.social.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -24,14 +26,17 @@ public class PostService {
     private final ShareRepository shareRepository;
     private final FollowerService followerService;
     private final BlockService blockService;
+    private final UserProfileRepository userProfileRepository;
 
     @Transactional
     public PostResponse createPost(PostRequest request, Long userId) {
         Post post = new Post();
         post.setUserId(userId);
-        post.setContent(request.getContent());
-        post.setImageUrls(request.getImageUrls());
-        post.setIsPublic(request.getIsPublic());
+        // Handle null or empty content
+        String content = request.getContent();
+        post.setContent(content != null ? content.trim() : "");
+        post.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : new ArrayList<>());
+        post.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : Boolean.TRUE);
         
         Post savedPost = postRepository.save(post);
         return mapToResponse(savedPost, userId);
@@ -46,9 +51,10 @@ public class PostService {
             throw new RuntimeException("Unauthorized to update this post");
         }
         
-        post.setContent(request.getContent());
-        post.setImageUrls(request.getImageUrls());
-        post.setIsPublic(request.getIsPublic());
+        String content = request.getContent();
+        post.setContent(content != null ? content.trim() : "");
+        post.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : new ArrayList<>());
+        post.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : post.getIsPublic());
         
         Post updatedPost = postRepository.save(post);
         return mapToResponse(updatedPost, userId);
@@ -124,6 +130,18 @@ public class PostService {
         response.setSavesCount(post.getSavesCount());
         response.setCreatedAt(post.getCreatedAt());
         response.setUpdatedAt(post.getUpdatedAt());
+
+        userProfileRepository.findByUserId(post.getUserId()).ifPresent(profile -> {
+            String name = profile.getFullName() != null && !profile.getFullName().isBlank()
+                    ? profile.getFullName()
+                    : profile.getUsername();
+            response.setAuthorName(name);
+            response.setAuthorProfilePictureUrl(profile.getProfilePictureUrl());
+        });
+
+        if (response.getAuthorName() == null || response.getAuthorName().isBlank()) {
+            response.setAuthorName("User " + post.getUserId());
+        }
         
         if (userId != null) {
             response.setIsLikedByCurrentUser(

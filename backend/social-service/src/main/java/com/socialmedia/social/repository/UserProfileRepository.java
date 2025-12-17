@@ -14,13 +14,18 @@ import java.util.Optional;
 @Repository
 public interface UserProfileRepository extends JpaRepository<UserProfile, Long> {
     
-    Optional<UserProfile> findByUserId(Long userId);
+    // userId is same as id in users table
+    default Optional<UserProfile> findByUserId(Long userId) {
+        return findById(userId);
+    }
     
     Optional<UserProfile> findByUsername(String username);
     
     Optional<UserProfile> findByEmail(String email);
     
-    boolean existsByUserId(Long userId);
+    default boolean existsByUserId(Long userId) {
+        return existsById(userId);
+    }
     
     boolean existsByUsername(String username);
     
@@ -31,17 +36,6 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
            "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :query, '%'))")
     Page<UserProfile> searchUsers(@Param("query") String query, Pageable pageable);
     
-    @Query("SELECT u FROM UserProfile u WHERE " +
-           "u.isPrivate = false AND (" +
-           "LOWER(u.username) LIKE LOWER(CONCAT('%', :query, '%')) OR " +
-           "LOWER(u.fullName) LIKE LOWER(CONCAT('%', :query, '%')))")
-    Page<UserProfile> searchPublicUsers(@Param("query") String query, Pageable pageable);
-    
-    List<UserProfile> findByUserIdIn(List<Long> userIds);
-    
-    Page<UserProfile> findByIsVerifiedTrue(Pageable pageable);
-    
-    @Query("SELECT u FROM UserProfile u WHERE " +
-           "LOWER(u.location) LIKE LOWER(CONCAT('%', :location, '%'))")
-    Page<UserProfile> searchByLocation(@Param("location") String location, Pageable pageable);
+    @Query("SELECT u FROM UserProfile u WHERE u.id IN :userIds")
+    List<UserProfile> findByUserIdIn(@Param("userIds") List<Long> userIds);
 }

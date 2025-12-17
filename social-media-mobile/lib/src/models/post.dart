@@ -2,25 +2,40 @@ import 'selected_media.dart';
 
 class Post {
   final int id;
+  final int userId;
   final String authorName;
+  final String? profilePicUrl;
   final DateTime timestamp;
   final String content;
+  final List<String> imageUrls;
   final List<SelectedMedia> media;
   final int likes;
   final int comments;
+  final int shares;
+  final int saves;
+  final bool isLiked;
+  final bool isSaved;
 
   const Post({
     required this.id,
+    required this.userId,
     required this.authorName,
+    this.profilePicUrl,
     required this.timestamp,
     required this.content,
+    this.imageUrls = const [],
     this.media = const [],
     this.likes = 0,
     this.comments = 0,
+    this.shares = 0,
+    this.saves = 0,
+    this.isLiked = false,
+    this.isSaved = false,
   });
 
   String get initials {
     final parts = authorName.split(' ');
+    if (parts.isEmpty || parts.first.isEmpty) return 'U';
     if (parts.length == 1) return parts.first.substring(0, 1).toUpperCase();
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
@@ -35,16 +50,37 @@ class Post {
   }
 
   factory Post.fromJson(Map<String, dynamic> json) {
+    final createdAt = json['createdAt']?.toString();
+    final imageUrls = (json['imageUrls'] as List?)
+            ?.whereType<String>()
+            .toList() ??
+        const <String>[];
+    final likes = json['likesCount'];
+    final comments = json['commentsCount'];
+    final shares = json['sharesCount'];
+    final saves = json['savesCount'];
+    final userIdRaw = json['userId'];
+    // Use authorName from backend (which is fullName or username)
+    final authorName = json['authorName']?.toString();
+    final profilePic = json['authorProfilePictureUrl']?.toString();
+    
     return Post(
-      id: json['id'],
-      authorName: 'User ${json['userId']}', // Placeholder, need to fetch user name
-      timestamp: DateTime.parse(json['createdAt']),
-      content: json['content'],
-      likes: json['likesCount'],
-      comments: json['commentsCount'],
-      media: (json['imageUrls'] as List<dynamic>?)
-          ?.map((url) => SelectedMedia(type: MediaType.image, path: 'http://localhost:8080$url'))
-          .toList() ?? [],
+      id: (json['id'] is int) ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
+      userId: userIdRaw is int ? userIdRaw : int.tryParse(userIdRaw?.toString() ?? '') ?? 0,
+      authorName: authorName != null && authorName.isNotEmpty
+          ? authorName
+          : 'User${json['userId'] ?? ''}',
+      profilePicUrl: profilePic,
+      timestamp: createdAt != null ? DateTime.tryParse(createdAt) ?? DateTime.now() : DateTime.now(),
+      content: (json['content'] ?? '').toString(),
+      imageUrls: imageUrls,
+      likes: likes is int ? likes : int.tryParse(likes?.toString() ?? '') ?? 0,
+      comments: comments is int ? comments : int.tryParse(comments?.toString() ?? '') ?? 0,
+      shares: shares is int ? shares : int.tryParse(shares?.toString() ?? '') ?? 0,
+      saves: saves is int ? saves : int.tryParse(saves?.toString() ?? '') ?? 0,
+      isLiked: json['isLikedByCurrentUser'] == true,
+      isSaved: json['isSavedByCurrentUser'] == true,
+      media: const [],
     );
   }
 }
@@ -52,6 +88,7 @@ class Post {
 final mockPosts = <Post>[
   Post(
     id: 1,
+    userId: 1,
     authorName: 'John Doe',
     timestamp: DateTime.now().subtract(const Duration(hours: 2)),
     content: 'Just had an amazing day at the beach! The sunset was incredible 🌅',
@@ -60,6 +97,7 @@ final mockPosts = <Post>[
   ),
   Post(
     id: 2,
+    userId: 2,
     authorName: 'Sarah Wilson',
     timestamp: DateTime.now().subtract(const Duration(hours: 4)),
     content: 'Coffee and code - perfect combination for a productive morning! ☕️',
@@ -68,6 +106,7 @@ final mockPosts = <Post>[
   ),
   Post(
     id: 3,
+    userId: 3,
     authorName: 'Alex Green',
     timestamp: DateTime.now().subtract(const Duration(days: 1)),
     content: 'Hiked a new trail today — the views were worth every step.',

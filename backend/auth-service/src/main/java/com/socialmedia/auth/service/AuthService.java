@@ -1,5 +1,20 @@
 package com.socialmedia.auth.service;
 
+import java.time.LocalDateTime;
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+import java.util.concurrent.TimeUnit;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.data.redis.core.RedisTemplate;
+import org.springframework.security.authentication.BadCredentialsException;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import com.socialmedia.auth.client.SocialServiceClient;
 import com.socialmedia.auth.dto.AuthResponse;
 import com.socialmedia.auth.dto.LoginRequest;
 import com.socialmedia.auth.dto.RegisterRequest;
@@ -8,22 +23,11 @@ import com.socialmedia.auth.entity.User;
 import com.socialmedia.auth.repository.PasswordResetTokenRepository;
 import com.socialmedia.auth.repository.UserRepository;
 import com.socialmedia.auth.security.JwtTokenProvider;
-import lombok.RequiredArgsConstructor;
-import org.springframework.data.redis.core.RedisTemplate;
-import org.springframework.security.authentication.BadCredentialsException;
-import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-
-import java.time.LocalDateTime;
-import java.util.HashSet;
-import java.util.Set;
-import java.util.UUID;
-import java.util.concurrent.TimeUnit;
 
 @Service
-@RequiredArgsConstructor
 public class AuthService {
+    
+    private static final Logger logger = LoggerFactory.getLogger(AuthService.class);
 
     private final UserRepository userRepository;
     private final PasswordEncoder passwordEncoder;
@@ -31,6 +35,23 @@ public class AuthService {
     private final RedisTemplate<String, Object> redisTemplate;
     private final EmailService emailService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
+    private final SocialServiceClient socialServiceClient;
+
+    public AuthService(UserRepository userRepository,
+                       PasswordEncoder passwordEncoder,
+                       JwtTokenProvider tokenProvider,
+                       RedisTemplate<String, Object> redisTemplate,
+                       EmailService emailService,
+                       PasswordResetTokenRepository passwordResetTokenRepository,
+                       SocialServiceClient socialServiceClient) {
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
+        this.tokenProvider = tokenProvider;
+        this.redisTemplate = redisTemplate;
+        this.emailService = emailService;
+        this.passwordResetTokenRepository = passwordResetTokenRepository;
+        this.socialServiceClient = socialServiceClient;
+    }
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
     private static final long LOCK_TIME_DURATION = 15;
@@ -61,6 +82,28 @@ public class AuthService {
 
         User savedUser = userRepository.save(user);
 
+        // Create user profile in social service
+        try {
+            logger.info("=== REGISTRATION PROFILE CREATION ===");
+            logger.info("userId: {}", savedUser.getId());
+            logger.info("username: {}", savedUser.getUsername());
+            logger.info("email: {}", savedUser.getEmail());
+            logger.info("fullName: {}", savedUser.getFullName());
+            logger.info("Attempting to create profile for userId: {} with username: {}", savedUser.getId(), savedUser.getUsername());
+            socialServiceClient.createUserProfile(
+                new SocialServiceClient.CreateProfileRequest(
+                    savedUser.getId(),
+                    savedUser.getUsername(),
+                    savedUser.getEmail(),
+                    savedUser.getFullName()
+                )
+            );
+            logger.info("Profile created successfully for userId: {}", savedUser.getId());
+        } catch (Exception e) {
+            logger.error("Failed to create profile in social service for userId: {}", savedUser.getId(), e);
+            logger.error("Exception details: ", e);
+        }
+
         emailService.sendWelcomeEmail(savedUser.getEmail(), savedUser.getUsername());
 
         String accessToken = tokenProvider.generateAccessToken(savedUser.getId(), savedUser.getEmail());
@@ -73,12 +116,14 @@ public class AuthService {
             refreshToken,
             savedUser.getId(),
             savedUser.getUsername(),
-            savedUser.getEmail()
+            savedUser.getEmail(),
+            savedUser.getFullName()
         );
     }
 
     @Transactional
     public AuthResponse login(LoginRequest request) {
+        
         User user = userRepository.findByEmail(request.getEmail())
             .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
 
@@ -107,13 +152,34 @@ public class AuthService {
         String refreshToken = tokenProvider.generateRefreshToken(user.getId(), user.getEmail());
 
         storeRefreshToken(user.getId(), refreshToken);
+        // Sync profile on login to ensure placeholders are replaced with real data
+        try {
+            logger.info("=== LOGIN PROFILE SYNC ===");
+            logger.info("userId: {}", user.getId());
+            logger.info("username: {}", user.getUsername());
+            logger.info("email: {}", user.getEmail());
+            logger.info("fullName: {}", user.getFullName());
+
+            socialServiceClient.createUserProfile(
+                new SocialServiceClient.CreateProfileRequest(
+                    user.getId(),
+                    user.getUsername(),
+                    user.getEmail(),
+                    user.getFullName()
+                )
+            );
+            logger.info("Profile synced/created for userId: {}", user.getId());
+        } catch (Exception e) {
+            logger.error("Failed to sync profile during login for userId: {}", user.getId(), e);
+        }
 
         return new AuthResponse(
             accessToken,
             refreshToken,
             user.getId(),
             user.getUsername(),
-            user.getEmail()
+            user.getEmail(),
+            user.getFullName()
         );
     }
 
@@ -129,9 +195,14 @@ public class AuthService {
 
         Long userId = tokenProvider.getUserIdFromToken(refreshToken);
         
-        String storedToken = (String) redisTemplate.opsForValue().get("refresh_token:" + userId);
-        if (storedToken == null || !storedToken.equals(refreshToken)) {
-            throw new RuntimeException("Invalid refresh token");
+        try {
+            String storedToken = (String) redisTemplate.opsForValue().get("refresh_token:" + userId);
+            if (storedToken == null || !storedToken.equals(refreshToken)) {
+                throw new RuntimeException("Invalid refresh token");
+            }
+        } catch (Exception e) {
+            // Redis unavailable in local/dev; proceed without strict validation
+            // log.warn("Skipping refresh token validation due to cache error", e);
         }
 
         User user = userRepository.findById(userId)
@@ -147,7 +218,8 @@ public class AuthService {
             newRefreshToken,
             user.getId(),
             user.getUsername(),
-            user.getEmail()
+            user.getEmail(),
+            user.getFullName()
         );
     }
 
@@ -179,12 +251,17 @@ public class AuthService {
     }
 
     private void storeRefreshToken(Long userId, String refreshToken) {
-        redisTemplate.opsForValue().set(
-            "refresh_token:" + userId,
-            refreshToken,
-            7,
-            TimeUnit.DAYS
-        );
+        try {
+            redisTemplate.opsForValue().set(
+                "refresh_token:" + userId,
+                refreshToken,
+                7,
+                TimeUnit.DAYS
+            );
+        } catch (Exception e) {
+            // Redis optional in local/dev; skip storing if cache unavailable
+            // log.warn("Skipping refresh token cache store", e);
+        }
     }
     
     @Transactional

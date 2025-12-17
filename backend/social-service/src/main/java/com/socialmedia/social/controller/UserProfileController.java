@@ -1,5 +1,6 @@
 package com.socialmedia.social.controller;
 
+import com.socialmedia.social.dto.CreateUserProfileRequest;
 import com.socialmedia.social.dto.UserProfileRequest;
 import com.socialmedia.social.dto.UserProfileResponse;
 import com.socialmedia.social.dto.UserSearchResult;
@@ -41,7 +42,17 @@ public class UserProfileController {
     public ResponseEntity<UserProfileResponse> getMyProfile(
             @Parameter(hidden = true) @RequestAttribute("userId") Long userId) {
         
+        System.out.println("\n===== GET MY PROFILE ENDPOINT =====");
+        System.out.println("[/profiles/me] userId from RequestAttribute: " + userId);
+        
+        if (userId == null) {
+            System.out.println("[/profiles/me] ERROR: userId is null!");
+            return ResponseEntity.status(403).build();
+        }
+        
+        System.out.println("[/profiles/me] Calling userProfileService.getProfile()");
         UserProfileResponse profile = userProfileService.getProfile(userId, userId);
+        System.out.println("[/profiles/me] Profile retrieved: " + profile.getUsername());
         return ResponseEntity.ok(profile);
     }
     
@@ -59,7 +70,18 @@ public class UserProfileController {
             @Parameter(hidden = true) @RequestAttribute("userId") Long userId,
             @Valid @RequestBody UserProfileRequest request) {
         
+        System.out.println("\n===== UPDATE PROFILE ENDPOINT =====");
+        System.out.println("userId from token: " + userId);
+        System.out.println("Request username: " + request.getUsername());
+        System.out.println("Request fullName: " + request.getFullName());
+        System.out.println("Request bio: " + request.getBio());
+        
         UserProfileResponse profile = userProfileService.updateProfile(userId, request);
+        
+        System.out.println("===== UPDATE PROFILE RESPONSE =====");
+        System.out.println("Response username: " + profile.getUsername());
+        System.out.println("Response fullName: " + profile.getFullName());
+        
         return ResponseEntity.ok(profile);
     }
     
@@ -159,45 +181,27 @@ public class UserProfileController {
         return ResponseEntity.ok(results);
     }
     
-    @GetMapping("/verified")
+    @PostMapping("/create")
     @Operation(
-        summary = "Get verified users",
-        description = "Get a list of verified users on the platform"
+        summary = "Create user profile",
+        description = "Create a new user profile (called by auth-service during registration)"
     )
     @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Verified users retrieved successfully"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+        @ApiResponse(responseCode = "200", description = "Profile created successfully"),
+        @ApiResponse(responseCode = "400", description = "Invalid request data")
     })
-    public ResponseEntity<Page<UserSearchResult>> getVerifiedUsers(
-            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
-            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
+    public ResponseEntity<UserProfileResponse> createUserProfile(
+            @Valid @RequestBody CreateUserProfileRequest request) {
         
-        Pageable pageable = PageRequest.of(page, size);
-        Page<UserSearchResult> results = userProfileService.getVerifiedUsers(requestingUserId, pageable);
-        return ResponseEntity.ok(results);
+        UserProfileResponse profile = userProfileService.createProfile(
+            request.getUserId(),
+            request.getUsername(),
+            request.getEmail(),
+            request.getFullName()
+        );
+        return ResponseEntity.ok(profile);
     }
-    
-    @GetMapping("/location")
-    @Operation(
-        summary = "Search users by location",
-        description = "Find users in a specific location"
-    )
-    @ApiResponses({
-        @ApiResponse(responseCode = "200", description = "Search completed successfully"),
-        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
-    })
-    public ResponseEntity<Page<UserSearchResult>> searchByLocation(
-            @Parameter(description = "Location to search") @RequestParam String location,
-            @Parameter(description = "Page number (0-based)") @RequestParam(defaultValue = "0") int page,
-            @Parameter(description = "Page size") @RequestParam(defaultValue = "20") int size,
-            @Parameter(hidden = true) @RequestAttribute("userId") Long requestingUserId) {
-        
-        Pageable pageable = PageRequest.of(page, size);
-        Page<UserSearchResult> results = userProfileService.searchByLocation(location, requestingUserId, pageable);
-        return ResponseEntity.ok(results);
-    }
-    
+
     @PostMapping("/bulk")
     @Operation(
         summary = "Get user profiles in bulk",
@@ -213,5 +217,21 @@ public class UserProfileController {
         
         List<UserSearchResult> results = userProfileService.getUserProfilesByIds(userIds, requestingUserId);
         return ResponseEntity.ok(results);
+    }
+
+    @PostMapping("/init")
+    @Operation(
+        summary = "Initialize user profile",
+        description = "Initialize or refresh user profile on first login. Creates profile if doesn't exist."
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "200", description = "Profile initialized successfully"),
+        @ApiResponse(responseCode = "401", description = "Unauthorized - JWT token required")
+    })
+    public ResponseEntity<UserProfileResponse> initializeProfile(
+            @Parameter(hidden = true) @RequestAttribute("userId") Long userId) {
+        
+        UserProfileResponse profile = userProfileService.initializeProfile(userId);
+        return ResponseEntity.ok(profile);
     }
 }

@@ -11,17 +11,19 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 @RestController
 @RequestMapping("/")
-@RequiredArgsConstructor
 @Tag(name = "Authentication", description = "User authentication and registration endpoints")
 public class AuthController {
 
     private final AuthService authService;
+
+    public AuthController(AuthService authService) {
+        this.authService = authService;
+    }
 
     @Operation(summary = "Register new user", description = "Create a new user account and receive JWT tokens")
     @ApiResponses(value = {
@@ -30,12 +32,16 @@ public class AuthController {
         @ApiResponse(responseCode = "400", description = "Invalid input or user already exists")
     })
     @PostMapping("/register")
-    public ResponseEntity<AuthResponse> register(@Valid @RequestBody RegisterRequest request) {
+    public ResponseEntity<?> register(@Valid @RequestBody RegisterRequest request) {
         try {
             AuthResponse response = authService.register(request);
             return ResponseEntity.ok(response);
         } catch (RuntimeException e) {
-            return ResponseEntity.badRequest().build();
+            String errorMsg = e.getMessage();
+            if (errorMsg != null && (errorMsg.contains("already exists") || errorMsg.contains("Already exists"))) {
+                return ResponseEntity.status(409).body(java.util.Map.of("message", errorMsg));
+            }
+            return ResponseEntity.badRequest().body(java.util.Map.of("message", errorMsg != null ? errorMsg : "Invalid signup details"));
         }
     }
 

@@ -1,11 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:flutter/material.dart';
 import '../models/post.dart';
 import 'api_service.dart';
 
 class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
-  PostNotifier() : super(const AsyncValue.loading()) {
-    loadPosts();
-  }
+  PostNotifier() : super(const AsyncValue.data([]));
 
   Future<void> loadPosts() async {
     state = const AsyncValue.loading();
@@ -17,13 +16,20 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     }
   }
 
-  Future<void> addPost(String content, List<String> imageUrls) async {
+  Future<Post> addPost({required String content, List<String> imageUrls = const []}) async {
+    final previous = state;
     try {
-      final newPost = await ApiService.createPost(content, imageUrls);
-      state = state.whenData((posts) => [newPost, ...posts]);
+      final post = await ApiService.createPost(content, imageUrls);
+      state = state.whenData((posts) => [post, ...posts]);
+      return post;
     } catch (e) {
-      // Handle error
+      state = previous;
+      rethrow;
     }
+  }
+  
+  void clearPosts() {
+    state = const AsyncValue.data([]);
   }
 }
 
