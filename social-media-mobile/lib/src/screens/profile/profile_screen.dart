@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../services/post_service.dart';
 import '../../models/post.dart';
 import '../post_detail/post_detail_screen.dart';
+import '../followers_list_screen.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -282,9 +283,35 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _buildStat(_postsCount.toString(), 'Posts'),
-                                _buildStat(_followersCount.toString(), 'Followers'),
-                                _buildStat(_followingCount.toString(), 'Following'),
+                                _buildStat(_postsCount.toString(), 'Posts', null),
+                                _buildStat(_followersCount.toString(), 'Followers', () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FollowersListScreen(
+                                        userId: _userId,
+                                        title: 'Followers',
+                                        isFollowing: true,
+                                      ),
+                                    ),
+                                  );
+                                  // Refresh profile after returning
+                                  await _loadProfile();
+                                }),
+                                _buildStat(_followingCount.toString(), 'Following', () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FollowersListScreen(
+                                        userId: _userId,
+                                        title: 'Following',
+                                        isFollowing: false,
+                                      ),
+                                    ),
+                                  );
+                                  // Refresh profile after returning
+                                  await _loadProfile();
+                                }),
                               ],
                             ),
                             const SizedBox(height: 18),
@@ -331,14 +358,23 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
     );
   }
 
-  Widget _buildStat(String value, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(value, style: const TextStyle(color: Colors.green, fontSize: 18, fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-      ],
+  Widget _buildStat(String value, String label, VoidCallback? onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Text(value, style: const TextStyle(color: Colors.green, fontSize: 18, fontWeight: FontWeight.w800)),
+          const SizedBox(height: 6),
+          Text(
+            label,
+            style: TextStyle(
+              color: onTap != null ? Colors.green : Colors.grey,
+              fontSize: 12,
+            ),
+          ),
+        ],
+      ),
     );
   }
 

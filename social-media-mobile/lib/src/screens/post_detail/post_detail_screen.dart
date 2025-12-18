@@ -1,9 +1,15 @@
+import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/post.dart';
 import '../../components/post_actions_widget.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
 import '../fullscreen_media/fullscreen_video_player.dart';
+import '../user_profile_screen.dart';
+import '../../services/api_service.dart';
+import '../../services/post_service.dart';
+import 'package:share_plus/share_plus.dart';
+import '../create_post/create_post_screen.dart';
 
 class PostDetailScreen extends ConsumerWidget {
   final Post post;
@@ -46,27 +52,37 @@ class PostDetailScreen extends ConsumerWidget {
               padding: const EdgeInsets.all(16.0),
               child: Row(
                 children: [
-                  post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
-                      ? CircleAvatar(
-                          radius: 24,
-                          backgroundImage: NetworkImage(
-                            post.profilePicUrl!.startsWith('http')
-                                ? post.profilePicUrl!
-                                : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
-                          ),
-                        )
-                      : CircleAvatar(
-                          backgroundColor: theme.colorScheme.primary,
-                          radius: 24,
-                          child: Text(
-                            post.initials,
-                            style: const TextStyle(
-                              color: Colors.white,
-                              fontWeight: FontWeight.w700,
-                              fontSize: 18,
+                  GestureDetector(
+                    onTap: () {
+                      Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (context) => UserProfileScreen(userId: post.userId),
+                        ),
+                      );
+                    },
+                    child: post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
+                        ? CircleAvatar(
+                            radius: 24,
+                            backgroundImage: NetworkImage(
+                              post.profilePicUrl!.startsWith('http')
+                                  ? post.profilePicUrl!
+                                  : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
+                            ),
+                          )
+                        : CircleAvatar(
+                            backgroundColor: theme.colorScheme.primary,
+                            radius: 24,
+                            child: Text(
+                              post.initials,
+                              style: const TextStyle(
+                                color: Colors.white,
+                                fontWeight: FontWeight.w700,
+                                fontSize: 18,
+                              ),
                             ),
                           ),
-                        ),
+                  ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: Column(
@@ -88,12 +104,7 @@ class PostDetailScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  IconButton(
-                    onPressed: () {
-                      // Show options menu
-                    },
-                    icon: const Icon(Icons.more_vert),
-                  ),
+                  _PostDetailMenu(post: post),
                 ],
               ),
             ),
@@ -242,6 +253,92 @@ class _MediaDisplay extends StatelessWidget {
             ),
           ),
         );
+      },
+    );
+  }
+}
+
+// PopupMenuButton for post detail screen (must be outside of any class)
+class _PostDetailMenu extends ConsumerStatefulWidget {
+  final Post post;
+  const _PostDetailMenu({required this.post});
+
+  @override
+  ConsumerState<_PostDetailMenu> createState() => _PostDetailMenuState();
+}
+
+class _PostDetailMenuState extends ConsumerState<_PostDetailMenu> {
+  int? _currentUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserId();
+  }
+
+  Future<void> _loadUserId() async {
+    final id = await ApiService.getUserId();
+    if (mounted) setState(() => _currentUserId = id);
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final post = widget.post;
+    return PopupMenuButton<String>(
+      icon: const Icon(Icons.more_vert),
+      onSelected: (value) async {
+        final isAuthor = _currentUserId != null && _currentUserId == post.userId;
+        if (value == 'edit' && isAuthor) {
+                try {
+                  context.push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
+                } catch (_) {
+                  try {
+                    GoRouter.of(context).push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
+                  } catch (_) {}
+                }
+          return;
+        }
+        if (value == 'delete' && isAuthor) {
+          final confirmed = await showDialog<bool>(
+            context: context,
+            builder: (c) => AlertDialog(
+              title: const Text('Delete post'),
+              content: const Text('Are you sure you want to delete this post?'),
+              actions: [
+                TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+                TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Delete')),
+              ],
+            ),
+          );
+          if (confirmed == true) {
+            try {
+              await ref.read(postProvider.notifier).removePost(post.id);
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Post deleted')));
+              Navigator.of(context).pop();
+            } catch (e) {
+              if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+            }
+          }
+          return;
+        }
+        if (value == 'share') {
+          final text = post.content + (post.imageUrls.isNotEmpty ? '\n${post.imageUrls.first}' : '');
+              await SharePlus.instance.share(ShareParams(text: text));
+        }
+      },
+      itemBuilder: (context) {
+        final isAuthor = _currentUserId != null && _currentUserId == post.userId;
+        if (isAuthor) {
+          return [
+            const PopupMenuItem(value: 'edit', child: Text('Edit')),
+            const PopupMenuItem(value: 'delete', child: Text('Delete')),
+            const PopupMenuItem(value: 'share', child: Text('Share')),
+          ];
+        } else {
+          return [
+            const PopupMenuItem(value: 'share', child: Text('Share')),
+          ];
+        }
       },
     );
   }

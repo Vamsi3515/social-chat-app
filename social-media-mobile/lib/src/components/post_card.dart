@@ -1,9 +1,16 @@
 import 'package:flutter/material.dart';
-import 'package:video_player/video_player.dart';
+// removed unused video_player import
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:share_plus/share_plus.dart';
 import '../models/post.dart';
+import '../services/api_service.dart';
+import '../services/post_service.dart';
+import '../screens/create_post/create_post_screen.dart';
+import 'package:go_router/go_router.dart';
 import '../screens/fullscreen_media/fullscreen_image_viewer.dart';
 import '../screens/fullscreen_media/fullscreen_video_player.dart';
  import 'post_actions_widget.dart';
+import '../screens/user_profile_screen.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -246,57 +253,85 @@ class _MediaDisplayState extends State<_MediaDisplay> {
         );
       },
       errorBuilder: (context, error, stackTrace) {
-        print('Image load error: $error');
-        return Container(
-          color: Colors.grey[300],
-          child: Center(
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Icon(Icons.broken_image, size: 48, color: Colors.grey[600]),
-                const SizedBox(height: 8),
-                Text(
-                  'Image not available',
-                  style: TextStyle(color: Colors.grey[600]),
-                ),
-              ],
-            ),
-          ),
-        );
+                debugPrint('Image load error: $error');
+                return Container(
+                  color: Colors.grey[300],
+                  child: Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Icon(Icons.broken_image, size: 48, color: Colors.grey[600]),
+                        const SizedBox(height: 8),
+                        Text(
+                          'Image not available',
+                          style: TextStyle(color: Colors.grey[600]),
+                        ),
+                      ],
+                    ),
+                  ),
+                );
       },
     );
   }
 }
 
-class _PostHeader extends StatelessWidget {
+class _PostHeader extends ConsumerStatefulWidget {
   final Post post;
-
   const _PostHeader({required this.post});
 
   @override
+  ConsumerState<_PostHeader> createState() => _PostHeaderState();
+}
+
+class _PostHeaderState extends ConsumerState<_PostHeader> {
+  int? _currentUserId;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserId();
+  }
+
+  Future<void> _loadUserId() async {
+    final id = await ApiService.getUserId();
+    if (mounted) setState(() => _currentUserId = id);
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final post = widget.post;
     final theme = Theme.of(context);
     return Padding(
       padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 12),
       child: Row(
         children: [
-          post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
-              ? CircleAvatar(
-                  radius: 20,
-                  backgroundImage: NetworkImage(
-                    post.profilePicUrl!.startsWith('http')
-                        ? post.profilePicUrl!
-                        : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
-                  ),
-                )
-              : CircleAvatar(
-                  backgroundColor: Theme.of(context).colorScheme.primary,
-                  child: Text(
-                    post.initials,
-                    style: const TextStyle(
-                        color: Colors.white, fontWeight: FontWeight.w700),
-                  ),
+          GestureDetector(
+            onTap: () {
+              Navigator.push(
+                context,
+                MaterialPageRoute(
+                  builder: (context) => UserProfileScreen(userId: post.userId),
                 ),
+              );
+            },
+            child: post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
+                ? CircleAvatar(
+                    radius: 20,
+                    backgroundImage: NetworkImage(
+                      post.profilePicUrl!.startsWith('http')
+                          ? post.profilePicUrl!
+                          : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
+                    ),
+                  )
+                : CircleAvatar(
+                    backgroundColor: Theme.of(context).colorScheme.primary,
+                    child: Text(
+                      post.initials,
+                      style: const TextStyle(
+                          color: Colors.white, fontWeight: FontWeight.w700),
+                    ),
+                  ),
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Column(
@@ -310,9 +345,61 @@ class _PostHeader extends StatelessWidget {
               ],
             ),
           ),
-          IconButton(
-            onPressed: () {},
+          PopupMenuButton<String>(
             icon: const Icon(Icons.more_vert),
+            onSelected: (value) async {
+              final isAuthor = _currentUserId != null && _currentUserId == post.userId;
+              if (value == 'edit' && isAuthor) {
+                try {
+                  context.push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
+                } catch (_) {
+                  try {
+                    GoRouter.of(context).push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
+                  } catch (_) {}
+                }
+                return;
+              }
+              if (value == 'delete' && isAuthor) {
+                final confirmed = await showDialog<bool>(
+                  context: context,
+                  builder: (c) => AlertDialog(
+                    title: const Text('Delete post'),
+                    content: const Text('Are you sure you want to delete this post?'),
+                    actions: [
+                      TextButton(onPressed: () => Navigator.of(c).pop(false), child: const Text('Cancel')),
+                      TextButton(onPressed: () => Navigator.of(c).pop(true), child: const Text('Delete')),
+                    ],
+                  ),
+                );
+                if (confirmed == true) {
+                  try {
+                    await ref.read(postProvider.notifier).removePost(post.id);
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Post deleted')));
+                  } catch (e) {
+                    if (mounted) ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to delete: $e')));
+                  }
+                }
+                return;
+              }
+              if (value == 'share') {
+                final text = post.content + (post.imageUrls.isNotEmpty ? '\n${post.imageUrls.first}' : '');
+                await SharePlus.instance.share(ShareParams(text: text));
+              }
+            },
+            itemBuilder: (context) {
+              final isAuthor = _currentUserId != null && _currentUserId == post.userId;
+              if (isAuthor) {
+                return [
+                  const PopupMenuItem(value: 'edit', child: Text('Edit')),
+                  const PopupMenuItem(value: 'delete', child: Text('Delete')),
+                  const PopupMenuItem(value: 'share', child: Text('Share')),
+                ];
+              } else {
+                return [
+                  const PopupMenuItem(value: 'share', child: Text('Share')),
+                ];
+              }
+            },
           ),
         ],
       ),

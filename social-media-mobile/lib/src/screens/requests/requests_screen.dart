@@ -1,27 +1,66 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/avatar_initial.dart';
+import '../../services/api_service.dart';
+import '../user_profile_screen.dart';
 
-class RequestsScreen extends StatelessWidget {
+class RequestsScreen extends ConsumerStatefulWidget {
   const RequestsScreen({super.key});
+
+  @override
+  ConsumerState<RequestsScreen> createState() => _RequestsScreenState();
+}
+
+class _RequestsScreenState extends ConsumerState<RequestsScreen> {
+  bool _loading = true;
+  String? _error;
+  List<Map<String, dynamic>> _requests = [];
+
+  @override
+  void initState() {
+    super.initState();
+    _loadRequests();
+  }
+
+  Future<void> _loadRequests() async {
+    setState(() {
+      _loading = true;
+      _error = null;
+    });
+    try {
+      final data = await ApiService.getFollowRequests();
+      setState(() {
+        _requests = data;
+        _loading = false;
+      });
+    } catch (e) {
+      setState(() {
+        _error = e.toString();
+        _loading = false;
+      });
+    }
+  }
+
+  Future<void> _respond(int requestId, bool accept, int index) async {
+    try {
+      await ApiService.respondFollowRequest(requestId, accept);
+      setState(() {
+        _requests.removeAt(index);
+      });
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(accept ? 'Follow accepted' : 'Request declined')),
+      );
+    } catch (e) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Failed: ${e.toString()}')),
+      );
+    }
+  }
 
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final requests = [
-      {
-        'name': 'Jessica Miller',
-        'handle': '@jessica_m',
-        'mutual': '2 mutual friends',
-        'initials': 'JM'
-      },
-      {
-        'name': 'David Park',
-        'handle': '@david_p',
-        'mutual': '1 mutual friend',
-        'initials': 'DP'
-      }
-    ];
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
@@ -36,52 +75,111 @@ class RequestsScreen extends StatelessWidget {
         title: Text('Follow Requests', style: TextStyle(color: primary, fontSize: 20, fontWeight: FontWeight.w800)),
       ),
       body: SafeArea(
-        child: ListView.separated(
-          padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
-          itemCount: requests.length,
-          separatorBuilder: (_, __) => const SizedBox(height: 18),
-          itemBuilder: (context, i) {
-            final r = requests[i];
-            return Row(
-              children: [
-                AvatarInitial(initials: r['initials'] as String, size: 44, showOnline: false),
-                const SizedBox(width: 12),
-                Expanded(
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Text(r['name'] as String, style: const TextStyle(fontWeight: FontWeight.w700)),
-                      const SizedBox(height: 4),
-                      Text(r['handle'] as String, style: TextStyle(color: Colors.grey[600])),
-                      const SizedBox(height: 6),
-                      Text(r['mutual'] as String, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
-                    ],
-                  ),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: theme.colorScheme.primary,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
-                  ),
-                  child: const Text('Accept', style: TextStyle(color: Colors.white)),
-                ),
-                const SizedBox(width: 8),
-                ElevatedButton(
-                  onPressed: () {},
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Colors.red,
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  ),
-                  child: const Text('Decline', style: TextStyle(color: Colors.white)),
-                ),
-              ],
-            );
-          },
-        ),
+        child: _loading
+            ? const Center(child: CircularProgressIndicator())
+            : _error != null
+                ? Center(
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Text('Error: $_error'),
+                        const SizedBox(height: 12),
+                        ElevatedButton(onPressed: _loadRequests, child: const Text('Retry')),
+                      ],
+                    ),
+                  )
+                : _requests.isEmpty
+                    ? const Center(child: Text('No follow requests'))
+                    : ListView.separated(
+                        padding: const EdgeInsets.symmetric(vertical: 18, horizontal: 16),
+                        itemCount: _requests.length,
+                        separatorBuilder: (_, __) => const SizedBox(height: 18),
+                        itemBuilder: (context, i) {
+                          final r = _requests[i];
+                          final requester = r['requester'] as Map<String, dynamic>? ?? {};
+                          final displayName = requester['fullName'] ?? requester['username'] ?? 'Unknown';
+                          final handle = requester['username'] != null ? '@${requester['username']}' : '';
+                          final initials = (requester['fullName'] ?? requester['username'] ?? 'U')
+                              .toString()
+                              .split(' ')
+                              .map((s) => s.isNotEmpty ? s[0] : '')
+                              .take(2)
+                              .join()
+                              .toUpperCase();
+
+                          final requesterId = (requester['userId'] ?? requester['requesterId']) as int?;
+                          final profilePic = requester['profilePictureUrl'] as String?;
+
+                          return InkWell(
+                            onTap: requesterId != null
+                                ? () async {
+                                    await Navigator.push(
+                                      context,
+                                      MaterialPageRoute(
+                                        builder: (context) => UserProfileScreen(userId: requesterId),
+                                      ),
+                                    );
+                                    // Refresh list after returning
+                                    await _loadRequests();
+                                  }
+                                : null,
+                            child: Row(
+                              children: [
+                                profilePic != null && profilePic.isNotEmpty
+                                    ? CircleAvatar(
+                                        radius: 22,
+                                        backgroundImage: NetworkImage(
+                                          profilePic.startsWith('http') ? profilePic : 'http://192.168.31.74:8080/api/social$profilePic',
+                                        ),
+                                      )
+                                    : AvatarInitial(initials: initials, size: 44, showOnline: false),
+                                const SizedBox(width: 12),
+                                Expanded(
+                                  child: Column(
+                                    crossAxisAlignment: CrossAxisAlignment.start,
+                                    children: [
+                                      Text(displayName, style: const TextStyle(fontWeight: FontWeight.w700)),
+                                      const SizedBox(height: 4),
+                                      Text(handle, style: TextStyle(color: Colors.grey[600])),
+                                      if (requester['mutualCount'] != null)
+                                        Padding(
+                                          padding: const EdgeInsets.only(top: 6.0),
+                                          child: Text('${requester['mutualCount']} mutual connections', style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                                        ),
+                                    ],
+                                  ),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    final reqId = r['id'] as int?;
+                                    if (reqId != null) await _respond(reqId, true, i);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: theme.colorScheme.primary,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 8),
+                                  ),
+                                  child: const Text('Accept', style: TextStyle(color: Colors.white)),
+                                ),
+                                const SizedBox(width: 8),
+                                ElevatedButton(
+                                  onPressed: () async {
+                                    final reqId = r['id'] as int?;
+                                    if (reqId != null) await _respond(reqId, false, i);
+                                  },
+                                  style: ElevatedButton.styleFrom(
+                                    backgroundColor: Colors.red,
+                                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+                                    padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                                  ),
+                                  child: const Text('Decline', style: TextStyle(color: Colors.white)),
+                                ),
+                              ],
+                            ),
+                          );
+                        },
+                      ),
       ),
     );
   }

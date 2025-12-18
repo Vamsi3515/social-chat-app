@@ -23,6 +23,10 @@ dependencies:
   shared_preferences: ^2.2.2
   crop_your_image: 0.7.3
   path_provider: any
+  web_socket_channel: ^2.4.0
+  stomp_dart_client: ^0.4.4
+  video_thumbnail: ^0.5.3
+  share_plus: ^12.0.1
 
 dependency_overrides:
   image: 3.2.2

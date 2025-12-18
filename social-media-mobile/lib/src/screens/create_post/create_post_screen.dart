@@ -12,7 +12,9 @@ import '../../services/media_service.dart';
 import '../../services/post_service.dart';
 
 class CreatePostScreen extends ConsumerStatefulWidget {
-  const CreatePostScreen({super.key});
+  final int? editingPostId;
+  final String? initialContent;
+  const CreatePostScreen({super.key, this.editingPostId, this.initialContent});
 
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -30,6 +32,14 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
   void dispose() {
     _controller.dispose();
     super.dispose();
+  }
+
+  @override
+  void initState() {
+    super.initState();
+    if (widget.initialContent != null) {
+      _controller.text = widget.initialContent!;
+    }
   }
 
   Future<void> _openPickerSheet() async {
@@ -125,7 +135,11 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
 
     var success = false;
     try {
-      await ref.read(postProvider.notifier).addPost(content: content, imageUrls: uploadedUrls);
+      if (widget.editingPostId != null) {
+        await ref.read(postProvider.notifier).editPost(widget.editingPostId!, content: content, imageUrls: uploadedUrls);
+      } else {
+        await ref.read(postProvider.notifier).addPost(content: content, imageUrls: uploadedUrls);
+      }
       success = true;
       Fluttertoast.showToast(msg: 'Posted successfully');
       if (mounted) {
@@ -154,34 +168,46 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
     final canPost = _controller.text.trim().isNotEmpty || _selected.isNotEmpty;
 
     return Scaffold(
-      appBar: AppBar(
-        elevation: 0,
-        backgroundColor: theme.cardColor,
-        leading: IconButton(
-          icon: Icon(Icons.arrow_back, color: theme.iconTheme.color ?? Colors.black87),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text('Create Post', style: TextStyle(color: primary, fontWeight: FontWeight.w700)),
-        actions: [
-          Padding(
-            padding: const EdgeInsets.all(8.0),
-            child: ElevatedButton(
-              onPressed: canPost && !_uploading ? _post : null,
-              style: ElevatedButton.styleFrom(
-                backgroundColor: primary,
-                foregroundColor: Colors.white,
-                shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-                padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
-              ),
-              child: _uploading
-                  ? SizedBox(
-                      width: 100,
-                      child: LinearProgressIndicator(value: _progress, color: Colors.white, backgroundColor: primary.withAlpha((0.3 * 255).round())),
-                    )
-                  : const Text('Post'),
+      appBar: PreferredSize(
+        preferredSize: const Size.fromHeight(kToolbarHeight),
+        child: SafeArea(
+          child: Container(
+            color: theme.cardColor,
+            padding: const EdgeInsets.symmetric(horizontal: 8),
+            child: Row(
+              children: [
+                IconButton(
+                  icon: Icon(Icons.arrow_back, color: theme.iconTheme.color ?? Colors.black87),
+                  onPressed: () => Navigator.of(context).pop(),
+                ),
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Center(
+                    child: Text('Create Post', style: TextStyle(color: primary, fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                Padding(
+                  padding: const EdgeInsets.all(8.0),
+                  child: ElevatedButton(
+                    onPressed: canPost && !_uploading ? _post : null,
+                    style: ElevatedButton.styleFrom(
+                      backgroundColor: primary,
+                      foregroundColor: Colors.white,
+                      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+                      padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 10),
+                    ),
+                    child: _uploading
+                        ? SizedBox(
+                            width: 100,
+                            child: LinearProgressIndicator(value: _progress, color: Colors.white, backgroundColor: primary.withAlpha((0.3 * 255).round())),
+                          )
+                        : const Text('Post'),
+                  ),
+                ),
+              ],
             ),
-          )
-        ],
+          ),
+        ),
       ),
       body: SafeArea(
         child: SingleChildScrollView(

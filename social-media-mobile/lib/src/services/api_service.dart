@@ -3,6 +3,7 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/post.dart';
+import '../models/message.dart';
 
 class ApiService {
   // Use your computer's IP address instead of localhost for physical device testing
@@ -201,6 +202,11 @@ class ApiService {
     throw Exception(message);
   }
 
+  // Generic uploader for any media type; reuses the same endpoint
+  static Future<String> uploadMedia(String filePath) async {
+    return uploadImage(filePath);
+  }
+
   static Future<Post> createPost(String content, List<String> imageUrls) async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
@@ -224,6 +230,66 @@ class ApiService {
     }
 
     final message = _extractErrorMessage(response, 'Failed to create post (code ${response.statusCode})');
+    throw Exception(message);
+  }
+
+  static Future<void> deletePost(int postId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/posts/$postId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      return;
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to delete post (code ${response.statusCode})');
+    throw Exception(message);
+  }
+
+  static Future<Post> updatePost(int postId, String content, List<String> imageUrls) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.put(
+      Uri.parse('$baseUrl/social/posts/$postId'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: json.encode({
+        'content': content.trim(),
+        'imageUrls': imageUrls,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return Post.fromJson(data as Map<String, dynamic>);
+    }
+    final message = _extractErrorMessage(response, 'Failed to update post (code ${response.statusCode})');
+    throw Exception(message);
+  }
+
+  /// Fetch a single post by id
+  static Future<Post> getPost(int postId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/posts/$postId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return Post.fromJson(data as Map<String, dynamic>);
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to load post');
     throw Exception(message);
   }
 
@@ -431,4 +497,379 @@ class ApiService {
     final message = _extractErrorMessage(response, 'Failed to load user posts (code ${response.statusCode})');
     throw Exception(message);
   }
+
+  static Future<Map<String, dynamic>> getUserProfile(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== FETCHING USER PROFILE ==========');
+    print('userId: $userId');
+    
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/profiles/user/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      print('Profile fetched: ${data['fullName']}');
+      return data;
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load user profile');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> followUser(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/followers/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      final message = _extractErrorMessage(response, 'Failed to follow user');
+      throw Exception(message);
+    }
+  }
+
+  /// Send a follow request to the given user. Backend should create a
+  /// follow-request entry that the target user can accept/decline.
+  static Future<void> sendFollowRequest(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/follow-requests/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 201) {
+      final message = _extractErrorMessage(response, 'Failed to send follow request');
+      throw Exception(message);
+    }
+  }
+
+  /// Get incoming follow requests for current authenticated user.
+  static Future<List<Map<String, dynamic>>> getFollowRequests() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/follow-requests'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is List) return data.cast<Map<String, dynamic>>();
+      if (data is Map && data.containsKey('content')) return (data['content'] as List).cast<Map<String, dynamic>>();
+      return [];
+    }
+    final message = _extractErrorMessage(response, 'Failed to load follow requests');
+    throw Exception(message);
+  }
+
+  /// Respond to a follow request. If [accept] is true, the requester should
+  /// become a follower; otherwise the request is declined/removed.
+  static Future<void> respondFollowRequest(int requestId, bool accept) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final action = accept ? 'accept' : 'decline';
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/follow-requests/$requestId/$action'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to respond to follow request');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> unfollowUser(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/followers/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to unfollow user');
+      throw Exception(message);
+    }
+  }
+
+  static Future<bool> checkFollowStatus(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/followers/check/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return data['isFollowing'] == true || data == true;
+    }
+    return false;
+  }
+
+  static Future<List<Map<String, dynamic>>> getFollowers(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/followers/user/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is Map && data.containsKey('content')) {
+        final content = data['content'] as List;
+        return content.cast<Map<String, dynamic>>();
+      }
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+      throw Exception('Unexpected response format');
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load followers');
+      throw Exception(message);
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getFollowing(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/followers/user/$userId/following'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is Map && data.containsKey('content')) {
+        final content = data['content'] as List;
+        return content.cast<Map<String, dynamic>>();
+      }
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+      throw Exception('Unexpected response format');
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load following');
+      throw Exception(message);
+    }
+  }
+
+  /// Get persisted notifications for the current user
+  static Future<List<Map<String, dynamic>>> getNotifications({int page = 0, int size = 50}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/notifications?page=$page&size=$size'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is Map && data.containsKey('content')) {
+        return (data['content'] as List).cast<Map<String, dynamic>>();
+      }
+      if (data is List) return data.cast<Map<String, dynamic>>();
+      return [];
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to load notifications');
+    throw Exception(message);
+  }
+
+  static Future<List<Conversation>> getConversations() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/messages/conversations'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      List<dynamic> conversations = [];
+      
+      if (data is Map && data.containsKey('content')) {
+        conversations = data['content'] as List;
+      } else if (data is List) {
+        conversations = data;
+      } else {
+        throw Exception('Unexpected response format');
+      }
+      
+      return conversations
+          .map((json) => Conversation.fromJson(json as Map<String, dynamic>))
+          .toList();
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load conversations');
+      throw Exception(message);
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getConversation(int otherUserId, {int page = 0, int size = 50}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/messages/conversation/$otherUserId?page=$page&size=$size'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      if (data is Map && data.containsKey('content')) {
+        final content = data['content'] as List;
+        return content.cast<Map<String, dynamic>>();
+      }
+      if (data is List) {
+        return data.cast<Map<String, dynamic>>();
+      }
+      throw Exception('Unexpected response format');
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load conversation');
+      throw Exception(message);
+    }
+  }
+
+  static Future<Map<String, dynamic>> sendMessage(int recipientId, String content, {String? mediaUrl}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    // Prevent sending messages to self
+    final myUserId = await getUserId();
+    if (myUserId != null && myUserId == recipientId) {
+      throw Exception('You cannot send messages to yourself');
+    }
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/messages'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: json.encode({
+        'receiverId': recipientId,
+        'content': content,
+        if (mediaUrl != null) 'mediaUrl': mediaUrl,
+      }),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return json.decode(response.body);
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to send message');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> markConversationAsRead(int otherUserId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.put(
+      Uri.parse('$baseUrl/social/messages/conversation/$otherUserId/read'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to mark messages as read');
+      throw Exception(message);
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> searchUsers(String query, {int page = 0, int size = 20}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/profiles/search?query=$query&page=$page&size=$size'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      List<dynamic> users = [];
+      
+      if (data is Map && data.containsKey('content')) {
+        users = data['content'] as List;
+      } else if (data is List) {
+        users = data;
+      } else {
+        throw Exception('Unexpected response format');
+      }
+      
+      return users.cast<Map<String, dynamic>>();
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to search users');
+      throw Exception(message);
+    }
+  }
+
+  static Future<Map<String, dynamic>> startNewChat(int recipientId, String firstMessage, {String? mediaUrl}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    // Prevent starting a chat with self
+    final myUserId = await getUserId();
+    if (myUserId != null && myUserId == recipientId) {
+      throw Exception('You cannot start a chat with yourself');
+    }
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/messages'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: json.encode({
+        'receiverId': recipientId,
+        'content': firstMessage,
+        if (mediaUrl != null) 'mediaUrl': mediaUrl,
+      }),
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 201) {
+      return json.decode(response.body);
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to start chat');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> deleteConversation(int otherUserId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/messages/conversation/$otherUserId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to delete conversation');
+      throw Exception(message);
+    }
+  }
 }
+

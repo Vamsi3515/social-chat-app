@@ -2,6 +2,8 @@ import 'package:flutter/material.dart';
 import '../../models/notification_item.dart';
 import '../../components/segment_tabs.dart';
 import '../../components/notification_card.dart';
+import '../../services/api_service.dart';
+import '../../services/chat_websocket_service.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -13,11 +15,68 @@ class NotificationsScreen extends StatefulWidget {
 class _NotificationsScreenState extends State<NotificationsScreen> with AutomaticKeepAliveClientMixin {
   int _tab = 0;
   late List<NotificationItem> _items;
+  late OnNotificationReceived _notifListener;
 
   @override
   void initState() {
     super.initState();
-    _items = List.from(mockNotifications);
+    _items = [];
+
+    // Load persisted notifications
+    ApiService.getNotifications().then((list) {
+      setState(() {
+        _items = list.map((m) => _mapToItem(m)).toList();
+      });
+    }).catchError((e) {
+      print('[Notifications] Failed to load: $e');
+    });
+
+    // Subscribe to realtime notifications
+    _notifListener = (notif) {
+      setState(() {
+        _items.insert(0, _mapToItem(notif));
+      });
+    };
+    ChatWebSocketService().subscribeToNotifications(_notifListener);
+  }
+
+  @override
+  void dispose() {
+    ChatWebSocketService().unsubscribeFromNotifications(_notifListener);
+    super.dispose();
+  }
+
+  NotificationItem _mapToItem(Map<String, dynamic> m) {
+    final id = m['id']?.toString() ?? UniqueKey().toString();
+    final typeStr = (m['type'] as String?) ?? 'like';
+    NotificationType type;
+    switch (typeStr.toLowerCase()) {
+      case 'follow':
+        type = NotificationType.follow;
+        break;
+      case 'mention':
+        type = NotificationType.mention;
+        break;
+      case 'comment':
+        type = NotificationType.comment;
+        break;
+      case 'reply':
+        type = NotificationType.reply;
+        break;
+      default:
+        type = NotificationType.like;
+    }
+
+    final actorName = m['actorFullName'] ?? m['actorUsername'] ?? m['actorName'] ?? 'Someone';
+    final message = m['body'] ?? m['message'] ?? '';
+    DateTime time;
+    try {
+      time = DateTime.parse(m['createdAt']);
+    } catch (_) {
+      time = DateTime.now();
+    }
+
+    return NotificationItem(id: id, type: type, actorName: actorName, message: message, time: time);
   }
 
   List<NotificationItem> get _filtered {

@@ -1,7 +1,8 @@
 import 'package:flutter/material.dart';
 import '../models/post.dart';
 import '../services/post_interaction_service.dart';
- import '../screens/comments/comments_screen.dart';
+import '../services/api_service.dart';
+import '../screens/comments/comments_screen.dart';
 
 class PostActionsWidget extends StatefulWidget {
   final Post post;
@@ -38,6 +39,180 @@ class _PostActionsWidgetState extends State<PostActionsWidget> {
     _likesCount = widget.post.likes;
     _savesCount = widget.post.saves;
     _commentsCount = widget.post.comments;
+  }
+
+  Future<void> _openForwardSheet() async {
+    final theme = Theme.of(context);
+    showModalBottomSheet(
+      context: context,
+      isScrollControlled: true,
+      builder: (ctx) {
+        return FutureBuilder<List<Map<String, dynamic>>>(
+          future: _loadFollowings(),
+          builder: (c, snap) {
+            if (snap.connectionState != ConnectionState.done) {
+              return SizedBox(height: 200, child: Center(child: CircularProgressIndicator()));
+            }
+
+            if (snap.hasError) {
+              return SizedBox(
+                height: 200,
+                child: Center(child: Text('Failed to load followings')),
+              );
+            }
+
+            final list = snap.data ?? [];
+            final selected = <int>{};
+
+            return StatefulBuilder(
+              builder: (BuildContext stCtx, StateSetter setStateModal) {
+                return SafeArea(
+                  child: Padding(
+                    padding: const EdgeInsets.only(top: 8, left: 12, right: 12, bottom: 12),
+                    child: Column(
+                      mainAxisSize: MainAxisSize.min,
+                      children: [
+                        Row(
+                          children: [
+                            Text('Forward to', style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600, color: theme.colorScheme.primary)),
+                            const Spacer(),
+                            IconButton(icon: Icon(Icons.close), onPressed: () => Navigator.of(ctx).pop()),
+                          ],
+                        ),
+                        const SizedBox(height: 8),
+                        ConstrainedBox(
+                          constraints: BoxConstraints(maxHeight: MediaQuery.of(context).size.height * 0.6),
+                          child: ListView.separated(
+                            shrinkWrap: true,
+                            itemCount: list.length,
+                            separatorBuilder: (_, __) => const Divider(height: 1),
+                            itemBuilder: (_, idx) {
+                              final u = list[idx];
+                              final uid = (u['userId'] ?? u['id'] ?? u['userID']) is int
+                                  ? (u['userId'] ?? u['id'] ?? u['userID']) as int
+                                  : int.tryParse((u['userId'] ?? u['id'] ?? '').toString()) ?? 0;
+                              final usernameRaw = u['username'] ?? u['actorUsername'] ?? u['userName'];
+                              final username = (usernameRaw is String && usernameRaw.trim().isNotEmpty) ? usernameRaw as String : null;
+                              final fullNameRaw = u['fullName'] ?? u['actorFullName'] ?? u['name'];
+                              final fullName = (fullNameRaw is String && fullNameRaw.trim().isNotEmpty) ? fullNameRaw as String : null;
+                              final picRaw = u['profilePictureUrl'] ?? u['actorProfilePictureUrl'] ?? u['avatar'];
+                              final pic = (picRaw is String && picRaw.trim().isNotEmpty) ? picRaw as String : null;
+
+                              final checked = selected.contains(uid);
+
+                              final displayName = fullName ?? username ?? 'User';
+                              final initials = (fullName ?? username ?? 'U')
+                                  .toString()
+                                  .split(' ')
+                                  .where((s) => s.isNotEmpty)
+                                  .map((s) => s[0])
+                                  .take(2)
+                                  .join()
+                                  .toUpperCase();
+
+                              return ListTile(
+                                leading: pic != null
+                                    ? CircleAvatar(backgroundImage: NetworkImage(pic))
+                                    : CircleAvatar(child: Text(initials)),
+                                title: Text(displayName),
+                                subtitle: username != null ? Text('@$username') : null,
+                                trailing: Checkbox(
+                                  value: checked,
+                                  onChanged: (_) {
+                                    setStateModal(() {
+                                      if (checked) selected.remove(uid); else selected.add(uid);
+                                    });
+                                  },
+                                ),
+                                onTap: () => setStateModal(() {
+                                  if (checked) selected.remove(uid); else selected.add(uid);
+                                }),
+                              );
+                            },
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        Row(
+                          children: [
+                            Expanded(
+                              child: ElevatedButton(
+                                onPressed: selected.isEmpty
+                                    ? null
+                                    : () async {
+                                        Navigator.of(ctx).pop();
+                                        final snackKey = GlobalKey<ScaffoldMessengerState>();
+                                        int success = 0;
+                                        for (final rid in selected) {
+                                          try {
+                                            final media = widget.post.imageUrls.isNotEmpty ? widget.post.imageUrls.first : null;
+                                            // Include a machine-readable token so recipients can open the original post
+                                            // Also include a short preview of the post content so recipients without media see useful text
+                                            final preview = (widget.post.content != null && widget.post.content.isNotEmpty)
+                                              ? widget.post.content.trim()
+                                              : (widget.post.authorName != null ? 'Post by ${widget.post.authorName}' : 'Forwarded post');
+                                            final trimmed = preview.length > 240 ? '${preview.substring(0, 237)}...' : preview;
+                                            final text = 'FORWARDED_POST:${widget.post.id}|$trimmed';
+                                            await ApiService.sendMessage(rid, text, mediaUrl: media);
+                                            success++;
+                                          } catch (e) {
+                                            // ignore per-recipient failures
+                                          }
+                                        }
+                                        ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Forwarded to $success user(s)')));
+                                      },
+                                child: const Text('Forward'),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ],
+                    ),
+                  ),
+                );
+              },
+            );
+          },
+        );
+      },
+    );
+  }
+
+  Future<List<Map<String, dynamic>>> _loadFollowings() async {
+    final myId = await ApiService.getUserId();
+    if (myId == null) throw Exception('Not authenticated');
+    final list = await ApiService.getFollowing(myId);
+
+    // Enrich entries that lack display names by fetching their profile
+    final futures = <Future<void>>[];
+    for (var i = 0; i < list.length; i++) {
+      final u = list[i];
+      final usernameRaw = u['username'] ?? u['actorUsername'] ?? u['userName'];
+      final fullNameRaw = u['fullName'] ?? u['actorFullName'] ?? u['name'];
+      final hasName = (usernameRaw is String && usernameRaw.trim().isNotEmpty) || (fullNameRaw is String && fullNameRaw.trim().isNotEmpty);
+      if (!hasName) {
+        final uidVal = u['userId'] ?? u['id'] ?? u['userID'];
+        final uid = uidVal is int ? uidVal : int.tryParse(uidVal?.toString() ?? '');
+        if (uid != null) {
+          futures.add(Future<void>(() async {
+            try {
+              final profile = await ApiService.getUserProfile(uid);
+              if (profile != null) {
+                // merge known fields
+                u['username'] = profile['username'] ?? u['username'];
+                u['fullName'] = profile['fullName'] ?? u['fullName'];
+                u['profilePictureUrl'] = profile['profilePictureUrl'] ?? u['profilePictureUrl'];
+              }
+            } catch (_) {
+              // ignore profile fetch errors
+            }
+          }));
+        }
+      }
+    }
+
+    if (futures.isNotEmpty) await Future.wait(futures);
+
+    return list;
   }
 
   Future<void> _toggleLike() async {
@@ -141,11 +316,7 @@ class _PostActionsWidgetState extends State<PostActionsWidget> {
           ),
           const Spacer(),
           IconButton(
-            onPressed: () {
-              ScaffoldMessenger.of(context).showSnackBar(
-                const SnackBar(content: Text('Share coming soon!')),
-              );
-            },
+            onPressed: () => _openForwardSheet(),
             icon: Icon(Icons.send, color: theme.iconTheme.color),
           ),
           IconButton(

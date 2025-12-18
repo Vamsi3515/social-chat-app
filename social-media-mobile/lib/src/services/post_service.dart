@@ -28,6 +28,29 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     }
   }
   
+  Future<void> removePost(int postId) async {
+    final previous = state;
+    try {
+      await ApiService.deletePost(postId);
+      state = state.whenData((posts) => posts.where((p) => p.id != postId).toList());
+    } catch (e) {
+      state = previous;
+      rethrow;
+    }
+  }
+
+  Future<Post> editPost(int postId, {required String content, List<String> imageUrls = const []}) async {
+    final previous = state;
+    try {
+      final updated = await ApiService.updatePost(postId, content, imageUrls);
+      state = state.whenData((posts) => posts.map((p) => p.id == postId ? updated : p).toList());
+      return updated;
+    } catch (e) {
+      state = previous;
+      rethrow;
+    }
+  }
+  
   void clearPosts() {
     state = const AsyncValue.data([]);
   }

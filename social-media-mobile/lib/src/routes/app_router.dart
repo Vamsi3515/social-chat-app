@@ -143,7 +143,13 @@ class AppRouter {
           GoRoute(
             name: 'create',
             path: '/create',
-            builder: (context, state) => const CreatePostScreen(),
+            builder: (context, state) {
+              final extra = (state.extra is Map<String, dynamic>) ? state.extra as Map<String, dynamic> : null;
+              return CreatePostScreen(
+                editingPostId: extra != null ? extra['editingPostId'] as int? : null,
+                initialContent: extra != null ? extra['initialContent'] as String? : null,
+              );
+            },
           ),
         ],
       ),

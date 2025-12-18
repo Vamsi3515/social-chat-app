@@ -88,7 +88,18 @@ class _AppShellState extends State<AppShell> {
     final currentIndex = _currentIndexFromLocation(location);
     final primary = Theme.of(context).colorScheme.primary;
     final iconColor = Theme.of(context).iconTheme.color ?? Colors.black;
-    final hideOverlayFor = ['/search', '/notifications', '/chats/', '/profile', '/requests', '/settings', '/create'];
+    // Hide global overlay icons (search/notifications/requests) on chat detail and other screens
+    final hideOverlayFor = [
+      '/search',
+      '/notifications',
+      '/chats/',      // covers routes like /chats/:id
+      '/chats',       // also hide on chats root to prevent overlay in stack pushes
+      '/chat_detail', // covers name-based locations some go_router versions emit
+      '/profile',
+      '/requests',
+      '/settings',
+      '/create',
+    ];
     final showTopIcons = !hideOverlayFor.any((p) => location.startsWith(p));
 
     return WillPopScope(
