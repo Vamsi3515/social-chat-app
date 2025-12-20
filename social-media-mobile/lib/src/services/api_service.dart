@@ -3,11 +3,12 @@ import 'dart:math';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/post.dart';
+import '../config/api_config.dart';
 import '../models/message.dart';
 
 class ApiService {
   // Use your computer's IP address instead of localhost for physical device testing
-  static const String baseUrl = 'http://192.168.31.74:8080/api';
+  static const String baseUrl = ApiConfig.baseUrl;
   static const String _tokenKey = 'accessToken';
   static const String _userIdKey = 'userId';
   static const String _usernameKey = 'username';

@@ -18,6 +18,7 @@ public class FollowerService {
     
     private final FollowerRepository followerRepository;
     private final BlockService blockService;
+    private final NotificationService notificationService;
     
     @Transactional
     public void followUser(Long followerId, Long followingId) {
@@ -35,6 +36,12 @@ public class FollowerService {
         
         Follower follower = new Follower(followerId, followingId);
         followerRepository.save(follower);
+
+        // notify the followed user
+        if (!followingId.equals(followerId)) {
+            String body = "started following you";
+            notificationService.createNotification(followingId, "FOLLOW", followerId, followingId, body);
+        }
     }
     
     @Transactional

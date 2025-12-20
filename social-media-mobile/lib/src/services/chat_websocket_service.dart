@@ -1,7 +1,9 @@
 import 'package:stomp_dart_client/stomp.dart';
 import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
+import 'dart:async';
 import 'dart:convert';
+import '../config/api_config.dart';
 import '../models/message.dart';
 
 typedef OnMessageReceived = void Function(Message message);
@@ -13,6 +15,7 @@ class ChatWebSocketService {
   
   late StompClient _stompClient;
   bool _isConnected = false;
+  Completer<void>? _connectCompleter;
   final Map<int, List<OnMessageReceived>> _messageListeners = {};
   final List<OnConnectionChanged> _connectionListeners = [];
   final List<OnNotificationReceived> _notificationListeners = [];
@@ -31,13 +34,23 @@ class ChatWebSocketService {
   Future<void> connect(String token, int userId) async {
     if (_isConnected) return;
 
-    final wsUrl = 'http://192.168.31.74:8082/ws';
+    final wsUrl = ApiConfig.wsUrl;
     _currentUserId = userId;
     _userQueueSubscribed = false;
-    
+
+    // Prepare a completer so callers can await until the STOMP client is fully connected
+    _connectCompleter = Completer<void>();
+
+    final connectHeaders = {
+      'Authorization': 'Bearer $token',
+    };
+
     _stompClient = StompClient(
       config: StompConfig.SockJS(
         url: wsUrl,
+        // Pass token in websocket/STOMP connect headers so server can authenticate principal
+        webSocketConnectHeaders: connectHeaders,
+        stompConnectHeaders: connectHeaders,
         onConnect: _onConnect,
         onDisconnect: _onDisconnect,
         onStompError: _onStompError,
@@ -49,12 +62,72 @@ class ChatWebSocketService {
     );
 
     _stompClient.activate();
+
+    // Wait until onConnect completes the completer (or fail if disconnected)
+    try {
+      await _connectCompleter?.future;
+    } catch (e) {
+      // propagate
+      rethrow;
+    } finally {
+      _connectCompleter = null;
+    }
   }
 
   void _onConnect(StompFrame frame) {
     print('[WebSocket] Connected successfully');
     _isConnected = true;
     _notifyConnectionListeners(true);
+    print('[WebSocket] currentUserId=$_currentUserId');
+    // Subscribe to a public per-user topic as a fallback (server should also send to /user/queue/messages)
+    try {
+      if (_currentUserId > 0) {
+        _stompClient.subscribe(
+          destination: '/topic/messages.${_currentUserId}',
+          callback: (frame) {
+            _handleIncomingMessageFrame(frame);
+          },
+        );
+        print('[WebSocket] Subscribed to /topic/messages.${_currentUserId}');
+      }
+    } catch (e) {
+      print('[WebSocket] Error subscribing to topic fallback: $e');
+    }
+
+    // complete the connect completer so connect() can continue
+    try {
+      if (_connectCompleter != null && !_connectCompleter!.isCompleted) {
+        _connectCompleter!.complete();
+      }
+    } catch (_) {}
+  }
+
+  // Shared handler for incoming message frames (used by both /user and /topic subscriptions)
+  void _handleIncomingMessageFrame(StompFrame frame) {
+    try {
+      print('[WebSocket] frame received: ${frame.body}');
+      final msgData = json.decode(frame.body ?? '{}');
+      final message = Message.fromJson(msgData);
+      print('[WebSocket] parsed message id=${message.id} from=${message.senderId} to=${message.recipientId}');
+
+      final otherId = (message.senderId == _currentUserId) ? message.recipientId : message.senderId;
+      final listeners = _messageListeners[otherId];
+      if (listeners != null) {
+        print('[WebSocket] dispatching message id=${message.id} to ${listeners.length} listeners for otherId=$otherId');
+        for (var listener in listeners) {
+          try {
+            listener(message);
+          } catch (e) {
+            print('[WebSocket] listener error: $e');
+          }
+        }
+      } else {
+        print('[WebSocket] no listeners for otherId=$otherId; storing to pending');
+        // If needed, could store pending messages for when user opens chat
+      }
+    } catch (e, st) {
+      print('[WebSocket] Error parsing message: $e\n$st');
+    }
   }
 
   void _onDisconnect(StompFrame frame) {
@@ -95,8 +168,10 @@ class ChatWebSocketService {
         destination: '/user/queue/messages',
         callback: (frame) {
           try {
+            print('[WebSocket] frame received on /user/queue/messages: ${frame.body}');
             final msgData = json.decode(frame.body ?? '{}');
             final message = Message.fromJson(msgData);
+            print('[WebSocket] parsed message id=${message.id} from=${message.senderId} to=${message.recipientId}');
 
             // Determine the other participant of this message relative to current user
             final otherId = (message.senderId == _currentUserId)
@@ -105,12 +180,19 @@ class ChatWebSocketService {
 
             final listeners = _messageListeners[otherId];
             if (listeners != null) {
+              print('[WebSocket] dispatching message id=${message.id} to ${listeners.length} listeners for otherId=$otherId');
               for (var listener in listeners) {
-                listener(message);
+                try {
+                  listener(message);
+                } catch (e) {
+                  print('[WebSocket] listener error: $e');
+                }
               }
+            } else {
+              print('[WebSocket] no listeners for otherId=$otherId');
             }
-          } catch (e) {
-            print('[WebSocket] Error parsing message: $e');
+          } catch (e, st) {
+            print('[WebSocket] Error parsing message: $e\n$st');
           }
         },
       );

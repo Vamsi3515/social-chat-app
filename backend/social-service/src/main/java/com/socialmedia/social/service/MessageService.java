@@ -1,9 +1,12 @@
 package com.socialmedia.social.service;
 
+import com.socialmedia.social.dto.ConversationResponse;
 import com.socialmedia.social.dto.MessageRequest;
 import com.socialmedia.social.dto.MessageResponse;
 import com.socialmedia.social.entity.Message;
+import com.socialmedia.social.entity.UserProfile;
 import com.socialmedia.social.repository.MessageRepository;
+import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -12,6 +15,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
 
@@ -20,6 +24,7 @@ import java.util.stream.Collectors;
 public class MessageService {
 
     private final MessageRepository messageRepository;
+    private final UserProfileRepository userProfileRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -94,6 +99,41 @@ public class MessageService {
                 .collect(Collectors.toList());
     }
 
+    @Transactional(readOnly = true)
+    public List<ConversationResponse> getConversations(Long userId) {
+        List<Long> conversationPartners = messageRepository.findConversationPartners(userId);
+        List<ConversationResponse> conversations = new ArrayList<>();
+        
+        for (Long partnerId : conversationPartners) {
+            UserProfile partner = userProfileRepository.findByUserId(partnerId).orElse(null);
+            if (partner == null) continue;
+            
+            Message lastMessage = messageRepository.findLastMessageBetween(userId, partnerId);
+            if (lastMessage == null) continue;
+            
+            Long unreadCount = messageRepository.countUnreadMessagesBetween(userId, partnerId);
+            
+            ConversationResponse conversation = new ConversationResponse();
+            conversation.setUserId(partnerId);
+            conversation.setUsername(partner.getUsername());
+            conversation.setFullName(partner.getFullName());
+            conversation.setProfilePictureUrl(partner.getProfilePictureUrl());
+            conversation.setIsVerified(partner.getIsVerified());
+            conversation.setLastMessageContent(lastMessage.getContent());
+            conversation.setLastMessageMediaUrl(lastMessage.getMediaUrl());
+            conversation.setLastMessageTime(lastMessage.getCreatedAt());
+            conversation.setUnreadCount(unreadCount);
+            conversation.setIsLastMessageFromMe(lastMessage.getSenderId().equals(userId));
+            
+            conversations.add(conversation);
+        }
+        
+        // Sort by last message time, newest first
+        conversations.sort((a, b) -> b.getLastMessageTime().compareTo(a.getLastMessageTime()));
+        
+        return conversations;
+    }
+
     private MessageResponse mapToResponse(Message message) {
         MessageResponse response = new MessageResponse();
         response.setId(message.getId());
@@ -105,5 +145,10 @@ public class MessageService {
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
         return response;
+    }
+
+    @Transactional
+    public void deleteConversation(Long userId, Long otherUserId) {
+        messageRepository.deleteConversationBetween(userId, otherUserId);
     }
 }

@@ -27,6 +27,7 @@ public class CommentService {
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
     private final UserProfileRepository userProfileRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public CommentResponse createComment(CommentRequest request, Long userId) {
@@ -43,6 +44,13 @@ public class CommentService {
         
         post.setCommentsCount(post.getCommentsCount() + 1);
         postRepository.save(post);
+
+        // notify post author that someone commented or replied
+        Long postAuthorId = post.getUserId();
+        if (!postAuthorId.equals(userId)) {
+            String body = request.getParentCommentId() != null ? "replied to a comment on your post" : "commented on your post";
+            notificationService.createNotification(postAuthorId, "COMMENT", userId, post.getId(), body);
+        }
         
         return mapToResponse(savedComment, userId);
     }

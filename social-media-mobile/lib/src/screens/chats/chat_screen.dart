@@ -91,6 +91,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _onMessageReceived(Message message) {
+    // debug log to confirm callback invocation
+    print('[ChatDetailScreen] _onMessageReceived message.id=${message.id} sender=${message.senderId} recipient=${message.recipientId} content=${message.content}');
     setState(() {
       // Add message if it's not already in the list
       if (!_messages.any((m) => m.id == message.id)) {

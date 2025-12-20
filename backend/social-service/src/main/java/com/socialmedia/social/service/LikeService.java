@@ -7,6 +7,7 @@ import com.socialmedia.social.entity.Post;
 import com.socialmedia.social.repository.CommentRepository;
 import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
+import com.socialmedia.social.service.NotificationService;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,6 +19,7 @@ public class LikeService {
     private final LikeRepository likeRepository;
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
+    private final NotificationService notificationService;
 
     @Transactional
     public void likePost(Long postId, Long userId) {
@@ -37,6 +39,12 @@ public class LikeService {
         
         post.setLikesCount(post.getLikesCount() + 1);
         postRepository.save(post);
+
+        // notify post author
+        if (!post.getUserId().equals(userId)) {
+            String body = "liked your post";
+            notificationService.createNotification(post.getUserId(), "LIKE", userId, postId, body);
+        }
     }
 
     @Transactional
@@ -71,6 +79,12 @@ public class LikeService {
         
         comment.setLikesCount(comment.getLikesCount() + 1);
         commentRepository.save(comment);
+
+        // notify comment author (only for comment likes)
+        if (!comment.getUserId().equals(userId)) {
+            String body = "liked your comment";
+            notificationService.createNotification(comment.getUserId(), "LIKE", userId, commentId, body);
+        }
     }
 
     @Transactional

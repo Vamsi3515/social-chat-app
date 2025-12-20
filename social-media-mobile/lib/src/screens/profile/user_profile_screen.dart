@@ -243,7 +243,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                                   ? NetworkImage(
                                       _profilePicUrl!.startsWith('http')
                                           ? _profilePicUrl!
-                                          : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                                          : '${ApiService.baseUrl}/social$_profilePicUrl',
                                     )
                                   : null,
                               backgroundColor: _profilePicUrl == null ||

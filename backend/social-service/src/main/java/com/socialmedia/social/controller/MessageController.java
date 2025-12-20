@@ -1,5 +1,6 @@
 package com.socialmedia.social.controller;
 
+import com.socialmedia.social.dto.ConversationResponse;
 import com.socialmedia.social.dto.MessageRequest;
 import com.socialmedia.social.dto.MessageResponse;
 import com.socialmedia.social.service.MessageService;
@@ -76,6 +77,23 @@ public class MessageController {
             @RequestAttribute("userId") Long userId) {
         List<MessageResponse> messages = messageService.getUnreadMessages(userId);
         return ResponseEntity.ok(messages);
+    }
+
+    @GetMapping("/messages/conversations")
+    @ResponseBody
+    public ResponseEntity<List<ConversationResponse>> getConversations(
+            @RequestAttribute("userId") Long userId) {
+        List<ConversationResponse> conversations = messageService.getConversations(userId);
+        return ResponseEntity.ok(conversations);
+    }
+
+    @DeleteMapping("/messages/conversation/{otherUserId}")
+    @ResponseBody
+    public ResponseEntity<Void> deleteConversation(
+            @PathVariable Long otherUserId,
+            @RequestAttribute("userId") Long userId) {
+        messageService.deleteConversation(userId, otherUserId);
+        return ResponseEntity.noContent().build();
     }
 
     @MessageMapping("/chat.send")

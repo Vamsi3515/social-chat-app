@@ -1,0 +1,80 @@
+package com.socialmedia.social.service;
+
+import com.socialmedia.social.dto.NotificationResponse;
+import com.socialmedia.social.entity.Notification;
+import com.socialmedia.social.repository.NotificationRepository;
+import com.socialmedia.social.service.UserProfileService;
+import com.socialmedia.social.dto.UserSearchResult;
+import lombok.RequiredArgsConstructor;
+import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
+import org.springframework.data.domain.Pageable;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
+
+@Service
+@RequiredArgsConstructor
+public class NotificationService {
+
+    private final NotificationRepository notificationRepository;
+    private final SimpMessagingTemplate messagingTemplate;
+    private final UserProfileService userProfileService;
+
+    @Transactional
+    public NotificationResponse createNotification(Long recipientId, String type, Long actorId, Long targetId, String body) {
+        Notification n = new Notification();
+        n.setRecipientId(recipientId);
+        n.setType(type);
+        n.setActorId(actorId);
+        n.setTargetId(targetId);
+        n.setBody(body);
+        n.setIsRead(false);
+
+        Notification saved = notificationRepository.save(n);
+
+        NotificationResponse resp = mapToResponse(saved);
+
+        // publish to user-specific STOMP destination
+        messagingTemplate.convertAndSendToUser(recipientId.toString(), "/queue/notifications", resp);
+
+        return resp;
+    }
+
+    @Transactional(readOnly = true)
+    public Page<NotificationResponse> getNotifications(Long recipientId, Pageable pageable) {
+        Page<Notification> page = notificationRepository.findByRecipientIdOrderByCreatedAtDesc(recipientId, pageable);
+        List<NotificationResponse> list = page.getContent().stream().map(this::mapToResponse).collect(Collectors.toList());
+        return new PageImpl<>(list, pageable, page.getTotalElements());
+    }
+
+    private NotificationResponse mapToResponse(Notification n) {
+        NotificationResponse r = new NotificationResponse();
+        r.setId(n.getId());
+        r.setType(n.getType());
+        r.setActorId(n.getActorId());
+        // enrich with actor profile info if available
+        if (n.getActorId() != null) {
+            try {
+                var profiles = userProfileService.getUserProfilesByIds(java.util.List.of(n.getActorId()), n.getRecipientId());
+                if (profiles != null && !profiles.isEmpty()) {
+                    UserSearchResult p = profiles.get(0);
+                    r.setActorUsername(p.getUsername());
+                    r.setActorFullName(p.getFullName());
+                    r.setActorProfilePictureUrl(p.getProfilePictureUrl());
+                }
+            } catch (Exception ex) {
+                // swallow profile lookup errors and continue with basic response
+                System.out.println("[NotificationService] Failed to enrich actor profile: " + ex.getMessage());
+            }
+        }
+        r.setTargetId(n.getTargetId());
+        r.setBody(n.getBody());
+        r.setIsRead(n.getIsRead());
+        r.setCreatedAt(n.getCreatedAt());
+        return r;
+    }
+}
