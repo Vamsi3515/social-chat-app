@@ -1,0 +1,67 @@
+
+import 'dart:convert';
+import 'package:http/http.dart' as http;
+import '../config/api_config.dart';
+import 'api_service.dart';
+import '../models/call_history.dart';
+
+
+class CallApi {
+  // Requests an Agora token from backend for a given channel and uid.
+  // Backend should implement `ApiConfig.agoraTokenEndpoint` to return JSON: {"token": "...", "appId": "..."}
+  static Future<Map<String, dynamic>?> fetchAgoraToken(String channel, int uid) async {
+    final uri = Uri.parse('${ApiConfig.agoraTokenEndpoint}?channel=$channel&uid=$uid');
+    try {
+      final token = await ApiService.getToken();
+      final headers = <String, String>{};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final res = await http.get(uri, headers: headers);
+      if (res.statusCode == 200) {
+        return json.decode(res.body) as Map<String, dynamic>;
+      }
+      print('[CallApi] fetchAgoraToken failed: ${res.statusCode} ${res.body}');
+    } catch (e) {
+      print('[CallApi] fetchAgoraToken exception: $e');
+    }
+    return null;
+  }
+
+  // Log a call start or end. Example payload: {"callerId":1, "calleeId":2, "type":"video", "status":"started"}
+  static Future<bool> logCall(Map<String, dynamic> payload) async {
+    final uri = Uri.parse(ApiConfig.callLogEndpoint);
+    try {
+      final token = await ApiService.getToken();
+      final headers = {'Content-Type': 'application/json'};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final res = await http.post(uri, body: json.encode(payload), headers: headers);
+      if (res.statusCode == 200 || res.statusCode == 201) return true;
+      print('[CallApi] logCall failed: ${res.statusCode} ${res.body}');
+      return false;
+    } catch (e) {
+      print('[CallApi] logCall exception: $e');
+      return false;
+    }
+  }
+
+  // Fetch call history for the authenticated user
+  static Future<List<CallHistory>> fetchCallHistory() async {
+    final uri = Uri.parse('${ApiConfig.callLogEndpoint}/history');
+    try {
+      final token = await ApiService.getToken();
+      final headers = <String, String>{};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final res = await http.get(uri, headers: headers);
+      if (res.statusCode == 200) {
+        final List<dynamic> data = json.decode(res.body);
+        return data.map((e) => CallHistory.fromJson(e as Map<String, dynamic>)).toList();
+      }
+      print('[CallApi] fetchCallHistory failed: ${res.statusCode} ${res.body}');
+    } catch (e) {
+      print('[CallApi] fetchCallHistory exception: $e');
+    }
+    return [];
+  }
+}

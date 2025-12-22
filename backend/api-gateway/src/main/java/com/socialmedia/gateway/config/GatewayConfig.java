@@ -26,6 +26,13 @@ public class GatewayConfig {
                     .addRequestHeader("X-Gateway-Source", "api-gateway")
                     .retry(config -> config.setRetries(3)))
                 .uri("http://localhost:8082"))
+            .route("calls", r -> r
+                .path("/api/calls/**")
+                .filters(f -> f
+                    .stripPrefix(2)
+                    .addRequestHeader("X-Gateway-Source", "api-gateway")
+                    .retry(config -> config.setRetries(3)))
+                .uri("http://localhost:8082"))
             
             .build();
     }

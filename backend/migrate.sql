@@ -104,3 +104,19 @@ SELECT 'Blocked users migrated:' AS status, COUNT(*) AS count FROM auth_db.block
 SELECT 'Shares migrated:' AS status, COUNT(*) AS count FROM auth_db.shares;
 SELECT 'Saves migrated:' AS status, COUNT(*) AS count FROM auth_db.saves;
 SELECT 'Messages migrated:' AS status, COUNT(*) AS count FROM auth_db.messages;
+
+-- ============================================
+-- 9. Create call_logs table if not exists
+-- ============================================
+CREATE TABLE IF NOT EXISTS auth_db.call_logs (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    initiator_id BIGINT,
+    caller_id BIGINT,
+    callee_id BIGINT,
+    type VARCHAR(32),
+    status VARCHAR(32),
+    channel VARCHAR(255),
+    duration BIGINT,
+    recording_url VARCHAR(1024),
+    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP
+);

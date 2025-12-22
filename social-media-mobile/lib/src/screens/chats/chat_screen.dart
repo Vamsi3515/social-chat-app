@@ -13,6 +13,7 @@ import '../fullscreen_media/fullscreen_video_player.dart';
 import 'chat_image_editor.dart';
 import '../post_detail/post_detail_screen.dart';
 // Removed trimmer flow for now; send picked video directly.
+import '../call_screen.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final Conversation conversation;
@@ -305,8 +306,26 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           ],
         ),
         actions: [
-          IconButton(icon: const Icon(Icons.call, color: Colors.green), onPressed: () {}),
-          IconButton(icon: const Icon(Icons.videocam, color: Colors.green), onPressed: () {}),
+          IconButton(
+            icon: const Icon(Icons.call, color: Colors.green),
+            onPressed: () {
+              final callerId = _currentUserId > 0 ? _currentUserId : DateTime.now().millisecondsSinceEpoch.remainder(100000);
+              final channel = 'chat_${callerId}_${conv.userId}';
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => CallScreen(channelName: channel, otherUserId: conv.userId, isVideo: false),
+              ));
+            },
+          ),
+          IconButton(
+            icon: const Icon(Icons.videocam, color: Colors.green),
+            onPressed: () {
+              final callerId = _currentUserId > 0 ? _currentUserId : DateTime.now().millisecondsSinceEpoch.remainder(100000);
+              final channel = 'chat_${callerId}_${conv.userId}';
+              Navigator.of(context).push(MaterialPageRoute(
+                builder: (_) => CallScreen(channelName: channel, otherUserId: conv.userId, isVideo: true),
+              ));
+            },
+          ),
         ],
       ),
       body: SafeArea(

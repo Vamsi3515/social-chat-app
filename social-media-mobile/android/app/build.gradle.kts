@@ -8,7 +8,8 @@ plugins {
 android {
     namespace = "com.example.social_chat_app"
     compileSdk = flutter.compileSdkVersion
-    ndkVersion = flutter.ndkVersion
+    // Use the installed NDK version to avoid mismatches with native plugins
+    ndkVersion = "27.0.12077973"
 
     compileOptions {
         sourceCompatibility = JavaVersion.VERSION_17
