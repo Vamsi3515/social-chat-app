@@ -37,4 +37,8 @@ public class UserProfileRequest {
     private LocalDate dateOfBirth;
     
     private Boolean isPrivate;
+
+    private Boolean showReadReceipts;
+
+    private Boolean showActivityStatus;
 }

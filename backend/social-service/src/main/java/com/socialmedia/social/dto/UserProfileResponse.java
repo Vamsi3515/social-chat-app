@@ -24,6 +24,8 @@ public class UserProfileResponse {
     private LocalDate dateOfBirth;
     private Boolean isPrivate;
     private Boolean isVerified;
+    private Boolean showReadReceipts;
+    private Boolean showActivityStatus;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
     

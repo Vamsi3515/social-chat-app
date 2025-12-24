@@ -57,6 +57,12 @@ public class UserProfile {
     
     @Column(name = "is_verified", nullable = false)
     private Boolean isVerified = false;
+
+    @Column(name = "show_read_receipts", nullable = false)
+    private Boolean showReadReceipts = true;
+
+    @Column(name = "show_activity_status", nullable = false)
+    private Boolean showActivityStatus = true;
     
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
