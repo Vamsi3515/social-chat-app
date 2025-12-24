@@ -65,6 +65,12 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
       case 'reply':
         type = NotificationType.reply;
         break;
+      case 'follow_request_received':
+        type = NotificationType.follow_request_received;
+        break;
+      case 'follow_request_accepted':
+        type = NotificationType.follow_request_accepted;
+        break;
       default:
         type = NotificationType.like;
     }
@@ -102,7 +108,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
   List<NotificationItem> get _filtered {
     if (_tab == 0) return _items;
     if (_tab == 1) return _items.where((i) => i.type == NotificationType.mention).toList();
-    return _items.where((i) => i.type == NotificationType.follow).toList();
+    return _items.where((i) => i.type == NotificationType.follow || i.type == NotificationType.follow_request_received || i.type == NotificationType.follow_request_accepted).toList();
   }
 
   void _dismissItem(NotificationItem item) {
@@ -158,7 +164,7 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
                     child: GestureDetector(
                       onTap: () async {
                         // Navigation logic based on notification type
-                        if (item.type == NotificationType.follow && item.actorId != null) {
+                        if ((item.type == NotificationType.follow || item.type == NotificationType.follow_request_received || item.type == NotificationType.follow_request_accepted) && item.actorId != null) {
                           Navigator.push(
                             context,
                             MaterialPageRoute(

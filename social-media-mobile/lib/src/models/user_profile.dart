@@ -4,6 +4,8 @@ class UserProfile {
   final String? profilePictureUrl;
   final bool isPrivate;
   final bool isVerified;
+  final bool showReadReceipts;
+  final bool showActivityStatus;
 
   UserProfile({
     required this.userId,
@@ -11,6 +13,8 @@ class UserProfile {
     this.profilePictureUrl,
     this.isPrivate = false,
     this.isVerified = false,
+    this.showReadReceipts = true,
+    this.showActivityStatus = true,
   });
 
   factory UserProfile.fromJson(Map<String, dynamic> json) {
@@ -20,6 +24,8 @@ class UserProfile {
       profilePictureUrl: json['profilePictureUrl'] as String?,
       isPrivate: json['isPrivate'] as bool? ?? false,
       isVerified: json['isVerified'] as bool? ?? false,
+      showReadReceipts: json['showReadReceipts'] as bool? ?? true,
+      showActivityStatus: json['showActivityStatus'] as bool? ?? true,
     );
   }
 }

@@ -8,11 +8,13 @@ import '../../services/post_service.dart';
 class UserProfileScreen extends ConsumerStatefulWidget {
   final int userId;
   final String? userName;
+  final bool initialFollowRequested;
 
   const UserProfileScreen({
     super.key,
     required this.userId,
     this.userName,
+    this.initialFollowRequested = false,
   });
 
   @override
@@ -31,7 +33,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   int _followersCount = 0;
   int _followingCount = 0;
   List<Post> _userPosts = [];
-  
+
   bool _isFollowing = false;
   bool _isFollowLoading = false;
   bool _followRequested = false;
@@ -41,6 +43,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   @override
   void initState() {
     super.initState();
+    // Seed local state so the button is disabled immediately if we came
+    // from a screen that already knows a request was sent.
+    _followRequested = widget.initialFollowRequested;
     _loadUserProfile();
   }
 
@@ -99,16 +104,20 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
       // For private accounts: only show posts if user is actually following
       // NOT if they just sent a request (waiting for approval)
       final isOwnProfile = _currentUserId == widget.userId;
-      
+
       print('[POST LOAD] Starting post load for userId: ${widget.userId}');
-      print('  _isPrivate=$_isPrivate, _isFollowing=$_isFollowing, _followRequested=$_followRequested, isOwnProfile=$isOwnProfile');
-      
+      print(
+          '  _isPrivate=$_isPrivate, _isFollowing=$_isFollowing, _followRequested=$_followRequested, isOwnProfile=$isOwnProfile');
+
       if (_isPrivate && !isOwnProfile && !_isFollowing) {
         // Private account, not own profile, and not following
         // Even if follow request was sent, don't show posts until actually following
-        print('[POST VISIBILITY] ❌ HIDING posts - Private account, user NOT following');
-        print('  Reason: _isPrivate=$_isPrivate && !isOwnProfile=true && !_isFollowing=true');
-        print('  Even though _followRequested=$_followRequested, wait until _isFollowing=true');
+        print(
+            '[POST VISIBILITY] ❌ HIDING posts - Private account, user NOT following');
+        print(
+            '  Reason: _isPrivate=$_isPrivate && !isOwnProfile=true && !_isFollowing=true');
+        print(
+            '  Even though _followRequested=$_followRequested, wait until _isFollowing=true');
         if (mounted) {
           setState(() {
             _userPosts = [];
@@ -116,7 +125,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         }
         return;
       }
-      
+
       final posts = await ApiService.getUserPosts(widget.userId);
       if (mounted) {
         setState(() {
@@ -124,7 +133,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
         });
       }
       print('[POST VISIBILITY] ✅ Showing ${posts.length} posts');
-      print('  Conditions: _isPrivate=$_isPrivate || isOwnProfile=$isOwnProfile || _isFollowing=$_isFollowing');
+      print(
+          '  Conditions: _isPrivate=$_isPrivate || isOwnProfile=$isOwnProfile || _isFollowing=$_isFollowing');
     } catch (e) {
       print('Error loading user posts: $e');
     }
@@ -134,20 +144,21 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     try {
       final isFollowing = await ApiService.checkFollowStatus(widget.userId);
       bool hasRequest = false;
-      
+
       // Only check for follow request if not currently following
       if (!isFollowing && _isPrivate) {
         hasRequest = await ApiService.hasFollowRequest(widget.userId);
       }
-      
+
       if (mounted) {
         setState(() {
           _isFollowing = isFollowing;
           _followRequested = hasRequest;
         });
       }
-      
-      print('[FOLLOW STATUS CHECK] userId: ${widget.userId}, isFollowing: $isFollowing, hasRequest: $hasRequest, isPrivate: $_isPrivate');
+
+      print(
+          '[FOLLOW STATUS CHECK] userId: ${widget.userId}, isFollowing: $isFollowing, hasRequest: $hasRequest, isPrivate: $_isPrivate');
     } catch (e) {
       print('Error checking follow status: $e');
     }
@@ -160,7 +171,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     print('  _isFollowLoading: $_isFollowLoading');
     print('  _isFollowing: $_isFollowing');
     print('  _isPrivate: $_isPrivate');
-    
+
     if (_followRequested) {
       print('[FOLLOW] ❌ BLOCKED - request already sent!');
       ScaffoldMessenger.of(context).showSnackBar(
@@ -180,8 +191,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     setState(() => _isFollowLoading = true);
     try {
       print('\n========== TOGGLE FOLLOW ==========');
-      print('userId: ${widget.userId}, isFollowing: $_isFollowing, isPrivate: $_isPrivate, followRequested: $_followRequested');
-      
+      print(
+          'userId: ${widget.userId}, isFollowing: $_isFollowing, isPrivate: $_isPrivate, followRequested: $_followRequested');
+
       if (_isFollowing) {
         // User is already following, so unfollow
         await ApiService.unfollowUser(widget.userId);
@@ -209,7 +221,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           });
           // DON'T load posts after follow request!
           // Posts should only show after request is approved
-          print('[POST VISIBILITY] Request sent - NOT loading posts until approval');
+          print(
+              '[POST VISIBILITY] Request sent - NOT loading posts until approval');
           ScaffoldMessenger.of(context).showSnackBar(
             const SnackBar(
               content: Text('Follow request sent - waiting for approval'),
@@ -270,11 +283,13 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
               children: [
                 // Header
                 Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6),
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6),
                   child: Row(
                     children: [
                       IconButton(
-                        icon: Icon(Icons.arrow_back, color: theme.iconTheme.color),
+                        icon: Icon(Icons.arrow_back,
+                            color: theme.iconTheme.color),
                         onPressed: () => Navigator.of(context).pop(),
                       ),
                       Expanded(
@@ -309,9 +324,11 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.error_outline, size: 48, color: Colors.grey[400]),
+                          Icon(Icons.error_outline,
+                              size: 48, color: Colors.grey[400]),
                           const SizedBox(height: 16),
-                          Text(_errorMessage!, style: TextStyle(color: Colors.grey[600])),
+                          Text(_errorMessage!,
+                              style: TextStyle(color: Colors.grey[600])),
                           const SizedBox(height: 16),
                           ElevatedButton(
                             onPressed: _loadUserProfile,
@@ -347,7 +364,8 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                                       _profilePicUrl!.isEmpty
                                   ? Text(
                                       _getInitials(_fullName),
-                                      style: theme.textTheme.headlineSmall?.copyWith(
+                                      style: theme.textTheme.headlineSmall
+                                          ?.copyWith(
                                         color: Colors.white,
                                         fontWeight: FontWeight.w700,
                                       ),
@@ -373,8 +391,10 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
                                 _buildStat(_postsCount.toString(), 'Posts'),
-                                _buildStat(_followersCount.toString(), 'Followers'),
-                                _buildStat(_followingCount.toString(), 'Following'),
+                                _buildStat(
+                                    _followersCount.toString(), 'Followers'),
+                                _buildStat(
+                                    _followingCount.toString(), 'Following'),
                               ],
                             ),
                             const SizedBox(height: 18),
@@ -388,20 +408,22 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                                 child: SizedBox(
                                   width: double.infinity,
                                   child: ElevatedButton(
-                                    onPressed: (_followRequested || _isFollowLoading)
-                                        ? null
-                                        : _toggleFollow,
+                                    onPressed:
+                                        (_followRequested || _isFollowLoading)
+                                            ? null
+                                            : _toggleFollow,
                                     style: ElevatedButton.styleFrom(
                                       backgroundColor: _followRequested
-                                          ? Colors.grey[400] // Darker grey when requested
+                                          ? Colors.grey[
+                                              400] // Darker grey when requested
                                           : (_isFollowing
                                               ? Colors.grey[300]
                                               : primary),
                                       foregroundColor: _followRequested
                                           ? Colors.grey[700]
                                           : null,
-                                      padding:
-                                          const EdgeInsets.symmetric(vertical: 12),
+                                      padding: const EdgeInsets.symmetric(
+                                          vertical: 12),
                                       disabledBackgroundColor: Colors.grey[400],
                                     ),
                                     child: _isFollowLoading
@@ -415,7 +437,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                                         : Text(
                                             _isFollowing
                                                 ? 'Following'
-                                                : (_followRequested ? 'Requested' : 'Follow'),
+                                                : (_followRequested
+                                                    ? 'Requested'
+                                                    : 'Follow'),
                                             style: TextStyle(
                                               color: _followRequested
                                                   ? Colors.grey[700]
@@ -433,36 +457,79 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                         ),
                       ),
 
-                      // Grid of posts
+                      // Posts area with privacy enforcement
                       Padding(
                         padding: const EdgeInsets.symmetric(horizontal: 18.0),
-                        child: _userPosts.isEmpty
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 32.0),
+                        child: Builder(
+                          builder: (context) {
+                            final isOwnProfile =
+                                _currentUserId == widget.userId;
+                            final isLocked =
+                                _isPrivate && !isOwnProfile && !_isFollowing;
+
+                            if (isLocked) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 36.0),
+                                child: Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(Icons.lock,
+                                        size: 56, color: Colors.grey[500]),
+                                    const SizedBox(height: 12),
+                                    Text(
+                                      'This account is private',
+                                      style: TextStyle(
+                                        color: Colors.grey[700],
+                                        fontSize: 16,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                    ),
+                                    const SizedBox(height: 6),
+                                    Text(
+                                      'Follow to see their photos and videos.',
+                                      style: TextStyle(color: Colors.grey[600]),
+                                    ),
+                                  ],
+                                ),
+                              );
+                            }
+
+                            if (_userPosts.isEmpty) {
+                              return Padding(
+                                padding:
+                                    const EdgeInsets.symmetric(vertical: 32.0),
                                 child: Center(
                                   child: Text(
                                     'No posts yet',
-                                    style:
-                                        TextStyle(color: Colors.grey[600], fontSize: 16),
+                                    style: TextStyle(
+                                      color: Colors.grey[600],
+                                      fontSize: 16,
+                                    ),
                                   ),
                                 ),
-                              )
-                            : GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                padding: const EdgeInsets.only(top: 8, bottom: 24),
-                                itemCount: _userPosts.length,
-                                gridDelegate:
-                                    const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  crossAxisSpacing: 14,
-                                  mainAxisSpacing: 14,
-                                  childAspectRatio: 1,
-                                ),
-                                itemBuilder: (context, index) {
-                                  return _buildPostTile(_userPosts[index]);
-                                },
+                              );
+                            }
+
+                            return GridView.builder(
+                              shrinkWrap: true,
+                              physics: const NeverScrollableScrollPhysics(),
+                              padding:
+                                  const EdgeInsets.only(top: 8, bottom: 24),
+                              itemCount: _userPosts.length,
+                              gridDelegate:
+                                  const SliverGridDelegateWithFixedCrossAxisCount(
+                                crossAxisCount: 3,
+                                crossAxisSpacing: 14,
+                                mainAxisSpacing: 14,
+                                childAspectRatio: 1,
                               ),
+                              itemBuilder: (context, index) {
+                                return _buildPostTile(_userPosts[index]);
+                              },
+                            );
+                          },
+                        ),
                       ),
                     ],
                   ),
@@ -480,10 +547,11 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
       children: [
         Text(value,
             style: const TextStyle(
-                color: Colors.green, fontSize: 18, fontWeight: FontWeight.w800)),
+                color: Colors.green,
+                fontSize: 18,
+                fontWeight: FontWeight.w800)),
         const SizedBox(height: 6),
-        Text(label,
-            style: const TextStyle(color: Colors.grey, fontSize: 12)),
+        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
       ],
     );
   }

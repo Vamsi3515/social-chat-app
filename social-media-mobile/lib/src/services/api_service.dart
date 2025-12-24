@@ -481,6 +481,8 @@ class ApiService {
     String? location,
     String? website,
     bool? isPrivate,
+    bool? showReadReceipts,
+    bool? showActivityStatus,
   }) async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
@@ -493,6 +495,8 @@ class ApiService {
     if (location != null) body['location'] = location;
     if (website != null) body['website'] = website;
     if (isPrivate != null) body['isPrivate'] = isPrivate;
+    if (showReadReceipts != null) body['showReadReceipts'] = showReadReceipts;
+    if (showActivityStatus != null) body['showActivityStatus'] = showActivityStatus;
 
     print('\n========== UPDATE MY PROFILE ==========');
     print('Calling: $baseUrl/social/profiles/me');
@@ -878,6 +882,21 @@ class ApiService {
 
     if (response.statusCode != 200 && response.statusCode != 204) {
       final message = _extractErrorMessage(response, 'Failed to mark messages as read');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> markMessageAsRead(int messageId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.put(
+      Uri.parse('$baseUrl/social/messages/$messageId/read'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to mark message as read');
       throw Exception(message);
     }
   }

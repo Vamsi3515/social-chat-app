@@ -67,6 +67,10 @@ class NotificationCard extends StatelessWidget {
         return Icons.chat_bubble;
       case NotificationType.reply:
         return Icons.reply;
+      case NotificationType.follow_request_received:
+        return Icons.person_add;
+      case NotificationType.follow_request_accepted:
+        return Icons.check_circle;
     }
   }
 

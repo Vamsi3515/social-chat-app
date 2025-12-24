@@ -38,22 +38,20 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       // Fetch actual privacy settings from backend (source of truth)
       final profile = await ApiService.getMyProfile();
       final backendIsPrivate = profile['isPrivate'] as bool? ?? false;
+      final backendShowReadReceipts = profile['showReadReceipts'] as bool? ?? true;
+      final backendShowActivityStatus = profile['showActivityStatus'] as bool? ?? true;
       
       setState(() {
         isPrivate = backendIsPrivate;
-        // Also load other settings from local storage for now
-        // (until backend supports these fields)
+        showReadReceipts = backendShowReadReceipts;
+        showActivityStatus = backendShowActivityStatus;
       });
       
       // Update local cache to match backend
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('isPrivate_$_currentUserId', backendIsPrivate);
-      
-      // Load other settings from local storage
-      setState(() {
-        showActivityStatus = prefs.getBool('showActivityStatus_$_currentUserId') ?? true;
-        showReadReceipts = prefs.getBool('showReadReceipts_$_currentUserId') ?? true;
-      });
+      await prefs.setBool('showReadReceipts_$_currentUserId', backendShowReadReceipts);
+      await prefs.setBool('showActivityStatus_$_currentUserId', backendShowActivityStatus);
     } catch (e) {
       print('Error loading privacy settings: $e');
       // Fallback to local storage if backend fails
@@ -133,6 +131,16 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     try {
       setState(() => showActivityStatus = value);
       await _saveSettings();
+      // Also save to backend
+      await ApiService.updateMyProfile(showActivityStatus: value);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Activity status setting updated'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -150,6 +158,16 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     try {
       setState(() => showReadReceipts = value);
       await _saveSettings();
+      // Also save to backend
+      await ApiService.updateMyProfile(showReadReceipts: value);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: const Text('Read receipts setting updated'),
+            duration: const Duration(seconds: 2),
+          ),
+        );
+      }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(

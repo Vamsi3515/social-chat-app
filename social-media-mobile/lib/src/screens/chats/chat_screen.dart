@@ -19,7 +19,8 @@ class ChatDetailScreen extends StatefulWidget {
   final Conversation conversation;
   final bool isNewChat;
 
-  const ChatDetailScreen({super.key, required this.conversation, this.isNewChat = false});
+  const ChatDetailScreen(
+      {super.key, required this.conversation, this.isNewChat = false});
 
   @override
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
@@ -34,28 +35,64 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   late ChatWebSocketService _webSocketService;
   bool _wsConnected = false;
   int _currentUserId = 0;
+  bool _canSendMessages = true;
+  bool _isTargetPrivate = false;
+  bool _isTargetFollowing = false;
+  bool _targetShowActivityStatus = true; // Whether target user shows their online status
+  bool _targetShowReadReceipts = true; // Whether target user shows read receipts
 
   @override
   void initState() {
     super.initState();
     _webSocketService = ChatWebSocketService();
-    
+
     // Only load messages if not a new chat
     if (!widget.isNewChat) {
       _messagesFuture = _loadMessages();
-      
+
       // Mark conversation as read
-      ApiService.markConversationAsRead(widget.conversation.userId).catchError((_) {});
+      ApiService.markConversationAsRead(widget.conversation.userId)
+          .catchError((_) {});
     } else {
       // For new chat, start with empty messages
       _messagesFuture = Future.value([]);
     }
-    
+
     // Initialize WebSocket connection for real-time updates
     _initializeWebSocket();
-    
+
     // Listen to WebSocket connection status
     _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
+
+    // Evaluate chat permissions based on target's privacy and follow status
+    _evaluateChatPermission();
+  }
+
+  Future<void> _evaluateChatPermission() async {
+    try {
+      final profile =
+          await ApiService.getUserProfile(widget.conversation.userId);
+      final isPrivate = profile['isPrivate'] as bool? ?? false;
+      final isFollowing = profile['isFollowing'] as bool? ?? false;
+      final showActivityStatus = profile['showActivityStatus'] as bool? ?? true;
+      final showReadReceipts = profile['showReadReceipts'] as bool? ?? true;
+      if (mounted) {
+        setState(() {
+          _isTargetPrivate = isPrivate;
+          _isTargetFollowing = isFollowing;
+          _targetShowActivityStatus = showActivityStatus;
+          _targetShowReadReceipts = showReadReceipts;
+          _canSendMessages = !isPrivate || isFollowing; // public OR following
+        });
+      }
+    } catch (e) {
+      // On failure, default to conservative: block sending
+      if (mounted) {
+        setState(() {
+          _canSendMessages = false;
+        });
+      }
+    }
   }
 
   Future<void> _initializeWebSocket() async {
@@ -63,11 +100,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       final token = await ApiService.getToken();
       final profile = await ApiService.getMyProfile();
       _currentUserId = profile['userId'] as int? ?? 0;
-      if (mounted) setState(() {}); // ensure UI alignment updates with current user id
-      
+      if (mounted)
+        setState(() {}); // ensure UI alignment updates with current user id
+
       if (token != null && _currentUserId > 0) {
         await _webSocketService.connect(token, _currentUserId);
-        
+
         // Subscribe to incoming messages
         _webSocketService.subscribeToConversation(
           widget.conversation.userId,
@@ -83,7 +121,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     setState(() {
       _wsConnected = isConnected;
     });
-    
+
     if (isConnected) {
       print('[Chat] WebSocket connected');
     } else {
@@ -93,7 +131,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   void _onMessageReceived(Message message) {
     // debug log to confirm callback invocation
-    print('[ChatDetailScreen] _onMessageReceived message.id=${message.id} sender=${message.senderId} recipient=${message.recipientId} content=${message.content}');
+    print(
+        '[ChatDetailScreen] _onMessageReceived message.id=${message.id} sender=${message.senderId} recipient=${message.recipientId} content=${message.content}');
     setState(() {
       // Add message if it's not already in the list
       if (!_messages.any((m) => m.id == message.id)) {
@@ -106,7 +145,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   Future<List<Message>> _loadMessages() async {
     try {
-      final rawMessages = await ApiService.getConversation(widget.conversation.userId);
+      final rawMessages =
+          await ApiService.getConversation(widget.conversation.userId);
       _messages = rawMessages.map((json) => Message.fromJson(json)).toList();
       // Sort by creation time, oldest first
       _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
@@ -129,7 +169,41 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     });
   }
 
+  void _markMessageAsRead(Message msg) {
+    // Mark as read on the backend
+    ApiService.markMessageAsRead(msg.id).catchError((e) {
+      print('[Chat] Error marking message as read: $e');
+    });
+
+    // Update local state
+    setState(() {
+      final index = _messages.indexWhere((m) => m.id == msg.id);
+      if (index >= 0) {
+        // Create a new Message object with isRead = true
+        final updatedMsg = Message(
+          id: msg.id,
+          senderId: msg.senderId,
+          senderName: msg.senderName,
+          senderProfilePic: msg.senderProfilePic,
+          recipientId: msg.recipientId,
+          content: msg.content,
+          mediaUrl: msg.mediaUrl,
+          createdAt: msg.createdAt,
+          isRead: true,
+        );
+        _messages[index] = updatedMsg;
+      }
+    });
+  }
+
   Future<void> _sendMessage() async {
+    if (!_canSendMessages) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('This account is private. Follow to send messages.')),
+      );
+      return;
+    }
     if (_messageController.text.isEmpty) return;
 
     final messageText = _messageController.text.trim();
@@ -166,12 +240,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
   bool _isImageUrl(String url) {
     final u = url.toLowerCase();
-    return u.endsWith('.png') || u.endsWith('.jpg') || u.endsWith('.jpeg') || u.endsWith('.gif') || u.contains('/images/');
+    return u.endsWith('.png') ||
+        u.endsWith('.jpg') ||
+        u.endsWith('.jpeg') ||
+        u.endsWith('.gif') ||
+        u.contains('/images/');
   }
 
   bool _isVideoUrl(String url) {
     final u = url.toLowerCase();
-    return u.endsWith('.mp4') || u.endsWith('.mov') || u.endsWith('.m4v') || u.endsWith('.webm') || u.contains('/videos/');
+    return u.endsWith('.mp4') ||
+        u.endsWith('.mov') ||
+        u.endsWith('.m4v') ||
+        u.endsWith('.webm') ||
+        u.contains('/videos/');
   }
 
   Future<void> _pickAttachment() async {
@@ -188,13 +270,18 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 onTap: () async {
                   Navigator.pop(ctx);
                   final picker = ImagePicker();
-                  final xfile = await picker.pickImage(source: ImageSource.gallery, imageQuality: 95);
+                  final xfile = await picker.pickImage(
+                      source: ImageSource.gallery, imageQuality: 95);
                   if (xfile == null) return;
                   final bytes = await xfile.readAsBytes();
-                  final edited = await Navigator.push<Uint8List>(context, MaterialPageRoute(builder: (_) => ChatImageEditor(imageBytes: bytes)));
+                  final edited = await Navigator.push<Uint8List>(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => ChatImageEditor(imageBytes: bytes)));
                   final Uint8List toUpload = edited ?? bytes;
                   final tempDir = await getTemporaryDirectory();
-                  final f = File('${tempDir.path}/chat_img_${DateTime.now().millisecondsSinceEpoch}.jpg');
+                  final f = File(
+                      '${tempDir.path}/chat_img_${DateTime.now().millisecondsSinceEpoch}.jpg');
                   await f.writeAsBytes(toUpload);
                   final url = await ApiService.uploadMedia(f.path);
                   await _sendMediaMessage(url, label: 'photo');
@@ -206,7 +293,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 onTap: () async {
                   Navigator.pop(ctx);
                   final picker = ImagePicker();
-                  final xfile = await picker.pickVideo(source: ImageSource.gallery);
+                  final xfile =
+                      await picker.pickVideo(source: ImageSource.gallery);
                   if (xfile == null) return;
                   final url = await ApiService.uploadMedia(xfile.path);
                   await _sendMediaMessage(url, label: 'video');
@@ -220,7 +308,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     );
   }
 
-  Future<void> _sendMediaMessage(String mediaUrl, {required String label}) async {
+  Future<void> _sendMediaMessage(String mediaUrl,
+      {required String label}) async {
+    if (!_canSendMessages) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+            content: Text('This account is private. Follow to send messages.')),
+      );
+      return;
+    }
     try {
       if (_wsConnected) {
         await _webSocketService.sendMessage(
@@ -229,14 +325,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           mediaUrl: mediaUrl,
         );
       } else {
-        await ApiService.sendMessage(widget.conversation.userId, label, mediaUrl: mediaUrl);
+        await ApiService.sendMessage(widget.conversation.userId, label,
+            mediaUrl: mediaUrl);
         setState(() {
           _messagesFuture = _loadMessages();
         });
       }
       _scrollToBottom();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text('Failed to send media: $e')));
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text('Failed to send media: $e')));
     }
   }
 
@@ -265,7 +363,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         ),
         title: Row(
           children: [
-            if (conv.profilePictureUrl != null && conv.profilePictureUrl!.isNotEmpty)
+            if (conv.profilePictureUrl != null &&
+                conv.profilePictureUrl!.isNotEmpty)
               CircleAvatar(
                 radius: 18,
                 backgroundImage: NetworkImage(
@@ -279,8 +378,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 radius: 18,
                 backgroundColor: theme.colorScheme.primary,
                 child: Text(
-                  conv.fullName.isNotEmpty ? conv.fullName[0].toUpperCase() : 'U',
-                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w700),
+                  conv.fullName.isNotEmpty
+                      ? conv.fullName[0].toUpperCase()
+                      : 'U',
+                  style: const TextStyle(
+                      color: Colors.white, fontWeight: FontWeight.w700),
                 ),
               ),
             const SizedBox(width: 12),
@@ -295,7 +397,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   ),
                 ),
                 Text(
-                  conv.isOnline ? 'Online' : 'Offline',
+                  _targetShowActivityStatus
+                      ? (conv.isOnline ? 'Online' : 'Offline')
+                      : 'Active now',
                   style: TextStyle(
                     color: theme.textTheme.bodySmall?.color,
                     fontSize: 12,
@@ -309,20 +413,30 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           IconButton(
             icon: const Icon(Icons.call, color: Colors.green),
             onPressed: () {
-              final callerId = _currentUserId > 0 ? _currentUserId : DateTime.now().millisecondsSinceEpoch.remainder(100000);
+              final callerId = _currentUserId > 0
+                  ? _currentUserId
+                  : DateTime.now().millisecondsSinceEpoch.remainder(100000);
               final channel = 'chat_${callerId}_${conv.userId}';
               Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => CallScreen(channelName: channel, otherUserId: conv.userId, isVideo: false),
+                builder: (_) => CallScreen(
+                    channelName: channel,
+                    otherUserId: conv.userId,
+                    isVideo: false),
               ));
             },
           ),
           IconButton(
             icon: const Icon(Icons.videocam, color: Colors.green),
             onPressed: () {
-              final callerId = _currentUserId > 0 ? _currentUserId : DateTime.now().millisecondsSinceEpoch.remainder(100000);
+              final callerId = _currentUserId > 0
+                  ? _currentUserId
+                  : DateTime.now().millisecondsSinceEpoch.remainder(100000);
               final channel = 'chat_${callerId}_${conv.userId}';
               Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => CallScreen(channelName: channel, otherUserId: conv.userId, isVideo: true),
+                builder: (_) => CallScreen(
+                    channelName: channel,
+                    otherUserId: conv.userId,
+                    isVideo: true),
               ));
             },
           ),
@@ -331,6 +445,25 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            if (!_canSendMessages)
+              Container(
+                width: double.infinity,
+                color: Colors.amber[100],
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                child: Row(
+                  children: const [
+                    Icon(Icons.lock, color: Colors.amber),
+                    SizedBox(width: 8),
+                    Expanded(
+                      child: Text(
+                        'This account is private. Follow to send messages.',
+                        style: TextStyle(fontWeight: FontWeight.w600),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             Expanded(
               child: FutureBuilder<List<Message>>(
                 future: _messagesFuture,
@@ -364,7 +497,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Icon(Icons.message, size: 64, color: Colors.grey[400]),
+                          Icon(Icons.message,
+                              size: 64, color: Colors.grey[400]),
                           const SizedBox(height: 16),
                           Text(
                             'No messages yet. Start a conversation!',
@@ -375,18 +509,29 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     );
                   }
 
-                  WidgetsBinding.instance.addPostFrameCallback((_) => _scrollToBottom());
+                  WidgetsBinding.instance
+                      .addPostFrameCallback((_) => _scrollToBottom());
 
                   return ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                    padding: const EdgeInsets.symmetric(
+                        vertical: 16, horizontal: 12),
                     itemCount: _messages.length,
                     itemBuilder: (context, index) {
                       final msg = _messages[index];
                       final isMine = msg.senderId == _currentUserId;
 
+                      // Auto-mark message as read when it appears on screen (if not mine and not already read)
+                      if (!isMine && !msg.isRead) {
+                        WidgetsBinding.instance.addPostFrameCallback((_) {
+                          _markMessageAsRead(msg);
+                        });
+                      }
+
                       return Align(
-                        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
+                        alignment: isMine
+                            ? Alignment.centerRight
+                            : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           constraints: BoxConstraints(
@@ -398,13 +543,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                 : theme.cardColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(
+                              horizontal: 12, vertical: 8),
                           child: Column(
                             crossAxisAlignment: isMine
                                 ? CrossAxisAlignment.end
                                 : CrossAxisAlignment.start,
                             children: [
-                              if (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty)
+                              if (msg.mediaUrl != null &&
+                                  msg.mediaUrl!.isNotEmpty)
                                 _buildMediaBubble(msg, isMine, theme)
                               else
                                 GestureDetector(
@@ -414,12 +561,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                     if (content.startsWith(prefix)) {
                                       try {
                                         final parts = content.split('|');
-                                        final idPart = parts.first.substring(prefix.length);
+                                        final idPart = parts.first
+                                            .substring(prefix.length);
                                         final postId = int.tryParse(idPart);
                                         if (postId != null) {
-                                          final post = await ApiService.getPost(postId);
+                                          final post =
+                                              await ApiService.getPost(postId);
                                           if (!mounted) return;
-                                          Navigator.push(context, MaterialPageRoute(builder: (_) => PostDetailScreen(post: post)));
+                                          Navigator.push(
+                                              context,
+                                              MaterialPageRoute(
+                                                  builder: (_) =>
+                                                      PostDetailScreen(
+                                                          post: post)));
                                           return;
                                         }
                                       } catch (e) {
@@ -431,19 +585,30 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                   child: Text(
                                     msg.content,
                                     style: TextStyle(
-                                      color: isMine ? Colors.white : theme.textTheme.bodyMedium?.color,
+                                      color: isMine
+                                          ? Colors.white
+                                          : theme.textTheme.bodyMedium?.color,
                                     ),
                                   ),
                                 ),
                               const SizedBox(height: 4),
-                              Text(
-                                msg.timeAgo,
-                                style: TextStyle(
-                                  fontSize: 11,
-                                  color: isMine
-                                      ? Colors.white70
-                                      : Colors.grey[600],
-                                ),
+                              Row(
+                                mainAxisSize: MainAxisSize.min,
+                                children: [
+                                  Text(
+                                    msg.timeAgo,
+                                    style: TextStyle(
+                                      fontSize: 11,
+                                      color: isMine
+                                          ? Colors.white70
+                                          : Colors.grey[600],
+                                    ),
+                                  ),
+                                  if (isMine) ...[
+                                    const SizedBox(width: 4),
+                                    _buildReadReceipt(msg),
+                                  ],
+                                ],
                               ),
                             ],
                           ),
@@ -465,7 +630,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.add_circle, color: Colors.green),
-                    onPressed: _pickAttachment,
+                    onPressed: _canSendMessages ? _pickAttachment : null,
                   ),
                   Expanded(
                     child: TextField(
@@ -478,10 +643,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                         ),
                         filled: true,
                         fillColor: theme.scaffoldBackgroundColor,
-                        contentPadding:
-                            const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                        contentPadding: const EdgeInsets.symmetric(
+                            horizontal: 16, vertical: 8),
                       ),
-                      enabled: !_isLoading,
+                      enabled: !_isLoading && _canSendMessages,
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,
@@ -493,7 +658,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       Icons.send,
                       color: Colors.green,
                     ),
-                    onPressed: _isLoading ? null : _sendMessage,
+                    onPressed:
+                        (!_isLoading && _canSendMessages) ? _sendMessage : null,
                   ),
                 ],
               ),
@@ -524,10 +690,17 @@ extension _MediaWidgets on _ChatDetailScreenState {
                 try {
                   final post = await ApiService.getPost(postId);
                   if (!mounted) return;
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => PostDetailScreen(post: post)));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) => PostDetailScreen(post: post)));
                 } catch (e) {
                   // Fallback to image viewer if post load fails
-                  Navigator.push(context, MaterialPageRoute(builder: (_) => FullscreenImageViewer(imageUrl: url)));
+                  Navigator.push(
+                      context,
+                      MaterialPageRoute(
+                          builder: (_) =>
+                              FullscreenImageViewer(imageUrl: url)));
                 }
               },
               child: ClipRRect(
@@ -547,7 +720,10 @@ extension _MediaWidgets on _ChatDetailScreenState {
       }
 
       return GestureDetector(
-        onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FullscreenImageViewer(imageUrl: url))),
+        onTap: () => Navigator.push(
+            context,
+            MaterialPageRoute(
+                builder: (_) => FullscreenImageViewer(imageUrl: url))),
         child: ClipRRect(
           borderRadius: BorderRadius.circular(8),
           child: Image.network(
@@ -560,62 +736,68 @@ extension _MediaWidgets on _ChatDetailScreenState {
       );
     }
     if (_isVideoUrl(url)) {
-        return FutureBuilder<Uint8List?>(
-          future: VideoThumbnail.thumbnailData(
-            video: url,
-            imageFormat: ImageFormat.PNG,
-            maxWidth: 220,
-            quality: 25,
-          ),
-          builder: (context, snapshot) {
-            Widget thumb;
-            if (snapshot.connectionState == ConnectionState.done && snapshot.hasData) {
-              thumb = ClipRRect(
-                borderRadius: BorderRadius.circular(8),
-                child: Image.memory(
-                  snapshot.data!,
-                  width: 220,
-                  height: 140,
-                  fit: BoxFit.cover,
-                ),
-              );
-            } else {
-              thumb = Container(
+      return FutureBuilder<Uint8List?>(
+        future: VideoThumbnail.thumbnailData(
+          video: url,
+          imageFormat: ImageFormat.PNG,
+          maxWidth: 220,
+          quality: 25,
+        ),
+        builder: (context, snapshot) {
+          Widget thumb;
+          if (snapshot.connectionState == ConnectionState.done &&
+              snapshot.hasData) {
+            thumb = ClipRRect(
+              borderRadius: BorderRadius.circular(8),
+              child: Image.memory(
+                snapshot.data!,
                 width: 220,
                 height: 140,
-                decoration: BoxDecoration(
-                  color: isMine ? Colors.white12 : Colors.grey[200],
-                  borderRadius: BorderRadius.circular(8),
-                ),
-              );
-            }
-            return GestureDetector(
-              onTap: () => Navigator.push(context, MaterialPageRoute(builder: (_) => FullscreenVideoPlayer(videoUrl: url))),
-              child: Stack(
-                alignment: Alignment.center,
-                children: [
-                  thumb,
-                  Container(
-                    width: 220,
-                    height: 140,
-                    decoration: BoxDecoration(
-                      color: Colors.black26,
-                      borderRadius: BorderRadius.circular(8),
-                    ),
-                  ),
-                  Column(
-                    mainAxisSize: MainAxisSize.min,
-                    children: const [
-                      Icon(Icons.play_circle_fill, color: Colors.green, size: 48),
-                      SizedBox(height: 8),
-                      Text('Tap to play video', style: TextStyle(color: Colors.white, fontWeight: FontWeight.bold)),
-                    ],
-                  ),
-                ],
+                fit: BoxFit.cover,
               ),
             );
-          },
-        );
+          } else {
+            thumb = Container(
+              width: 220,
+              height: 140,
+              decoration: BoxDecoration(
+                color: isMine ? Colors.white12 : Colors.grey[200],
+                borderRadius: BorderRadius.circular(8),
+              ),
+            );
+          }
+          return GestureDetector(
+            onTap: () => Navigator.push(
+                context,
+                MaterialPageRoute(
+                    builder: (_) => FullscreenVideoPlayer(videoUrl: url))),
+            child: Stack(
+              alignment: Alignment.center,
+              children: [
+                thumb,
+                Container(
+                  width: 220,
+                  height: 140,
+                  decoration: BoxDecoration(
+                    color: Colors.black26,
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                ),
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: const [
+                    Icon(Icons.play_circle_fill, color: Colors.green, size: 48),
+                    SizedBox(height: 8),
+                    Text('Tap to play video',
+                        style: TextStyle(
+                            color: Colors.white, fontWeight: FontWeight.bold)),
+                  ],
+                ),
+              ],
+            ),
+          );
+        },
+      );
     }
     return Row(
       mainAxisSize: MainAxisSize.min,
@@ -625,6 +807,33 @@ extension _MediaWidgets on _ChatDetailScreenState {
         Text('Audio attachment'),
       ],
     );
+  }
+
+  Widget _buildReadReceipt(Message msg) {
+    // If target user has disabled read receipts, always show single tick
+    if (!_targetShowReadReceipts) {
+      return Icon(
+        Icons.done,
+        size: 14,
+        color: Colors.white70,
+      );
+    }
+
+    if (msg.isRead) {
+      // Double tick for read
+      return Icon(
+        Icons.done_all,
+        size: 14,
+        color: Colors.white70,
+      );
+    } else {
+      // Single tick for sent
+      return Icon(
+        Icons.done,
+        size: 14,
+        color: Colors.white70,
+      );
+    }
   }
 }
 

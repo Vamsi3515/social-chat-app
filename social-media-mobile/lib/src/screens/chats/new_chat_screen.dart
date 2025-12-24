@@ -47,7 +47,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
 
   void _onSearchChanged() {
     _debounce?.cancel();
-    
+
     if (_searchController.text.isEmpty) {
       setState(() {
         _filteredUsers = [];
@@ -63,7 +63,9 @@ class _NewChatScreenState extends State<NewChatScreen> {
       try {
         final results = await ApiService.searchUsers(_searchController.text);
         // Determine my user id with a quick fallback to stored session
-        final myId = _currentUserId > 0 ? _currentUserId : (await ApiService.getUserId() ?? 0);
+        final myId = _currentUserId > 0
+            ? _currentUserId
+            : (await ApiService.getUserId() ?? 0);
         setState(() {
           _users = results;
           // Filter out the current user
@@ -96,7 +98,29 @@ class _NewChatScreenState extends State<NewChatScreen> {
       return;
     }
 
-    // Create a conversation object
+    // Check privacy/follow status before allowing chat
+    try {
+      final profile = await ApiService.getUserProfile(userId);
+      final isPrivate = profile['isPrivate'] as bool? ?? false;
+      final isFollowing = profile['isFollowing'] as bool? ?? false;
+      if (isPrivate && !isFollowing) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('This account is private. Follow to send messages.'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+        return;
+      }
+    } catch (e) {
+      // If profile load fails, be safe and block starting the chat
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text('Unable to start chat: $e')),
+      );
+      return;
+    }
+
+    // Create a conversation object (allowed)
     final conversation = Conversation(
       userId: userId,
       username: user['username'] as String? ?? '',
@@ -143,7 +167,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
         backgroundColor: theme.scaffoldBackgroundColor,
         title: Text(
           'New Chat',
-          style: TextStyle(color: primary, fontSize: 20, fontWeight: FontWeight.w700),
+          style: TextStyle(
+              color: primary, fontSize: 20, fontWeight: FontWeight.w700),
         ),
         leading: IconButton(
           icon: Icon(Icons.arrow_back, color: primary),
@@ -159,7 +184,14 @@ class _NewChatScreenState extends State<NewChatScreen> {
               decoration: InputDecoration(
                 hintText: 'Search users...',
                 prefixIcon: const Icon(Icons.search),
-                suffixIcon: _isSearching ? const SizedBox(width: 20, height: 20, child: Padding(padding: EdgeInsets.all(12), child: CircularProgressIndicator(strokeWidth: 2))) : null,
+                suffixIcon: _isSearching
+                    ? const SizedBox(
+                        width: 20,
+                        height: 20,
+                        child: Padding(
+                            padding: EdgeInsets.all(12),
+                            child: CircularProgressIndicator(strokeWidth: 2)))
+                    : null,
                 border: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
                   borderSide: BorderSide.none,

@@ -1,6 +1,6 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
-import 'user_profile_screen.dart';
+import 'profile/user_profile_screen.dart';
 
 class FollowersListScreen extends StatefulWidget {
   final int userId;
@@ -50,7 +50,8 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
     }
   }
 
-  Future<void> _toggleFollow(int targetUserId, bool isCurrentlyFollowing, {bool? isPrivate}) async {
+  Future<void> _toggleFollow(int targetUserId, bool isCurrentlyFollowing,
+      {bool? isPrivate}) async {
     try {
       if (isCurrentlyFollowing) {
         await ApiService.unfollowUser(targetUserId);
@@ -89,7 +90,10 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
           content: Text(
             isCurrentlyFollowing
                 ? 'Unfollowed'
-                : ((_requestedIds.contains(targetUserId) && (isPrivate ?? false)) ? 'Request sent' : 'Now following'),
+                : ((_requestedIds.contains(targetUserId) &&
+                        (isPrivate ?? false))
+                    ? 'Request sent'
+                    : 'Now following'),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -164,9 +168,11 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
               return FutureBuilder<Map<String, dynamic>>(
                 future: ApiService.getUserProfile(userId),
                 builder: (context, profileSnapshot) {
-                  if (profileSnapshot.connectionState == ConnectionState.waiting) {
+                  if (profileSnapshot.connectionState ==
+                      ConnectionState.waiting) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -179,7 +185,8 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                   }
                   if (profileSnapshot.hasError) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 12, vertical: 8),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
@@ -191,21 +198,31 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                     );
                   }
                   final userProfile = profileSnapshot.data ?? {};
-                  final username = userProfile['username'] as String? ?? 'Unknown';
-                  final fullName = userProfile['fullName'] as String? ?? username;
-                  final profilePicUrl = userProfile['profilePictureUrl'] as String?;
-                  final isFollowing = userProfile['isFollowing'] as bool? ?? false;
+                  final username =
+                      userProfile['username'] as String? ?? 'Unknown';
+                  final fullName =
+                      userProfile['fullName'] as String? ?? username;
+                  final profilePicUrl =
+                      userProfile['profilePictureUrl'] as String?;
+                  final isFollowing =
+                      userProfile['isFollowing'] as bool? ?? false;
                   final isPrivate = userProfile['isPrivate'] as bool? ?? false;
                   final loadedCurrentUserId = currentUserId;
                   final isOwnProfile = loadedCurrentUserId == userId;
                   return Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding:
+                        const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: GestureDetector(
                       onTap: () {
+                        final initialRequested =
+                            isPrivate && _requestedIds.contains(userId);
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) => UserProfileScreen(userId: userId),
+                            builder: (context) => UserProfileScreen(
+                              userId: userId,
+                              initialFollowRequested: initialRequested,
+                            ),
                           ),
                         );
                       },
@@ -225,7 +242,9 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                               radius: 24,
                               backgroundColor: theme.colorScheme.primary,
                               child: Text(
-                                fullName.isNotEmpty ? fullName[0].toUpperCase() : 'U',
+                                fullName.isNotEmpty
+                                    ? fullName[0].toUpperCase()
+                                    : 'U',
                                 style: const TextStyle(
                                   color: Colors.white,
                                   fontWeight: FontWeight.w700,
@@ -239,7 +258,8 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                               children: [
                                 Text(
                                   fullName,
-                                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                                  style: theme.textTheme.titleMedium
+                                      ?.copyWith(fontWeight: FontWeight.w700),
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
@@ -257,33 +277,59 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
                           if (!isOwnProfile)
                             SizedBox(
                               width: 100,
-                              child: ElevatedButton(
-                                onPressed: (_requestedIds.contains(userId) && isPrivate)
-                                    ? null
-                                    : () => _toggleFollow(userId, isFollowing, isPrivate: isPrivate),
-                                style: ElevatedButton.styleFrom(
-                                  backgroundColor: isFollowing
-                                      ? theme.scaffoldBackgroundColor
-                                      : theme.colorScheme.primary,
-                                  foregroundColor: isFollowing
-                                      ? theme.colorScheme.primary
-                                      : Colors.white,
-                                  side: isFollowing
-                                      ? BorderSide(color: theme.colorScheme.primary)
-                                      : BorderSide.none,
-                                  padding: const EdgeInsets.symmetric(vertical: 8),
-                                ),
-                                child: Text(
-                                  isFollowing
-                                      ? 'Unfollow'
-                                      : (isPrivate
-                                          ? (_requestedIds.contains(userId) ? 'Requested' : 'Request')
-                                          : 'Follow'),
-                                  style: const TextStyle(
-                                    fontWeight: FontWeight.w600,
-                                    fontSize: 12,
-                                  ),
-                                ),
+                              child: Builder(
+                                builder: (context) {
+                                  final shouldCheckBackend = isPrivate &&
+                                      !isFollowing &&
+                                      !_requestedIds.contains(userId);
+                                  return FutureBuilder<bool>(
+                                    future: shouldCheckBackend
+                                        ? ApiService.hasFollowRequest(userId)
+                                        : Future.value(
+                                            _requestedIds.contains(userId)),
+                                    builder: (context, pendingSnap) {
+                                      final isRequested =
+                                          pendingSnap.data == true ||
+                                              _requestedIds.contains(userId);
+                                      final disabled = isPrivate && isRequested;
+                                      return ElevatedButton(
+                                        onPressed: disabled
+                                            ? null
+                                            : () => _toggleFollow(
+                                                userId, isFollowing,
+                                                isPrivate: isPrivate),
+                                        style: ElevatedButton.styleFrom(
+                                          backgroundColor: isFollowing
+                                              ? theme.scaffoldBackgroundColor
+                                              : theme.colorScheme.primary,
+                                          foregroundColor: isFollowing
+                                              ? theme.colorScheme.primary
+                                              : Colors.white,
+                                          side: isFollowing
+                                              ? BorderSide(
+                                                  color:
+                                                      theme.colorScheme.primary)
+                                              : BorderSide.none,
+                                          padding: const EdgeInsets.symmetric(
+                                              vertical: 8),
+                                        ),
+                                        child: Text(
+                                          isFollowing
+                                              ? 'Unfollow'
+                                              : (isPrivate
+                                                  ? (isRequested
+                                                      ? 'Requested'
+                                                      : 'Request')
+                                                  : 'Follow'),
+                                          style: const TextStyle(
+                                            fontWeight: FontWeight.w600,
+                                            fontSize: 12,
+                                          ),
+                                        ),
+                                      );
+                                    },
+                                  );
+                                },
                               ),
                             ),
                         ],
