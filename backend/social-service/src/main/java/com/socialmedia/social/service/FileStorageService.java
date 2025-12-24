@@ -2,7 +2,7 @@ package com.socialmedia.social.service;
 
 import com.socialmedia.social.config.FileStorageConfig;
 import lombok.RequiredArgsConstructor;
-import org.springframework.stereotype.Service;
+//import org.springframework.stereotype.Service;
 import org.springframework.util.StringUtils;
 import org.springframework.web.multipart.MultipartFile;
 
@@ -13,7 +13,7 @@ import java.nio.file.Paths;
 import java.nio.file.StandardCopyOption;
 import java.util.UUID;
 
-@Service
+//@Service  // DISABLED - Using S3StorageService instead
 @RequiredArgsConstructor
 public class FileStorageService {
 

@@ -1,3 +1,4 @@
+// ...existing code...
 import 'dart:convert';
 import 'dart:math';
 import 'package:http/http.dart' as http;
@@ -7,6 +8,49 @@ import '../config/api_config.dart';
 import '../models/message.dart';
 
 class ApiService {
+  /// Delete a notification by its ID
+  static Future<void> deleteNotification(String notificationId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/notifications/$notificationId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200 && response.statusCode != 204) {
+      final message = _extractErrorMessage(response, 'Failed to delete notification');
+      throw Exception(message);
+    }
+  }
+
+    /// Send a mention notification to a user
+    /// Send mention notifications to multiple users for a post
+    static Future<void> sendMentionNotification({
+      required List<int> mentionedUserIds,
+      required int postId,
+      required String postContent,
+    }) async {
+      final token = await getToken();
+      if (token == null) throw Exception('Not authenticated');
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/social/notifications/mention'),
+        headers: {
+          'Authorization': 'Bearer $token',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({
+          'mentionedUserIds': mentionedUserIds,
+          'postId': postId,
+          'postContent': postContent,
+        }),
+      );
+      if (response.statusCode != 200 && response.statusCode != 201) {
+        final message = _extractErrorMessage(response, 'Failed to send mention notification');
+        throw Exception(message);
+      }
+    }
   // Use your computer's IP address instead of localhost for physical device testing
   static const String baseUrl = ApiConfig.baseUrl;
   static const String _tokenKey = 'accessToken';
@@ -97,11 +141,22 @@ class ApiService {
 
   static Future<void> clearSession() async {
     final prefs = await SharedPreferences.getInstance();
+    final userId = await getUserId();
     await prefs.remove(_tokenKey);
     await prefs.remove(_userIdKey);
     await prefs.remove(_usernameKey);
     await prefs.remove(_emailKey);
     await prefs.remove(_fullNameKey);
+    // Clear user-specific privacy settings
+    if (userId != null) {
+      await prefs.remove('isPrivate_$userId');
+      await prefs.remove('showActivityStatus_$userId');
+      await prefs.remove('showReadReceipts_$userId');
+    }
+    // Also clear old global keys for migration
+    await prefs.remove('isPrivate');
+    await prefs.remove('showActivityStatus');
+    await prefs.remove('showReadReceipts');
   }
 
   static Future<bool> hasSession() async {
@@ -410,6 +465,7 @@ class ApiService {
       print('username: ${data['username']}');
       print('email: ${data['email']}');
       print('fullName: ${data['fullName']}');
+      print('isPrivate: ${data['isPrivate']}');
       return data;
     } else {
       final message = _extractErrorMessage(response, 'Failed to load profile');
@@ -424,6 +480,7 @@ class ApiService {
     String? profilePictureUrl,
     String? location,
     String? website,
+    bool? isPrivate,
   }) async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
@@ -435,6 +492,7 @@ class ApiService {
     if (profilePictureUrl != null) body['profilePictureUrl'] = profilePictureUrl;
     if (location != null) body['location'] = location;
     if (website != null) body['website'] = website;
+    if (isPrivate != null) body['isPrivate'] = isPrivate;
 
     print('\n========== UPDATE MY PROFILE ==========');
     print('Calling: $baseUrl/social/profiles/me');
@@ -517,6 +575,8 @@ class ApiService {
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       print('Profile fetched: ${data['fullName']}');
+      print('isPrivate: ${data['isPrivate']}');
+      print('isFollowing: ${data['isFollowing']}');
       return data;
     } else {
       final message = _extractErrorMessage(response, 'Failed to load user profile');
@@ -553,6 +613,29 @@ class ApiService {
     if (response.statusCode != 200 && response.statusCode != 201) {
       final message = _extractErrorMessage(response, 'Failed to send follow request');
       throw Exception(message);
+    }
+  }
+
+  /// Check if current user has a pending follow request to the given user
+  static Future<bool> hasFollowRequest(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/social/follow-requests/check/$userId'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        print('[FOLLOW REQUEST CHECK] userId: $userId, hasRequest: ${data['hasPendingRequest'] ?? data == true}');
+        return data['hasPendingRequest'] == true || data == true;
+      }
+      return false;
+    } catch (e) {
+      print('[FOLLOW REQUEST CHECK ERROR] $e');
+      return false;
     }
   }
 

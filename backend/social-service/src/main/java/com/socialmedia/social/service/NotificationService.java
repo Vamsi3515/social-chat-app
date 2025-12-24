@@ -19,6 +19,15 @@ import java.util.stream.Collectors;
 @Service
 @RequiredArgsConstructor
 public class NotificationService {
+    @Transactional
+    public void deleteNotification(Long notificationId, Long userId) {
+        Notification n = notificationRepository.findById(notificationId)
+            .orElseThrow(() -> new RuntimeException("Notification not found"));
+        if (!n.getRecipientId().equals(userId)) {
+            throw new RuntimeException("Unauthorized to delete this notification");
+        }
+        notificationRepository.delete(n);
+    }
 
     private final NotificationRepository notificationRepository;
     private final SimpMessagingTemplate messagingTemplate;

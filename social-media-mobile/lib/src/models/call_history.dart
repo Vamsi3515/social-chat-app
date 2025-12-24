@@ -28,15 +28,25 @@ class CallHistory {
   });
 
   factory CallHistory.fromJson(Map<String, dynamic> json) {
+    String? typeStr = json['type'] as String?;
+    CallType typeEnum;
+    if (typeStr == null) {
+      typeEnum = CallType.audio; // default if missing
+    } else if (typeStr.toLowerCase() == 'video') {
+      typeEnum = CallType.video;
+    } else {
+      typeEnum = CallType.audio;
+    }
+
     return CallHistory(
       id: json['id'] as int? ?? 0,
       initiatorId: json['initiatorId'] as int? ?? 0,
       callerId: json['callerId'] as int? ?? 0,
-      calleeId: json['calleeId'] as int? ?? 0,
-      type: (json['type'] as String).toLowerCase() == 'video' ? CallType.video : CallType.audio,
+      calleeId: json['calleeId'] is int ? json['calleeId'] as int : (json['calleeId'] == null ? 0 : int.tryParse(json['calleeId'].toString()) ?? 0),
+      type: typeEnum,
       status: json['status'] as String? ?? '',
       channel: json['channel'] as String? ?? '',
-      duration: json['duration'] as int? ?? 0,
+      duration: json['duration'] is int ? json['duration'] as int : (json['duration'] == null ? 0 : int.tryParse(json['duration'].toString()) ?? 0),
       recordingUrl: json['recordingUrl'] as String?,
       createdAt: json['createdAt'] != null ? DateTime.parse(json['createdAt']) : DateTime.now(),
     );

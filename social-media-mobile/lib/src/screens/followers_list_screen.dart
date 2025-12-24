@@ -50,13 +50,34 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
     }
   }
 
-  Future<void> _toggleFollow(int targetUserId, bool isCurrentlyFollowing) async {
+  Future<void> _toggleFollow(int targetUserId, bool isCurrentlyFollowing, {bool? isPrivate}) async {
     try {
       if (isCurrentlyFollowing) {
         await ApiService.unfollowUser(targetUserId);
+        setState(() {
+          _requestedIds.remove(targetUserId);
+        });
       } else {
-        await ApiService.sendFollowRequest(targetUserId);
-        _requestedIds.add(targetUserId);
+        bool private = isPrivate ?? false;
+        if (isPrivate == null) {
+          final profile = await ApiService.getUserProfile(targetUserId);
+          private = profile['isPrivate'] as bool? ?? false;
+        }
+        if (private) {
+          // Check if already requested
+          final hasRequest = await ApiService.hasFollowRequest(targetUserId);
+          if (!hasRequest) {
+            await ApiService.sendFollowRequest(targetUserId);
+            setState(() {
+              _requestedIds.add(targetUserId);
+            });
+          }
+        } else {
+          await ApiService.followUser(targetUserId);
+          setState(() {
+            _requestedIds.remove(targetUserId);
+          });
+        }
       }
       setState(() {
         _listFuture = widget.isFollowing
@@ -66,7 +87,9 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text(
-            isCurrentlyFollowing ? 'Unfollowed' : 'Request sent',
+            isCurrentlyFollowing
+                ? 'Unfollowed'
+                : ((_requestedIds.contains(targetUserId) && (isPrivate ?? false)) ? 'Request sent' : 'Now following'),
           ),
           duration: const Duration(seconds: 2),
         ),
@@ -133,206 +156,140 @@ class _FollowersListScreenState extends State<FollowersListScreen> {
           }
 
           final list = snapshot.data ?? [];
-          if (list.isEmpty) {
-            return Center(
-              child: Text(
-                widget.isFollowing
-                    ? 'Not following anyone'
-                    : 'No followers yet',
-                style: theme.textTheme.bodyMedium,
-              ),
-            );
-          }
-
           return ListView.builder(
             itemCount: list.length,
             itemBuilder: (context, index) {
               final user = list[index];
               final userId = user['userId'] as int? ?? user['id'] as int? ?? 0;
-
-              // Fetch user profile for each follower/following
               return FutureBuilder<Map<String, dynamic>>(
                 future: ApiService.getUserProfile(userId),
                 builder: (context, profileSnapshot) {
                   if (profileSnapshot.connectionState == ConnectionState.waiting) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: theme.dividerColor,
-                          ),
+                          border: Border.all(color: theme.dividerColor),
                           borderRadius: BorderRadius.circular(8),
                         ),
-                        child: const CircularProgressIndicator(
-                          strokeWidth: 2,
-                        ),
+                        child: const CircularProgressIndicator(strokeWidth: 2),
                       ),
                     );
                   }
-
                   if (profileSnapshot.hasError) {
                     return Padding(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 12,
-                        vertical: 8,
-                      ),
+                      padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                       child: Container(
                         padding: const EdgeInsets.all(12),
                         decoration: BoxDecoration(
-                          border: Border.all(
-                            color: theme.dividerColor,
-                          ),
+                          border: Border.all(color: theme.dividerColor),
                           borderRadius: BorderRadius.circular(8),
                         ),
                         child: Text('Error loading user'),
                       ),
                     );
                   }
-
                   final userProfile = profileSnapshot.data ?? {};
                   final username = userProfile['username'] as String? ?? 'Unknown';
                   final fullName = userProfile['fullName'] as String? ?? username;
                   final profilePicUrl = userProfile['profilePictureUrl'] as String?;
                   final isFollowing = userProfile['isFollowing'] as bool? ?? false;
-
-              return FutureBuilder<int>(
-                future: _currentUserIdFuture,
-                builder: (context, userIdSnapshot) {
-                  final loadedCurrentUserId = userIdSnapshot.data;
+                  final isPrivate = userProfile['isPrivate'] as bool? ?? false;
+                  final loadedCurrentUserId = currentUserId;
                   final isOwnProfile = loadedCurrentUserId == userId;
-
                   return Padding(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 12,
-                      vertical: 8,
-                    ),
+                    padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                     child: GestureDetector(
                       onTap: () {
                         Navigator.push(
                           context,
                           MaterialPageRoute(
-                            builder: (context) =>
-                                UserProfileScreen(userId: userId),
+                            builder: (context) => UserProfileScreen(userId: userId),
                           ),
                         );
                       },
-                      child: Container(
-                        padding: const EdgeInsets.all(12),
-                        decoration: BoxDecoration(
-                          border: Border.all(
-                            color: theme.dividerColor,
-                          ),
-                          borderRadius: BorderRadius.circular(8),
-                        ),
-                        child: Row(
-                          children: [
-                            // Avatar
-                            if (profilePicUrl != null &&
-                                profilePicUrl.isNotEmpty)
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundImage: NetworkImage(
-                                  profilePicUrl.startsWith('http')
-                                      ? profilePicUrl
-                                      : 'http://192.168.31.74:8080/api/social$profilePicUrl',
-                                ),
-                              )
-                            else
-                              CircleAvatar(
-                                radius: 24,
-                                backgroundColor:
-                                    theme.colorScheme.primary,
-                                child: Text(
-                                  fullName.isNotEmpty
-                                      ? fullName[0].toUpperCase()
-                                      : 'U',
-                                  style: const TextStyle(
-                                    color: Colors.white,
-                                    fontWeight: FontWeight.w700,
-                                  ),
-                                ),
+                      child: Row(
+                        children: [
+                          if (profilePicUrl != null && profilePicUrl.isNotEmpty)
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundImage: NetworkImage(
+                                profilePicUrl.startsWith('http')
+                                    ? profilePicUrl
+                                    : 'http://192.168.31.74:8080/api/social$profilePicUrl',
                               ),
-                            const SizedBox(width: 12),
-                            // User info
-                            Expanded(
-                              child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
-                                children: [
-                                  Text(
-                                    fullName,
-                                    style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                      fontWeight: FontWeight.w700,
-                                    ),
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                  const SizedBox(height: 2),
-                                  Text(
-                                    '@$username',
-                                    style:
-                                        theme.textTheme.bodySmall,
-                                    maxLines: 1,
-                                    overflow: TextOverflow.ellipsis,
-                                  ),
-                                ],
+                            )
+                          else
+                            CircleAvatar(
+                              radius: 24,
+                              backgroundColor: theme.colorScheme.primary,
+                              child: Text(
+                                fullName.isNotEmpty ? fullName[0].toUpperCase() : 'U',
+                                style: const TextStyle(
+                                  color: Colors.white,
+                                  fontWeight: FontWeight.w700,
+                                ),
                               ),
                             ),
-                            const SizedBox(width: 8),
-                            // Follow/Unfollow button (not for own profile)
-                            if (!isOwnProfile)
-                              SizedBox(
-                                width: 100,
-                                child: ElevatedButton(
-                                  onPressed: () =>
-                                      _toggleFollow(userId,
-                                          isFollowing),
-                                  style:
-                                      ElevatedButton.styleFrom(
-                                    backgroundColor:
-                                        isFollowing
-                                            ? theme
-                                                .scaffoldBackgroundColor
-                                            : theme
-                                                .colorScheme.primary,
-                                    foregroundColor: isFollowing
-                                        ? theme.colorScheme.primary
-                                        : Colors.white,
-                                    side: isFollowing
-                                        ? BorderSide(
-                                            color: theme
-                                                .colorScheme.primary,
-                                          )
-                                        : BorderSide.none,
-                                    padding: const EdgeInsets
-                                        .symmetric(
-                                      vertical: 8,
-                                    ),
-                                  ),
-                                  child: Text(
-                                          isFollowing
-                                              ? 'Unfollow'
-                                              : (_requestedIds.contains(userId) ? 'Requested' : 'Follow'),
-                                    style: const TextStyle(
-                                      fontWeight: FontWeight.w600,
-                                      fontSize: 12,
-                                    ),
+                          const SizedBox(width: 12),
+                          Expanded(
+                            child: Column(
+                              crossAxisAlignment: CrossAxisAlignment.start,
+                              children: [
+                                Text(
+                                  fullName,
+                                  style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                                const SizedBox(height: 2),
+                                Text(
+                                  '@$username',
+                                  style: theme.textTheme.bodySmall,
+                                  maxLines: 1,
+                                  overflow: TextOverflow.ellipsis,
+                                ),
+                              ],
+                            ),
+                          ),
+                          const SizedBox(width: 8),
+                          if (!isOwnProfile)
+                            SizedBox(
+                              width: 100,
+                              child: ElevatedButton(
+                                onPressed: (_requestedIds.contains(userId) && isPrivate)
+                                    ? null
+                                    : () => _toggleFollow(userId, isFollowing, isPrivate: isPrivate),
+                                style: ElevatedButton.styleFrom(
+                                  backgroundColor: isFollowing
+                                      ? theme.scaffoldBackgroundColor
+                                      : theme.colorScheme.primary,
+                                  foregroundColor: isFollowing
+                                      ? theme.colorScheme.primary
+                                      : Colors.white,
+                                  side: isFollowing
+                                      ? BorderSide(color: theme.colorScheme.primary)
+                                      : BorderSide.none,
+                                  padding: const EdgeInsets.symmetric(vertical: 8),
+                                ),
+                                child: Text(
+                                  isFollowing
+                                      ? 'Unfollow'
+                                      : (isPrivate
+                                          ? (_requestedIds.contains(userId) ? 'Requested' : 'Request')
+                                          : 'Follow'),
+                                  style: const TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 12,
                                   ),
                                 ),
                               ),
-                          ],
-                        ),
+                            ),
+                        ],
                       ),
                     ),
                   );
-                },
-              );
                 },
               );
             },

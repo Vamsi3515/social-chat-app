@@ -53,7 +53,10 @@ class CallApi {
       final headers = <String, String>{};
       if (token != null) headers['Authorization'] = 'Bearer $token';
 
+      print('[CallApi] fetchCallHistory: token=${token?.substring(0, 20)}..., headers=$headers, url=$uri');
+
       final res = await http.get(uri, headers: headers);
+      print('[CallApi] fetchCallHistory: response status=${res.statusCode}, body=${res.body}');
       if (res.statusCode == 200) {
         final List<dynamic> data = json.decode(res.body);
         return data.map((e) => CallHistory.fromJson(e as Map<String, dynamic>)).toList();

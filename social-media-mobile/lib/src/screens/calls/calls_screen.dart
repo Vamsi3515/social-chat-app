@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
-import '../../components/call_list_item.dart';
+import 'package:go_router/go_router.dart';
 import '../../models/call_history.dart';
+import '../../models/user_profile.dart';
 import '../../services/call_api.dart';
+import '../../services/api_service.dart';
+import '../../screens/call_screen.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key});
@@ -12,11 +15,18 @@ class CallsScreen extends StatefulWidget {
 
 class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClientMixin {
   late Future<List<CallHistory>> _futureCalls;
+  final Map<int, UserProfile> _profileCache = {};
+  int? _myUserId;
 
   @override
   void initState() {
     super.initState();
     _futureCalls = CallApi.fetchCallHistory();
+    ApiService.getUserId().then((id) {
+      setState(() {
+        _myUserId = id;
+      });
+    });
   }
 
   @override
@@ -56,13 +66,42 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                     separatorBuilder: (_, __) => const Divider(height: 1, indent: 12, endIndent: 12),
                     itemBuilder: (context, index) {
                       final c = calls[index];
-                      // You may want to map CallHistory to CallModel or update CallListItem to accept CallHistory
-                      return ListTile(
-                        leading: CircleAvatar(child: Text(_initials(c.callerId.toString()))),
-                        title: Text('Call with user ${c.calleeId == c.callerId ? c.initiatorId : c.calleeId}'),
-                        subtitle: Text('${c.type == CallType.video ? 'Video' : 'Audio'} • ${_formatTimeAgo(c.createdAt)}'),
-                        trailing: Icon(c.type == CallType.video ? Icons.videocam : Icons.call, color: theme.colorScheme.primary),
-                        onTap: () {},
+                      final otherUserId = _myUserId == null
+                          ? null
+                          : (_myUserId == c.callerId ? c.calleeId : c.callerId);
+                      return FutureBuilder<UserProfile?>(
+                        future: _getUserProfile(otherUserId),
+                        builder: (context, profileSnap) {
+                          final profile = profileSnap.data;
+                          final initials = profile?.fullName.isNotEmpty == true
+                              ? _initials(profile!.fullName)
+                              : (otherUserId?.toString().substring(0, 1) ?? '?');
+                          final avatar = profile?.profilePictureUrl;
+                          final name = profile?.fullName ?? 'User $otherUserId';
+                          return ListTile(
+                            leading: avatar != null && avatar.isNotEmpty
+                                ? CircleAvatar(backgroundImage: NetworkImage(avatar))
+                                : CircleAvatar(child: Text(initials)),
+                            title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                            subtitle: Text('${c.type == CallType.video ? 'Video' : 'Audio'} • ${_formatTimeAgo(c.createdAt)}'),
+                            trailing: Row(
+                              mainAxisSize: MainAxisSize.min,
+                              children: [
+                                IconButton(
+                                  icon: Icon(Icons.call, color: theme.colorScheme.primary),
+                                  tooltip: 'Audio call',
+                                  onPressed: () => _startCall(context, otherUserId, false),
+                                ),
+                                IconButton(
+                                  icon: Icon(Icons.videocam, color: theme.colorScheme.primary),
+                                  tooltip: 'Video call',
+                                  onPressed: () => _startCall(context, otherUserId, true),
+                                ),
+                              ],
+                            ),
+                            onTap: () {},
+                          );
+                        },
                       );
                     },
                   );
@@ -75,9 +114,39 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     );
   }
 
-  String _initials(String id) {
-    // Placeholder: you may want to fetch/display user info
-    return id.isNotEmpty ? id[0] : '?';
+
+  String _initials(String name) {
+    final parts = name.split(' ');
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return (parts[0][0] + parts[1][0]).toUpperCase();
+  }
+
+  Future<UserProfile?> _getUserProfile(int? userId) async {
+    if (userId == null) return null;
+    if (_profileCache.containsKey(userId)) return _profileCache[userId]!;
+    try {
+      final data = await ApiService.getUserProfile(userId);
+      final profile = UserProfile.fromJson(data);
+      _profileCache[userId] = profile;
+      return profile;
+    } catch (e) {
+      return null;
+    }
+  }
+
+  void _startCall(BuildContext context, int? userId, bool video) {
+    if (userId == null || _myUserId == null) return;
+    final callerId = _myUserId!;
+    final channel = 'chat_${callerId}_$userId';
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        builder: (_) => CallScreen(
+          channelName: channel,
+          otherUserId: userId,
+          isVideo: video,
+        ),
+      ),
+    );
   }
 
   String _formatTimeAgo(DateTime dateTime) {

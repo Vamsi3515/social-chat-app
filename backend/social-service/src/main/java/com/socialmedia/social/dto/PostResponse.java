@@ -26,4 +26,5 @@ public class PostResponse {
     private Boolean isSavedByCurrentUser;
     private LocalDateTime createdAt;
     private LocalDateTime updatedAt;
+    private List<com.socialmedia.social.entity.UserProfile> sampleLikers;
 }

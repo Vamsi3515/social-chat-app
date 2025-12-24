@@ -86,6 +86,22 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public Page<PostResponse> getUserPosts(Long targetUserId, Long currentUserId, Pageable pageable) {
+        // Fetch target user's profile to check privacy
+        UserProfile targetProfile = userProfileRepository.findByUserId(targetUserId).orElse(null);
+        boolean isPrivate = false;
+        if (targetProfile != null && targetProfile.getIsPrivate() != null) {
+            isPrivate = targetProfile.getIsPrivate();
+        }
+
+        // If private, only allow if current user is a follower or self
+        if (isPrivate && !targetUserId.equals(currentUserId)) {
+            boolean isFollowing = followerService.isFollowing(currentUserId, targetUserId);
+            if (!isFollowing) {
+                // Not allowed to view posts
+                return Page.empty(pageable);
+            }
+        }
+
         Page<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(targetUserId, pageable);
         return posts.map(post -> mapToResponse(post, currentUserId));
     }
@@ -142,7 +158,7 @@ public class PostService {
         if (response.getAuthorName() == null || response.getAuthorName().isBlank()) {
             response.setAuthorName("User " + post.getUserId());
         }
-        
+
         if (userId != null) {
             response.setIsLikedByCurrentUser(
                 likeRepository.existsByUserIdAndTargetTypeAndTargetId(
@@ -150,7 +166,42 @@ public class PostService {
             response.setIsSavedByCurrentUser(
                 saveRepository.existsByUserIdAndPostId(userId, post.getId()));
         }
-        
+
+        // --- Add sampleLikers logic ---
+        // Get up to 10 most recent likers
+        List<Long> likerIds = likeRepository.findRecentLikerUserIdsByPostIdAndTargetType(
+            post.getId(), com.socialmedia.social.entity.Like.LikeTargetType.POST);
+        List<Long> sampleIds = new ArrayList<>();
+        if (userId != null && !likerIds.isEmpty()) {
+            // Try to prioritize followings
+            List<Long> followingIds = followerService.getFollowingIds(userId);
+            // Add followings who liked first
+            for (Long id : likerIds) {
+                if (followingIds.contains(id) && !sampleIds.contains(id)) {
+                    sampleIds.add(id);
+                    if (sampleIds.size() >= 3) break;
+                }
+            }
+            // If less than 3, fill with others
+            if (sampleIds.size() < 3) {
+                for (Long id : likerIds) {
+                    if (!sampleIds.contains(id)) {
+                        sampleIds.add(id);
+                        if (sampleIds.size() >= 3) break;
+                    }
+                }
+            }
+        } else {
+            // No user context, just take up to 3 likers
+            for (Long id : likerIds) {
+                sampleIds.add(id);
+                if (sampleIds.size() >= 3) break;
+            }
+        }
+        List<UserProfile> sampleLikers = sampleIds.isEmpty() ? new ArrayList<>() : userProfileRepository.findByUserIdIn(sampleIds);
+        response.setSampleLikers(sampleLikers);
+        // --- End sampleLikers logic ---
+
         return response;
     }
 }

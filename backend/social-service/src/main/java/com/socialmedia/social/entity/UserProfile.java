@@ -40,23 +40,22 @@ public class UserProfile {
     @Column(name = "profile_picture", length = 255)
     private String profilePictureUrl;
     
-    // These fields are in user_profile_extensions table (not mapped here)
-    @Transient
+    @Column(name = "cover_photo", length = 255)
     private String coverPhotoUrl;
     
-    @Transient
+    @Column(name = "location", length = 100)
     private String location;
     
-    @Transient
+    @Column(name = "website", length = 255)
     private String website;
     
-    @Transient
+    @Column(name = "date_of_birth")
     private LocalDate dateOfBirth;
     
-    @Transient
+    @Column(name = "is_private", nullable = false)
     private Boolean isPrivate = false;
     
-    @Transient
+    @Column(name = "is_verified", nullable = false)
     private Boolean isVerified = false;
     
     @CreationTimestamp

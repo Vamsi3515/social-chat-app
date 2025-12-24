@@ -1,8 +1,9 @@
 class UserSearch {
-  final String username; 
+  final int userId;
+  final String username;
   final String fullName;
 
-  const UserSearch({required this.username, required this.fullName});
+  const UserSearch({required this.userId, required this.username, required this.fullName});
 
   String get initials {
     final parts = fullName.split(' ');
@@ -12,10 +13,10 @@ class UserSearch {
 }
 
 const mockUsers = <UserSearch>[
-  UserSearch(username: '@sarah_wilson', fullName: 'Sarah Wilson'),
-  UserSearch(username: '@mike_j', fullName: 'Mike Johnson'),
-  UserSearch(username: '@emma_davis', fullName: 'Emma Davis'),
-  UserSearch(username: '@olivia_b', fullName: 'Olivia Brown'),
-  UserSearch(username: '@noah_s', fullName: 'Noah Smith'),
-  UserSearch(username: '@liam_r', fullName: 'Liam Roberts'),
+  UserSearch(userId: 2, username: '@sarah_wilson', fullName: 'Sarah Wilson'),
+  UserSearch(userId: 3, username: '@mike_j', fullName: 'Mike Johnson'),
+  UserSearch(userId: 4, username: '@emma_davis', fullName: 'Emma Davis'),
+  UserSearch(userId: 5, username: '@olivia_b', fullName: 'Olivia Brown'),
+  UserSearch(userId: 6, username: '@noah_s', fullName: 'Noah Smith'),
+  UserSearch(userId: 7, username: '@liam_r', fullName: 'Liam Roberts'),
 ];

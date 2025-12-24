@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
 import '../models/post.dart';
+import '../models/user_profile.dart';
 import '../services/api_service.dart';
 import '../services/post_service.dart';
 import '../screens/create_post/create_post_screen.dart';
@@ -115,12 +116,52 @@ class _PostCardState extends State<PostCard>
                     child: _MediaDisplay(url: widget.post.imageUrls.first),
                   ),
                 Padding(
-                  padding:
-                      const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
-                  child: Text(
-                    'Liked by ${widget.post.authorName.toLowerCase().replaceAll(' ', '_')} and ${widget.post.likes} others',
-                    style: theme.textTheme.bodySmall
-                        ?.copyWith(color: theme.textTheme.bodySmall?.color),
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 10),
+                  child: FutureBuilder<int?>(
+                    future: ApiService.getUserId(),
+                    builder: (context, snapshot) {
+                      final likers = widget.post.sampleLikers;
+                      final likeCount = widget.post.likes;
+                      final currentUserId = snapshot.data;
+                      List<String> likerNames = likers.map((u) {
+                        if (currentUserId != null && u.userId == currentUserId) {
+                          return 'You';
+                        }
+                        return u.fullName;
+                      }).toList();
+                      if (likerNames.isEmpty) {
+                        return Text(
+                          likeCount == 1
+                              ? 'Liked by 1 person'
+                              : 'Liked by $likeCount others',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
+                        );
+                      }
+                      String text = '';
+                      if (likerNames.length == 1) {
+                        text = 'Liked by ${likerNames[0]}';
+                        if (likeCount > 1) {
+                          text += ' and ${likeCount - 1} others';
+                        }
+                      } else if (likerNames.length == 2) {
+                        text = 'Liked by ${likerNames[0]} and ${likerNames[1]}';
+                        if (likeCount > 2) {
+                          text += ' and ${likeCount - 2} others';
+                        }
+                      } else {
+                        text = 'Liked by ${likerNames[0]}, ${likerNames[1]}';
+                        if (likerNames.length > 2) {
+                          text += ' and ${likerNames[2]}';
+                        }
+                        if (likeCount > likerNames.length) {
+                          text += ' and ${likeCount - likerNames.length} others';
+                        }
+                      }
+                      return Text(
+                        text,
+                        style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
+                      );
+                    },
                   ),
                 ),
                 const Divider(height: 1),
