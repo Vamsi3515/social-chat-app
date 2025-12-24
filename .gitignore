@@ -1,0 +1,128 @@
+# Java/Maven - Backend
+target/
+*.jar
+*.war
+*.ear
+*.class
+pom.xml.tag
+pom.xml.releaseBackup
+pom.xml.versionsBackup
+pom.xml.next
+release.properties
+dependency-reduced-pom.xml
+buildNumber.properties
+.maven.metadata.xml
+.checkstyle
+.classpath
+.factorypath
+.project
+.settings/
+*.jks
+*.keystore
+
+# Spring Boot
+application-*.properties
+application-*.yml
+*.log
+
+# IDE - IntelliJ/Android Studio
+.idea/
+*.iml
+*.iws
+*.ipr
+.gradle/
+build/
+*.swp
+*.swo
+*~
+.classpath
+.project
+.c9/
+*.launch
+.settings/
+.vscode/
+
+# VS Code
+.vscode/
+*.code-workspace
+
+# Flutter/Dart - Frontend
+social-media-mobile/.dart_tool/
+social-media-mobile/.flutter-plugins
+social-media-mobile/.flutter-plugins-dependencies
+social-media-mobile/build/
+social-media-mobile/.packages
+social-media-mobile/pubspec.lock
+social-media-mobile/coverage/
+social-media-mobile/android/.gradle/
+social-media-mobile/ios/Pods/
+social-media-mobile/ios/Podfile.lock
+social-media-mobile/macos/Flutter/GeneratedPluginRegistrant.swift
+social-media-mobile/windows/flutter/generated_plugins.cmake
+social-media-mobile/linux/flutter/generated_plugins.cmake
+social-media-mobile/.metadata
+
+# iOS
+ios/Flutter/Flutter.framework
+ios/Flutter/Flutter.podspec
+ios/Pods/
+Podfile.lock
+
+# Android
+android/.gradle/
+android/app/debug/
+android/app/release/
+android/app/outputs/
+android/.idea/
+android/local.properties
+android/gradlew.properties
+
+# Linux
+linux/flutter/generated_plugins.cmake
+
+# macOS
+macos/Flutter/GeneratedPluginRegistrant.swift
+macos/Pods/
+macos/Podfile.lock
+
+# Windows
+windows/flutter/generated_plugins.cmake
+
+# Generated files
+*.g.dart
+*.freezed.dart
+*.config.dart
+
+# OS
+.DS_Store
+Thumbs.db
+.env
+.env.local
+.env.*.local
+
+# Build artifacts
+*.o
+*.a
+*.so
+dist/
+release/
+
+# Uploads (if sensitive)
+uploads/images/
+
+# Log files
+*.log
+flutter_01.log
+api-gateway.log
+
+# Database
+*.db
+*.sqlite
+*.sqlite3
+
+# Other
+node_modules/
+.cache/
+.venv/
+env/
+venv/
