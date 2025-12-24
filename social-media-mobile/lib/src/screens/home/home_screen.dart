@@ -4,6 +4,10 @@ import '../../components/create_post_button.dart';
 import '../../components/post_card.dart';
 import '../../models/post.dart';
 import '../../services/post_service.dart';
+import '../../services/api_service.dart';
+import '../../components/unread_badge.dart';
+import '../../services/badge_prefs.dart';
+import 'package:go_router/go_router.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -13,6 +17,54 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
+    int _notificationCount = 0;
+    int _followerRequestCount = 0;
+
+    @override
+    void didChangeDependencies() {
+      super.didChangeDependencies();
+      _loadCounts();
+    }
+
+    Future<void> _loadCounts() async {
+      try {
+        // Fetch notifications and count only those newer than last visit
+        final notifications = await ApiService.getNotifications(page: 0, size: 50);
+        final lastNotifVisit = await BadgePrefs.getLastNotifVisit();
+        int notifCount = 0;
+        for (final n in notifications) {
+          final createdAt = n['createdAt'];
+          if (createdAt != null) {
+            final dt = DateTime.tryParse(createdAt);
+            if (dt != null && (lastNotifVisit == null || dt.isAfter(lastNotifVisit))) {
+              notifCount++;
+            }
+          }
+        }
+        // Fetch pending follow requests newer than last visit
+        final requests = await ApiService.getFollowRequests();
+        final lastFollowReqVisit = await BadgePrefs.getLastFollowReqVisit();
+        int followReqCount = 0;
+        for (final r in requests) {
+          final createdAt = r['createdAt'];
+          if (createdAt != null) {
+            final dt = DateTime.tryParse(createdAt);
+            if (dt != null && (lastFollowReqVisit == null || dt.isAfter(lastFollowReqVisit))) {
+              followReqCount++;
+            }
+          }
+        }
+        setState(() {
+          _notificationCount = notifCount;
+          _followerRequestCount = followReqCount;
+        });
+      } catch (e) {
+        setState(() {
+          _notificationCount = 0;
+          _followerRequestCount = 0;
+        });
+      }
+    }
   bool _hasTriggeredLoad = false;
 
   @override
@@ -71,6 +123,85 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                     fontSize: 22,
                     fontWeight: FontWeight.w800,
                   ),
+                ),
+                const Spacer(),
+                // Search icon
+                IconButton(
+                  icon: const Icon(Icons.search, size: 28),
+                  tooltip: 'Search',
+                  onPressed: () async {
+                    try {
+                      final router = GoRouter.of(context);
+                      await router.push('/search');
+                    } catch (_) {
+                      await Navigator.of(context).pushNamed('/search');
+                    }
+                  },
+                ),
+                const SizedBox(width: 8),
+                // Notifications icon (bell) first, then followers icon (person_add)
+                Stack(
+                  alignment: Alignment.topRight,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.notifications, size: 28),
+                      tooltip: 'Notifications',
+                      onPressed: () async {
+                        if (mounted) {
+                          await BadgePrefs.setLastNotifVisit(DateTime.now());
+                          try {
+                            final router = GoRouter.of(context);
+                            await router.push('/notifications');
+                          } catch (_) {
+                            await Navigator.of(context).pushNamed('/notifications');
+                          }
+                          if (mounted) {
+                            setState(() {
+                              _notificationCount = 0;
+                            });
+                          }
+                        }
+                      },
+                    ),
+                    if (_notificationCount > 0)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: UnreadBadge(count: _notificationCount),
+                      ),
+                  ],
+                ),
+                const SizedBox(width: 8),
+                Stack(
+                  alignment: Alignment.topRight,
+                  children: [
+                    IconButton(
+                      icon: const Icon(Icons.person_add, size: 28),
+                      tooltip: 'Followers',
+                      onPressed: () async {
+                        if (mounted) {
+                          await BadgePrefs.setLastFollowReqVisit(DateTime.now());
+                          try {
+                            final router = GoRouter.of(context);
+                            await router.push('/requests');
+                          } catch (_) {
+                            await Navigator.of(context).pushNamed('/followers');
+                          }
+                          if (mounted) {
+                            setState(() {
+                              _followerRequestCount = 0;
+                            });
+                          }
+                        }
+                      },
+                    ),
+                    if (_followerRequestCount > 0)
+                      Positioned(
+                        right: 2,
+                        top: 2,
+                        child: UnreadBadge(count: _followerRequestCount),
+                      ),
+                  ],
                 ),
               ],
             ),

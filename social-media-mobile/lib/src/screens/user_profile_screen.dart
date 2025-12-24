@@ -15,6 +15,7 @@ class UserProfileScreen extends StatefulWidget {
 }
 
 class _UserProfileScreenState extends State<UserProfileScreen> {
+    bool _isPrivate = false;
   late Future<Map<String, dynamic>> _profileFuture;
   late Future<List<Post>> _postsFuture;
   late Future<bool> _followStatusFuture;
@@ -51,30 +52,71 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
 
   Future<void> _toggleFollow() async {
     try {
+      // Fetch the latest profile to ensure we have the current privacy status
+      final latestProfile = await ApiService.getUserProfile(widget.userId);
+      final isPrivate = latestProfile['isPrivate'] as bool? ?? false;
+      
+      print('Follow Toggle - isPrivate: $isPrivate, isFollowing: $isFollowing, _followRequested: $_followRequested');
+      
       if (isFollowing) {
+        // Unfollow regardless of privacy
         await ApiService.unfollowUser(widget.userId);
-      } else {
-        await ApiService.sendFollowRequest(widget.userId);
-        // mark requested locally; follow will complete when target accepts
         setState(() {
-          _followRequested = true;
           isFollowing = false;
+          _followRequested = false;
         });
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(
+            content: Text('Unfollowed'),
+            duration: Duration(seconds: 2),
+          ),
+        );
+      } else if (_followRequested) {
+        // Cancel a pending follow request (optional feature)
+        print('Canceling follow request...');
+        setState(() {
+          _followRequested = false;
+        });
+      } else {
+        // Sending follow or follow request
+        if (isPrivate) {
+          // Private account: send follow request
+          print('Sending follow request to private account...');
+          await ApiService.sendFollowRequest(widget.userId);
+          setState(() {
+            _followRequested = true;
+            isFollowing = false;
+            _isPrivate = isPrivate;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Follow request sent! Waiting for approval.'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        } else {
+          // Public account: instant follow
+          print('Following public account...');
+          await ApiService.followUser(widget.userId);
+          setState(() {
+            isFollowing = true;
+            _followRequested = false;
+            _isPrivate = isPrivate;
+          });
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Now following'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
       }
+      
+      // Refresh follow status and profile
       setState(() {
-        // If we just sent a request we show 'Requested' by tracking isFollowing false
         _followStatusFuture = ApiService.checkFollowStatus(widget.userId);
-        // Refresh profile data to get updated follower/following counts
         _profileFuture = ApiService.getUserProfile(widget.userId);
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            isFollowing ? 'Now following' : 'Request sent',
-          ),
-          duration: const Duration(seconds: 2),
-        ),
-      );
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -137,6 +179,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
             );
           }
 
+
           final profile = profileSnapshot.data ?? {};
           final fullName = profile['fullName'] as String? ?? 'Unknown';
           final bio = profile['bio'] as String? ?? '';
@@ -144,6 +187,7 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
           final postsCount = profile['postsCount'] as int? ?? 0;
           final followersCount = profile['followersCount'] as int? ?? 0;
           final followingCount = profile['followingCount'] as int? ?? 0;
+          _isPrivate = profile['isPrivate'] as bool? ?? false;
 
           return SingleChildScrollView(
             child: Column(
@@ -320,105 +364,126 @@ class _UserProfileScreenState extends State<UserProfileScreen> {
                   ),
                 ),
                 const Divider(height: 1),
-                // Posts Grid
-                FutureBuilder<List<Post>>(
-                  future: _postsFuture,
-                  builder: (context, postsSnapshot) {
-                    if (postsSnapshot.connectionState ==
-                        ConnectionState.waiting) {
-                      return const Padding(
-                        padding: EdgeInsets.all(32),
-                        child: CircularProgressIndicator(),
-                      );
-                    }
-
-                    if (postsSnapshot.hasError) {
-                      return Padding(
-                        padding: const EdgeInsets.all(16),
-                        child: Text('Error loading posts: ${postsSnapshot.error}'),
-                      );
-                    }
-
-                    final posts = postsSnapshot.data ?? [];
-                    if (posts.isEmpty) {
-                      return Padding(
-                        padding: const EdgeInsets.all(32),
-                        child: Center(
-                          child: Text(
-                            isOwnProfile
-                                ? 'No posts yet'
-                                : 'This user has no posts',
+                // Posts Grid or Privacy Notice
+                if (_isPrivate && !isOwnProfile && !isFollowing && !_followRequested)
+                  Padding(
+                    padding: const EdgeInsets.all(32),
+                    child: Center(
+                      child: Column(
+                        children: [
+                          Icon(Icons.lock, size: 48, color: theme.colorScheme.primary),
+                          const SizedBox(height: 16),
+                          Text(
+                            'This account is private',
+                            style: theme.textTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Follow to see their posts.',
                             style: theme.textTheme.bodyMedium,
                           ),
-                        ),
-                      );
-                    }
-
-                    return GridView.builder(
-                      shrinkWrap: true,
-                      physics: const NeverScrollableScrollPhysics(),
-                      padding: const EdgeInsets.all(8),
-                      gridDelegate:
-                          const SliverGridDelegateWithFixedCrossAxisCount(
-                        crossAxisCount: 3,
-                        mainAxisSpacing: 8,
-                        crossAxisSpacing: 8,
+                        ],
                       ),
-                      itemCount: posts.length,
-                      itemBuilder: (context, index) {
-                        final post = posts[index];
-                        final imageUrl = post.imageUrls.isNotEmpty
-                            ? post.imageUrls.first
-                            : null;
+                    ),
+                  )
+                else
+                  FutureBuilder<List<Post>>(
+                    future: _postsFuture,
+                    builder: (context, postsSnapshot) {
+                      if (postsSnapshot.connectionState == ConnectionState.waiting) {
+                        return const Padding(
+                          padding: EdgeInsets.all(32),
+                          child: CircularProgressIndicator(),
+                        );
+                      }
 
-                        return GestureDetector(
-                          onTap: () {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) =>
-                                    PostDetailScreen(post: post),
-                              ),
-                            );
-                          },
-                          child: Container(
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(8),
-                              color: Colors.grey[200],
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(8),
-                              child: imageUrl != null
-                                  ? Image.network(
-                                      imageUrl.startsWith('http')
-                                          ? imageUrl
-                                          : 'http://192.168.31.74:8080/api/social$imageUrl',
-                                      fit: BoxFit.cover,
-                                      errorBuilder: (context, error,
-                                          stackTrace) {
-                                        return Container(
-                                          color: Colors.grey[300],
-                                          child: const Icon(
-                                            Icons.image,
-                                            color: Colors.grey,
-                                          ),
-                                        );
-                                      },
-                                    )
-                                  : Container(
-                                      color: Colors.grey[300],
-                                      child: const Icon(
-                                        Icons.image,
-                                        color: Colors.grey,
-                                      ),
-                                    ),
+                      if (postsSnapshot.hasError) {
+                        return Padding(
+                          padding: const EdgeInsets.all(16),
+                          child: Text('Error loading posts: [${postsSnapshot.error}'),
+                        );
+                      }
+
+                      final posts = postsSnapshot.data ?? [];
+                      if (posts.isEmpty) {
+                        return Padding(
+                          padding: const EdgeInsets.all(32),
+                          child: Center(
+                            child: Text(
+                              isOwnProfile
+                                  ? 'No posts yet'
+                                  : 'This user has no posts',
+                              style: theme.textTheme.bodyMedium,
                             ),
                           ),
                         );
-                      },
-                    );
-                  },
-                ),
+                      }
+
+                      return GridView.builder(
+                        shrinkWrap: true,
+                        physics: const NeverScrollableScrollPhysics(),
+                        padding: const EdgeInsets.all(8),
+                        gridDelegate:
+                            const SliverGridDelegateWithFixedCrossAxisCount(
+                          crossAxisCount: 3,
+                          mainAxisSpacing: 8,
+                          crossAxisSpacing: 8,
+                        ),
+                        itemCount: posts.length,
+                        itemBuilder: (context, index) {
+                          final post = posts[index];
+                          final imageUrl = post.imageUrls.isNotEmpty
+                              ? post.imageUrls.first
+                              : null;
+
+                          return GestureDetector(
+                            onTap: () {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) =>
+                                      PostDetailScreen(post: post),
+                                ),
+                              );
+                            },
+                            child: Container(
+                              decoration: BoxDecoration(
+                                borderRadius: BorderRadius.circular(8),
+                                color: Colors.grey[200],
+                              ),
+                              child: ClipRRect(
+                                borderRadius: BorderRadius.circular(8),
+                                child: imageUrl != null
+                                    ? Image.network(
+                                        imageUrl.startsWith('http')
+                                            ? imageUrl
+                                            : 'http://192.168.31.74:8080/api/social$imageUrl',
+                                        fit: BoxFit.cover,
+                                        errorBuilder: (context, error,
+                                            stackTrace) {
+                                          return Container(
+                                            color: Colors.grey[300],
+                                            child: const Icon(
+                                              Icons.image,
+                                              color: Colors.grey,
+                                            ),
+                                          );
+                                        },
+                                      )
+                                    : Container(
+                                        color: Colors.grey[300],
+                                        child: const Icon(
+                                          Icons.image,
+                                          color: Colors.grey,
+                                        ),
+                                      ),
+                              ),
+                            ),
+                          );
+                        },
+                      );
+                    },
+                  ),
               ],
             ),
           );

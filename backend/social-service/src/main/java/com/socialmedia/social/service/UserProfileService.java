@@ -198,6 +198,7 @@ public class UserProfileService {
             profile.setDateOfBirth(request.getDateOfBirth());
         }
         if (request.getIsPrivate() != null) {
+            System.out.println("Setting isPrivate to: " + request.getIsPrivate());
             profile.setIsPrivate(request.getIsPrivate());
         }
         
@@ -205,6 +206,7 @@ public class UserProfileService {
         System.out.println("\n[PROFILE SAVED TO DATABASE]");
         System.out.println("Saved username: " + updatedProfile.getUsername());
         System.out.println("Saved fullName: " + updatedProfile.getFullName());
+        System.out.println("Saved isPrivate: " + updatedProfile.getIsPrivate());
         return mapToResponseWithStats(updatedProfile, userId);
     }
     

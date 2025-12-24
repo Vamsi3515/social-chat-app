@@ -52,7 +52,7 @@ public class CallsController {
         return ResponseEntity.ok(saved);
     }
 
-    @GetMapping("/calls/history")
+    @GetMapping("/history")
     @Operation(summary = "Get call history for the authenticated user. Returns both incoming and outgoing calls, most recent first.")
     public ResponseEntity<?> getCallHistory(@RequestAttribute("userId") Long userId) {
         if (userId == null) return ResponseEntity.status(401).build();

@@ -45,6 +45,17 @@ public class FollowRequestController {
         return ResponseEntity.ok(results);
     }
 
+    @GetMapping("/check/{userId}")
+    @Operation(summary = "Check if current user has sent a follow request to the target user")
+    public ResponseEntity<Map<String, Object>> checkFollowRequest(@PathVariable Long userId, @RequestAttribute("userId") Long requesterId) {
+        boolean hasPendingRequest = followRequestService.hasPendingRequest(requesterId, userId);
+        Map<String, Object> resp = new HashMap<>();
+        resp.put("hasPendingRequest", hasPendingRequest);
+        resp.put("targetUserId", userId);
+        resp.put("requesterId", requesterId);
+        return ResponseEntity.ok(resp);
+    }
+
     @PostMapping("/{requestId}/accept")
     @Operation(summary = "Accept a follow request")
     public ResponseEntity<Map<String, String>> accept(@PathVariable Long requestId, @RequestAttribute("userId") Long targetId) {

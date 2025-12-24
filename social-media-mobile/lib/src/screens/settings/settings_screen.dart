@@ -5,6 +5,8 @@ import '../../theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
+import 'notification_settings_screen.dart';
+import 'privacy_settings_screen.dart';
 
 class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
@@ -94,7 +96,13 @@ class SettingsScreen extends ConsumerWidget {
                     title: 'Notifications',
                     subtitle: 'Mentions, likes & follows',
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => const NotificationSettingsScreen(),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   _buildTile(context,
@@ -102,7 +110,13 @@ class SettingsScreen extends ConsumerWidget {
                     title: 'Privacy',
                     subtitle: 'Account privacy & security',
                     trailing: const Icon(Icons.chevron_right),
-                    onTap: () {},
+                    onTap: () {
+                      Navigator.of(context).push(
+                        MaterialPageRoute(
+                          builder: (context) => PrivacySettingsScreen(),
+                        ),
+                      );
+                    },
                   ),
                   const SizedBox(height: 12),
                   _buildTile(

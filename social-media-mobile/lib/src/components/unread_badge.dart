@@ -10,11 +10,11 @@ class UnreadBadge extends StatelessWidget {
     if (count <= 0) return const SizedBox.shrink();
     final text = count > 99 ? '99+' : count.toString();
     return Container(
-      width: 28,
-      height: 28,
+      width: 18,
+      height: 18,
       alignment: Alignment.center,
       decoration: BoxDecoration(color: Theme.of(context).colorScheme.primary, shape: BoxShape.circle),
-      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 12, fontWeight: FontWeight.w700)),
+      child: Text(text, style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w700)),
     );
   }
 }

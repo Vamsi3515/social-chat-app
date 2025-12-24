@@ -86,4 +86,11 @@ public class FollowRequestService {
         }
         followRequestRepository.delete(fr);
     }
+
+    @Transactional(readOnly = true)
+    public boolean hasPendingRequest(Long requesterId, Long targetId) {
+        boolean exists = followRequestRepository.existsByRequesterIdAndTargetId(requesterId, targetId);
+        System.out.println("[FOLLOW REQUEST CHECK] requesterId: " + requesterId + ", targetId: " + targetId + ", hasPending: " + exists);
+        return exists;
+    }
 }

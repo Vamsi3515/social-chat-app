@@ -16,10 +16,23 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     }
   }
 
-  Future<Post> addPost({required String content, List<String> imageUrls = const []}) async {
+  Future<Post> addPost({
+    required String content,
+    List<String> imageUrls = const [],
+    List<int> taggedUserIds = const [],
+    String? actorName,
+  }) async {
     final previous = state;
     try {
       final post = await ApiService.createPost(content, imageUrls);
+      // Send mention notifications for all tagged users in one call
+      if (taggedUserIds.isNotEmpty) {
+        await ApiService.sendMentionNotification(
+          mentionedUserIds: taggedUserIds,
+          postId: post.id,
+          postContent: content,
+        );
+      }
       state = state.whenData((posts) => [post, ...posts]);
       return post;
     } catch (e) {

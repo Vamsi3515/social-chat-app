@@ -10,6 +10,9 @@ import '../../components/media_preview_carousel.dart';
 import '../../models/selected_media.dart';
 import '../../services/media_service.dart';
 import '../../services/post_service.dart';
+import '../../services/api_service.dart';
+import '../../models/user_search.dart';
+import '../../components/tag_people_dialog.dart';
 
 class CreatePostScreen extends ConsumerStatefulWidget {
   final int? editingPostId;
@@ -26,7 +29,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
   final List<SelectedMedia> _selected = [];
   bool _uploading = false;
   double _progress = 0.0;
-  List<String> _tags = [];
+  List<UserSearch> _taggedUsers = [];
 
   @override
   void dispose() {
@@ -97,8 +100,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
 
   Future<void> _post() async {
     final content = _controller.text.trim();
-    if (content.isEmpty && _selected.isEmpty) {
-      Fluttertoast.showToast(msg: 'Please add some content or media before posting');
+    if (_selected.isEmpty) {
+      Fluttertoast.showToast(msg: 'Please attach at least one photo or video to post');
       return;
     }
 
@@ -135,10 +138,21 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
 
     var success = false;
     try {
+      final actorName = await ApiService.getFullName() ?? 'Someone';
       if (widget.editingPostId != null) {
         await ref.read(postProvider.notifier).editPost(widget.editingPostId!, content: content, imageUrls: uploadedUrls);
       } else {
-        await ref.read(postProvider.notifier).addPost(content: content, imageUrls: uploadedUrls);
+        final currentUserId = await ApiService.getUserId();
+        final filteredTaggedUserIds = _taggedUsers
+            .map((u) => u.userId)
+            .where((id) => id > 0 && id != (currentUserId ?? -1))
+            .toList();
+        await ref.read(postProvider.notifier).addPost(
+          content: content,
+          imageUrls: uploadedUrls,
+          taggedUserIds: filteredTaggedUserIds,
+          actorName: actorName,
+        );
       }
       success = true;
       Fluttertoast.showToast(msg: 'Posted successfully');
@@ -165,7 +179,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final canPost = _controller.text.trim().isNotEmpty || _selected.isNotEmpty;
+    final canPost = _selected.isNotEmpty && !_uploading;
 
     return Scaffold(
       appBar: PreferredSize(
@@ -239,7 +253,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
                           children: [
                             Wrap(
                               spacing: 8,
-                              children: _tags.map((t) => Chip(label: Text(t))).toList(),
+                              children: _taggedUsers.map((u) => Chip(label: Text(u.fullName))).toList(),
                             ),
                             Text('${_controller.text.length}/280', style: TextStyle(color: theme.textTheme.bodySmall?.color, fontSize: 12)),
                           ],
@@ -275,7 +289,9 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
 
               MediaPreviewCarousel(
                 items: _selected,
-                onRemove: (m) => setState(() => _selected.removeWhere((e) => e.id == m.id)),
+                onRemove: (m) {
+                  setState(() => _selected.removeWhere((e) => e.id == m.id));
+                },
                 onTap: (m) {
                   if (m.type == MediaType.video) {
                     showDialog(
@@ -328,19 +344,11 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen> with Single
   }
 
   Future<void> _openTagDialog() async {
-    final sel = await showDialog<List<String>>(
+    final sel = await showDialog<List<UserSearch>>(
       context: context,
-      builder: (c) => SimpleDialog(
-        title: const Text('Tag people'),
-        children: [
-          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Alice']), child: const Text('Alice')),
-          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Bob']), child: const Text('Bob')),
-          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(['Charlie']), child: const Text('Charlie')),
-          SimpleDialogOption(onPressed: () => Navigator.of(c).pop(), child: const Text('Cancel')),
-        ],
-      ),
+      builder: (c) => TagPeopleDialog(initiallyTagged: _taggedUsers),
     );
-    if (sel != null && sel.isNotEmpty) setState(() => _tags = sel);
+    if (sel != null) setState(() => _taggedUsers = sel);
   }
 }
 

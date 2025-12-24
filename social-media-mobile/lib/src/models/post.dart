@@ -1,5 +1,7 @@
 import 'selected_media.dart';
 
+import 'user_profile.dart';
+
 class Post {
   final int id;
   final int userId;
@@ -15,6 +17,7 @@ class Post {
   final int saves;
   final bool isLiked;
   final bool isSaved;
+  final List<UserProfile> sampleLikers;
 
   const Post({
     required this.id,
@@ -31,6 +34,7 @@ class Post {
     this.saves = 0,
     this.isLiked = false,
     this.isSaved = false,
+    this.sampleLikers = const [],
   });
 
   String get initials {
@@ -63,7 +67,10 @@ class Post {
     // Use authorName from backend (which is fullName or username)
     final authorName = json['authorName']?.toString();
     final profilePic = json['authorProfilePictureUrl']?.toString();
-    
+    final sampleLikersJson = json['sampleLikers'] as List?;
+    final sampleLikers = sampleLikersJson != null
+        ? sampleLikersJson.map((e) => UserProfile.fromJson(e as Map<String, dynamic>)).toList()
+        : <UserProfile>[];
     return Post(
       id: (json['id'] is int) ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       userId: userIdRaw is int ? userIdRaw : int.tryParse(userIdRaw?.toString() ?? '') ?? 0,
@@ -81,6 +88,7 @@ class Post {
       isLiked: json['isLikedByCurrentUser'] == true,
       isSaved: json['isSavedByCurrentUser'] == true,
       media: const [],
+      sampleLikers: sampleLikers,
     );
   }
 }

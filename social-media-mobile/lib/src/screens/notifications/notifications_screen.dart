@@ -4,6 +4,8 @@ import '../../components/segment_tabs.dart';
 import '../../components/notification_card.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
+import '../user_profile_screen.dart';
+import '../post_detail/post_detail_screen.dart';
 
 class NotificationsScreen extends StatefulWidget {
   const NotificationsScreen({super.key});
@@ -68,6 +70,16 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
     }
 
     final actorName = m['actorFullName'] ?? m['actorUsername'] ?? m['actorName'] ?? 'Someone';
+    final actorId = m['actorId'] is int
+        ? m['actorId']
+        : int.tryParse(m['actorId']?.toString() ?? '');
+    // Accept postId from either 'postId' or 'targetId' (backend uses 'targetId')
+    int? postId;
+    if (m['postId'] != null) {
+      postId = m['postId'] is int ? m['postId'] : int.tryParse(m['postId'].toString());
+    } else if (m['targetId'] != null) {
+      postId = m['targetId'] is int ? m['targetId'] : int.tryParse(m['targetId'].toString());
+    }
     final message = m['body'] ?? m['message'] ?? '';
     DateTime time;
     try {
@@ -76,7 +88,15 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
       time = DateTime.now();
     }
 
-    return NotificationItem(id: id, type: type, actorName: actorName, message: message, time: time);
+    return NotificationItem(
+      id: id,
+      type: type,
+      actorName: actorName,
+      actorId: actorId,
+      postId: postId,
+      message: message,
+      time: time,
+    );
   }
 
   List<NotificationItem> get _filtered {
@@ -87,13 +107,11 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
 
   void _dismissItem(NotificationItem item) {
     setState(() => _items.removeWhere((i) => i.id == item.id));
-    ScaffoldMessenger.of(context).hideCurrentSnackBar();
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(
-      content: const Text('Archived'),
-      action: SnackBarAction(label: 'Undo', onPressed: () {
-        setState(() => _items.insert(0, item));
-      }),
-    ));
+    // Delete from backend
+    ApiService.deleteNotification(item.id).catchError((e) {
+      // Optionally show error or log
+      print('[Notification] Failed to delete from backend: $e');
+    });
   }
 
   @override
@@ -138,7 +156,36 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
                       child: const Icon(Icons.archive, color: Colors.white),
                     ),
                     child: GestureDetector(
-                      onTap: () {},
+                      onTap: () async {
+                        // Navigation logic based on notification type
+                        if (item.type == NotificationType.follow && item.actorId != null) {
+                          Navigator.push(
+                            context,
+                            MaterialPageRoute(
+                              builder: (_) => UserProfileScreen(userId: item.actorId!),
+                            ),
+                          );
+                        } else if ((item.type == NotificationType.like ||
+                                    item.type == NotificationType.mention ||
+                                    item.type == NotificationType.comment ||
+                                    item.type == NotificationType.reply) &&
+                                    item.postId != null) {
+                          try {
+                            final post = await ApiService.getPost(item.postId!);
+                            if (!mounted) return;
+                            Navigator.push(
+                              context,
+                              MaterialPageRoute(
+                                builder: (_) => PostDetailScreen(post: post),
+                              ),
+                            );
+                          } catch (e) {
+                            ScaffoldMessenger.of(context).showSnackBar(
+                              SnackBar(content: Text('Failed to load post.')),
+                            );
+                          }
+                        }
+                      },
                       child: NotificationCard(item: item),
                     ),
                   );

@@ -36,6 +36,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   bool _isFollowLoading = false;
   bool _followRequested = false;
   int? _currentUserId;
+  bool _isPrivate = false;
 
   @override
   void initState() {
@@ -69,16 +70,18 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
           _postsCount = profile['postsCount'] ?? 0;
           _followersCount = profile['followersCount'] ?? 0;
           _followingCount = profile['followingCount'] ?? 0;
+          _isPrivate = profile['isPrivate'] ?? false;
           _isLoading = false;
         });
 
-        // Load user posts
-        await _loadUserPosts();
-
-        // Check follow status if not current user
+        // Check follow status FIRST if not current user (before loading posts)
         if (_currentUserId != widget.userId) {
           await _checkFollowStatus();
         }
+
+        // Load user posts AFTER checking follow status
+        // This ensures _isFollowing and _followRequested are set correctly
+        await _loadUserPosts();
       }
     } catch (e) {
       print('Error loading user profile: $e');
@@ -93,12 +96,35 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
 
   Future<void> _loadUserPosts() async {
     try {
+      // For private accounts: only show posts if user is actually following
+      // NOT if they just sent a request (waiting for approval)
+      final isOwnProfile = _currentUserId == widget.userId;
+      
+      print('[POST LOAD] Starting post load for userId: ${widget.userId}');
+      print('  _isPrivate=$_isPrivate, _isFollowing=$_isFollowing, _followRequested=$_followRequested, isOwnProfile=$isOwnProfile');
+      
+      if (_isPrivate && !isOwnProfile && !_isFollowing) {
+        // Private account, not own profile, and not following
+        // Even if follow request was sent, don't show posts until actually following
+        print('[POST VISIBILITY] ❌ HIDING posts - Private account, user NOT following');
+        print('  Reason: _isPrivate=$_isPrivate && !isOwnProfile=true && !_isFollowing=true');
+        print('  Even though _followRequested=$_followRequested, wait until _isFollowing=true');
+        if (mounted) {
+          setState(() {
+            _userPosts = [];
+          });
+        }
+        return;
+      }
+      
       final posts = await ApiService.getUserPosts(widget.userId);
       if (mounted) {
         setState(() {
           _userPosts = posts;
         });
       }
+      print('[POST VISIBILITY] ✅ Showing ${posts.length} posts');
+      print('  Conditions: _isPrivate=$_isPrivate || isOwnProfile=$isOwnProfile || _isFollowing=$_isFollowing');
     } catch (e) {
       print('Error loading user posts: $e');
     }
@@ -107,39 +133,106 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   Future<void> _checkFollowStatus() async {
     try {
       final isFollowing = await ApiService.checkFollowStatus(widget.userId);
+      bool hasRequest = false;
+      
+      // Only check for follow request if not currently following
+      if (!isFollowing && _isPrivate) {
+        hasRequest = await ApiService.hasFollowRequest(widget.userId);
+      }
+      
       if (mounted) {
         setState(() {
           _isFollowing = isFollowing;
+          _followRequested = hasRequest;
         });
       }
+      
+      print('[FOLLOW STATUS CHECK] userId: ${widget.userId}, isFollowing: $isFollowing, hasRequest: $hasRequest, isPrivate: $_isPrivate');
     } catch (e) {
       print('Error checking follow status: $e');
     }
   }
 
   Future<void> _toggleFollow() async {
+    // Extra safety check: prevent any action if already requested or loading
+    print('\n[TOGGLE FOLLOW] Button pressed - checking state...');
+    print('  _followRequested: $_followRequested');
+    print('  _isFollowLoading: $_isFollowLoading');
+    print('  _isFollowing: $_isFollowing');
+    print('  _isPrivate: $_isPrivate');
+    
+    if (_followRequested) {
+      print('[FOLLOW] ❌ BLOCKED - request already sent!');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(
+          content: Text('Follow request already sent - waiting for approval'),
+          duration: Duration(seconds: 2),
+        ),
+      );
+      return;
+    }
+
+    if (_isFollowLoading) {
+      print('[FOLLOW] ❌ Already loading - please wait');
+      return;
+    }
+
     setState(() => _isFollowLoading = true);
     try {
+      print('\n========== TOGGLE FOLLOW ==========');
+      print('userId: ${widget.userId}, isFollowing: $_isFollowing, isPrivate: $_isPrivate, followRequested: $_followRequested');
+      
       if (_isFollowing) {
+        // User is already following, so unfollow
         await ApiService.unfollowUser(widget.userId);
-      } else {
-        // Instead of immediately following, send a follow request.
-        await ApiService.sendFollowRequest(widget.userId);
-        _followRequested = true;
-      }
-
-      if (mounted) {
-        setState(() {
-          // If we unfollowed, toggle following and adjust count. If we sent a
-          // request, following will remain false until accepted by target.
-          if (_isFollowing) {
+        print('[UNFOLLOW] Success');
+        if (mounted) {
+          setState(() {
             _isFollowing = false;
             _followersCount = (_followersCount - 1).clamp(0, 999999);
-          }
-          _isFollowLoading = false;
-        });
+            _isFollowLoading = false;
+          });
+          // Reload posts - they should be hidden now
+          await _loadUserPosts();
+        }
+      } else if (_isPrivate) {
+        // Send follow request for private account
+        print('[FOLLOW REQUEST] Sending request to private account...');
+        await ApiService.sendFollowRequest(widget.userId);
+        print('[FOLLOW REQUEST] ✅ Sent successfully');
+        if (mounted) {
+          setState(() {
+            _followRequested = true;
+            _isFollowLoading = false;
+            print('[STATE UPDATE] _followRequested set to TRUE');
+            print('[STATE UPDATE] Button should now be DISABLED');
+          });
+          // DON'T load posts after follow request!
+          // Posts should only show after request is approved
+          print('[POST VISIBILITY] Request sent - NOT loading posts until approval');
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(
+              content: Text('Follow request sent - waiting for approval'),
+              duration: Duration(seconds: 2),
+            ),
+          );
+        }
+      } else {
+        // Instant follow for public account
+        await ApiService.followUser(widget.userId);
+        print('[FOLLOW] Success');
+        if (mounted) {
+          setState(() {
+            _isFollowing = true;
+            _followersCount = (_followersCount + 1).clamp(0, 999999);
+            _isFollowLoading = false;
+          });
+          // Reload posts - they should now be visible
+          await _loadUserPosts();
+        }
       }
     } catch (e) {
+      print('[FOLLOW ERROR] $e');
       if (mounted) {
         setState(() => _isFollowLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
@@ -288,37 +381,51 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
 
                             // Follow button (if not own profile)
                             if (!isOwnProfile)
-                              SizedBox(
-                                width: double.infinity,
-                                child: ElevatedButton(
-                                  onPressed:
-                                      _isFollowLoading ? null : _toggleFollow,
-                                  style: ElevatedButton.styleFrom(
-                                    backgroundColor: _isFollowing
-                                        ? Colors.grey[300]
-                                        : primary,
-                                    padding:
-                                        const EdgeInsets.symmetric(vertical: 12),
+                              Tooltip(
+                                message: _followRequested
+                                    ? 'Request pending - waiting for approval'
+                                    : 'Click to follow',
+                                child: SizedBox(
+                                  width: double.infinity,
+                                  child: ElevatedButton(
+                                    onPressed: (_followRequested || _isFollowLoading)
+                                        ? null
+                                        : _toggleFollow,
+                                    style: ElevatedButton.styleFrom(
+                                      backgroundColor: _followRequested
+                                          ? Colors.grey[400] // Darker grey when requested
+                                          : (_isFollowing
+                                              ? Colors.grey[300]
+                                              : primary),
+                                      foregroundColor: _followRequested
+                                          ? Colors.grey[700]
+                                          : null,
+                                      padding:
+                                          const EdgeInsets.symmetric(vertical: 12),
+                                      disabledBackgroundColor: Colors.grey[400],
+                                    ),
+                                    child: _isFollowLoading
+                                        ? const SizedBox(
+                                            height: 20,
+                                            width: 20,
+                                            child: CircularProgressIndicator(
+                                              strokeWidth: 2,
+                                            ),
+                                          )
+                                        : Text(
+                                            _isFollowing
+                                                ? 'Following'
+                                                : (_followRequested ? 'Requested' : 'Follow'),
+                                            style: TextStyle(
+                                              color: _followRequested
+                                                  ? Colors.grey[700]
+                                                  : ((_isFollowing)
+                                                      ? Colors.black
+                                                      : Colors.white),
+                                              fontWeight: FontWeight.w700,
+                                            ),
+                                          ),
                                   ),
-                                  child: _isFollowLoading
-                                      ? const SizedBox(
-                                          height: 20,
-                                          width: 20,
-                                          child: CircularProgressIndicator(
-                                            strokeWidth: 2,
-                                          ),
-                                        )
-                                      : Text(
-                                          _isFollowing
-                                              ? 'Following'
-                                              : (_followRequested ? 'Requested' : 'Follow'),
-                                          style: TextStyle(
-                                            color: _isFollowing || _followRequested
-                                                ? Colors.black
-                                                : Colors.white,
-                                            fontWeight: FontWeight.w700,
-                                          ),
-                                        ),
                                 ),
                               ),
                             const SizedBox(height: 18),

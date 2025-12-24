@@ -8,6 +8,7 @@ import '../screens/chats/chat_screen.dart';
 import '../models/chat.dart';
 import '../screens/calls/calls_screen.dart';
 import '../screens/profile/profile_screen.dart';
+import '../screens/calls/call_screen.dart';
 import '../screens/create_post/create_post_screen.dart';
 import '../app_shell.dart';
 import '../screens/signup/signup_screen.dart';
@@ -78,6 +79,16 @@ class AppRouter {
         path: '/welcome',
         builder: (context, state) => const WelcomeScreen(),
       ),
+      GoRoute(
+        name: 'call',
+        path: '/call/:userId',
+        builder: (context, state) {
+          final userIdStr = state.pathParameters['userId'] ?? '0';
+          final userId = int.tryParse(userIdStr) ?? 0;
+          final video = state.extra is Map && (state.extra as Map)['video'] == true;
+          return CallScreen(userId: userId, video: video);
+        },
+      ),
       ShellRoute(
         builder: (context, state, child) => AppShell(child: child, routeLocation: _stateLocation(state)),
         routes: [
@@ -95,7 +106,7 @@ class AppRouter {
             name: 'chat_detail',
             path: '/chats/:id',
             builder: (context, state) {
-              // Access params in a defensive way to support multiple go_router versions
+              // ...existing code...
               String id = '';
               try {
                 final dyn = state as dynamic;
