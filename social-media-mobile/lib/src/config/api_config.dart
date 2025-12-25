@@ -1,7 +1,9 @@
 class ApiConfig {
-  // Change these values when your laptop IP or ports change.
   static const String baseUrl = 'http://192.168.31.74:8080/api';
   static const String wsUrl = 'http://192.168.31.74:8082/ws';
+  // AWS Deployment - Updated to use deployed backend services
+  // static const String baseUrl = 'http://3.215.183.220:8080/api';
+  // static const String wsUrl = 'http://3.215.183.220:8080/ws';
   // Backend endpoints for call integration
   static const String agoraTokenEndpoint = '$baseUrl/calls/token';
   static const String callLogEndpoint = '$baseUrl/calls';
