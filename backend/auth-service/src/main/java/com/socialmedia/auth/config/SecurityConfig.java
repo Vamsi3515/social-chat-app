@@ -39,11 +39,8 @@ public class SecurityConfig {
     @Bean
     public CorsConfigurationSource corsSource() {
         CorsConfiguration config = new CorsConfiguration();
-        config.setAllowedOriginPatterns(List.of(
-                "http://localhost:55455", // your frontend dev URL
-                "http://192.168.31.74:55455" // if accessed via LAN
-        ));
-        config.setAllowCredentials(true);
+        config.setAllowedOriginPatterns(List.of("*")); // Allow all origins
+        config.setAllowCredentials(false); // Must be false when allowing all origins
         config.setAllowedMethods(List.of("GET", "POST", "PUT", "DELETE", "OPTIONS"));
         config.setAllowedHeaders(List.of("*"));
 

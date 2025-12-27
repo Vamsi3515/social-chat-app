@@ -33,6 +33,11 @@ public class GatewayConfig {
                     .addRequestHeader("X-Gateway-Source", "api-gateway")
                     .retry(config -> config.setRetries(3)))
                 .uri(socialServiceUrl))
+            
+            .route("websocket-service", r -> r
+                .path("/ws/**")
+                .uri(socialServiceUrl))
+            
             .route("calls", r -> r
                 .path("/api/calls/**")
                 .filters(f -> f

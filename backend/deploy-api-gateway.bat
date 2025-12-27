@@ -1,7 +1,7 @@
 @echo off
 REM Deploy api-gateway to EC2
 
-set GATEWAY_IP=44.220.52.141
+set GATEWAY_IP=3.215.183.220
 set AUTH_PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 set JAR_FILE=api-gateway\target\api-gateway-1.0.0.jar

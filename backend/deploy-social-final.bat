@@ -7,8 +7,8 @@ echo Social Service Deployment
 echo =========================================
 echo.
 
-set EC2_IP=98.92.152.200
-set PRIVATE_IP=172.31.66.187
+set EC2_IP=3.215.183.220
+set PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 
 REM Check if JAR exists
