@@ -4,6 +4,15 @@ target/
 !**/src/main/**/target/
 !**/src/test/**/target/
 
+### Build Artifacts ###
+*.jar
+*.war
+*.ear
+*.tar.gz
+*.zip
+*.tar
+backend-jars.tar.gz
+
 ### STS ###
 .apt_generated
 .classpath
