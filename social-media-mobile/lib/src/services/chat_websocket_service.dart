@@ -5,6 +5,7 @@ import 'dart:async';
 import 'dart:convert';
 import '../config/api_config.dart';
 import '../models/message.dart';
+import '../state/chat_store.dart';
 
 typedef OnMessageReceived = void Function(Message message);
 typedef OnConnectionChanged = void Function(bool isConnected);
@@ -17,6 +18,7 @@ class ChatWebSocketService {
   bool _isConnected = false;
   Completer<void>? _connectCompleter;
   Completer<void>? _readyCompleter;
+  ChatStore? _chatStore;
   final Map<int, List<OnMessageReceived>> _messageListeners = {};
   final Map<int, List<Message>> _pendingMessages = {};
   // Controllers keyed by otherUserId (the other participant in a 1:1 chat).
@@ -40,6 +42,11 @@ class ChatWebSocketService {
   }
 
   ChatWebSocketService._internal();
+
+  /// Inject ChatStore instance (call once at app initialization)
+  void setChatStore(ChatStore store) {
+    _chatStore = store;
+  }
 
   bool get isConnected => _isConnected;
 
@@ -94,6 +101,13 @@ class ChatWebSocketService {
     _isConnected = true;
     _notifyConnectionListeners(true);
     print('[WS] currentUserId=$_currentUserId');
+    // Mark current user as online in ChatStore
+    try {
+      _presence[_currentUserId] = true;
+      _chatStore?.setUserOnline(_currentUserId, true);
+      _presenceController.add(Map<int, bool>.from(_presence));
+      print('[PRESENCE] userId=${_currentUserId} ONLINE');
+    } catch (_) {}
     
     // Subscribe to personal user queue for direct messages
     try {
@@ -163,12 +177,14 @@ class ChatWebSocketService {
                   : int.tryParse(userIdDynamic?.toString() ?? '0') ?? 0;
                 if (type == 'USER_CONNECTED') {
                   _presence[userId] = true;
-                  print('[PRESENCE] UPDATE user=$userId status=ONLINE');
+                  _chatStore?.setUserOnline(userId, true);
                   _presenceController.add(Map<int, bool>.from(_presence));
+                  print('[PRESENCE] userId=$userId ONLINE');
                 } else if (type == 'USER_DISCONNECTED') {
-                  _presence.remove(userId);
-                  print('[PRESENCE] UPDATE user=$userId status=OFFLINE');
+                  _presence[userId] = false;
+                  _chatStore?.setUserOnline(userId, false);
                   _presenceController.add(Map<int, bool>.from(_presence));
+                  print('[PRESENCE] userId=$userId OFFLINE');
                 }
             }
           } catch (e, st) {
@@ -276,6 +292,9 @@ class ChatWebSocketService {
                   c.add(msg);
                 }
 
+                // Update ChatStore with incoming message
+                _chatStore?.addIncomingMessage(msg, _currentUserId);
+
                 // Update the buffered conversation list and emit to list subscribers
                 final buf = _conversationBuffers.putIfAbsent(routedOtherId, () => <Message>[]);
                 // avoid duplicates by clientMessageId or id
@@ -368,6 +387,9 @@ class ChatWebSocketService {
   /// Add initial messages (e.g., loaded once via REST) into the chat stream.
   void addInitialMessages(int chatId, List<Message> messages) {
     final otherUserId = chatId;
+    // populate ChatStore
+    _chatStore?.addInitialMessages(otherUserId, messages);
+
     // populate buffer and emit list snapshot
     final buf = _conversationBuffers.putIfAbsent(otherUserId, () => <Message>[]);
     for (var m in messages) {
@@ -385,6 +407,9 @@ class ChatWebSocketService {
   /// Add an optimistic message locally to the chat stream (before server ACK).
   void addOptimisticMessage(int chatId, Message message) {
     final otherUserId = chatId;
+    // add to ChatStore
+    _chatStore?.addOutgoingMessage(message, _currentUserId);
+
     // add to per-message stream
     final controller = _conversationControllers[otherUserId];
     if (controller != null && !controller.isClosed) {
@@ -427,6 +452,7 @@ class ChatWebSocketService {
           return;
         }
         print('[TYPING] UPDATE routedChat otherUser=$routedOtherId user=$eventUserId isTyping=$isTyping');
+        _chatStore?.setTyping(routedOtherId, isTyping);
         _typingControllers[routedOtherId]!.add(isTyping);
         return;
       }
@@ -450,6 +476,9 @@ class ChatWebSocketService {
           }
         }
       }
+
+      // Add to ChatStore first (global state)
+      _chatStore?.addIncomingMessage(message, _currentUserId);
 
       // Also ensure the global conversation buffer is updated so UI streams always receive messages
       final buf = _conversationBuffers.putIfAbsent(otherId, () => <Message>[]);

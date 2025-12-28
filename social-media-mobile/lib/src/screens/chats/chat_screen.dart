@@ -5,10 +5,12 @@ import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:provider/provider.dart';
 import '../../models/message.dart';
 import '../../models/chat.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
+import '../../state/chat_store.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
 import '../fullscreen_media/fullscreen_video_player.dart';
 import 'chat_image_editor.dart';
@@ -33,7 +35,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
-  bool _wsConnected = false;
   int _currentUserId = 0;
   bool _canSendMessages = true;
   bool _isTargetPrivate = false;
@@ -45,7 +46,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     Timer? _typingTimer;
     bool _isTypingSent = false;
     Timer? _participantTypingTimer;
-  bool _participantOnline = false;
+  // Presence is read from ChatStore via Consumer.
 
   @override
   void initState() {
@@ -55,13 +56,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     // Initialize WebSocket connection; UI will use streams from the service
     _initializeWebSocket();
 
-    // Initialize participant online state from conversation
-    _participantOnline = widget.conversation.isOnline;
-
-    // Listen to WebSocket connection status
-    _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
-    // Subscribe for realtime notifications (read receipts, etc.)
-    _webSocketService.subscribeToNotifications(_onNotificationReceived);
+    // Presence and messages are provided by ChatStore; do not subscribe UI to WebSocket directly.
 
     // Evaluate chat permissions based on target's privacy and follow status
     _evaluateChatPermission();
@@ -185,80 +180,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     }
   }
 
-  void _onWebSocketConnectionChanged(bool isConnected) {
-    setState(() {
-      _wsConnected = isConnected;
-    });
-
-    if (isConnected) {
-      print('[Chat] WebSocket connected');
-    } else {
-      print('[Chat] WebSocket disconnected');
-    }
-  }
-
   void _onMessageReceived(Message message) {
-    // legacy handler - not used when chat stream is active
+    // legacy handler - not used when ChatStore is active
     print('[ChatDetailScreen] _onMessageReceived (legacy)');
-  }
-
-  void _onNotificationReceived(Map<String, dynamic> notification) {
-    try {
-      final type = notification['type'] as String?;
-      if (type == 'presence') {
-        final userId = (notification['userId'] is int)
-            ? notification['userId'] as int
-            : int.tryParse(notification['userId']?.toString() ?? '0') ?? 0;
-        final isOnline = notification['isOnline'] == true;
-        if (userId == widget.conversation.userId) {
-          if (mounted) {
-            setState(() {
-              _participantOnline = isOnline;
-            });
-          }
-        }
-        return;
-      }
-      // typing events are handled via typingStream; ignore legacy notifications
-      if (type == 'typing') return;
-      if (type == 'read_receipts' || type == 'read_receipt') {
-        final fromUserId = notification['fromUserId'] as int?;
-        // Only apply if the read receipts are for this conversation
-        if (fromUserId != null && fromUserId == widget.conversation.userId) {
-          final idsDynamic = notification['messageIds'];
-          final clientIdsDynamic = notification['clientMessageIds'];
-
-          final ids = (idsDynamic is List)
-              ? idsDynamic
-                  .map((e) => (e is int) ? e : int.tryParse(e.toString()) ?? 0)
-                  .toList()
-              : <int>[];
-
-          final clientIds = (clientIdsDynamic is List)
-              ? clientIdsDynamic.map((e) => e?.toString() ?? '').where((s) => s.isNotEmpty).toList()
-              : <String>[];
-
-              if (ids.isNotEmpty || clientIds.isNotEmpty) {
-                // Update buffered conversation in service; UI will rebuild from stream
-                _webSocketService.applyReadReceipts(widget.conversation.userId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
-              }
-
-          // Log received read receipts
-          if (ids.isNotEmpty) {
-            for (final id in ids) {
-              print('[READ] received messageId=$id');
-            }
-          }
-          if (clientIds.isNotEmpty) {
-            for (final cid in clientIds) {
-              print('[READ] received clientMessageId=$cid');
-            }
-          }
-        }
-      }
-    } catch (e) {
-      print('[Chat] Error processing notification: $e');
-    }
   }
 
   Future<List<Message>> _loadMessages() async {
@@ -448,19 +372,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       return;
     }
     try {
-      if (_wsConnected) {
-        await _webSocketService.sendMessage(
-          widget.conversation.userId,
-          label,
-          mediaUrl: mediaUrl,
-        );
-      } else {
-        await ApiService.sendMessage(widget.conversation.userId, label,
-            mediaUrl: mediaUrl);
-        setState(() {
-          _messagesFuture = _loadMessages();
-        });
-      }
+      await _webSocketService.sendMessage(
+        widget.conversation.userId,
+        label,
+        mediaUrl: mediaUrl,
+      );
       _scrollToBottom();
     } catch (e) {
       ScaffoldMessenger.of(context)
@@ -489,8 +405,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     // Unsubscribing here caused message loss (NO_LISTENERS) when screens were opened/closed.
     // Keep the server `/topic/chat/{chatId}` subscription alive while the app runs.
     // _webSocketService.unsubscribeFromConversation(widget.conversation.userId);
-    _webSocketService.removeConnectionListener(_onWebSocketConnectionChanged);
-    _webSocketService.unsubscribeFromNotifications(_onNotificationReceived);
+    // UI no longer subscribes to websocket notifications directly.
     super.dispose();
   }
 
@@ -543,14 +458,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     fontWeight: FontWeight.w700,
                   ),
                 ),
-                Text(
-                  _targetShowActivityStatus
-                      ? (_participantOnline ? 'Online' : 'Offline')
-                      : 'Active now',
-                  style: TextStyle(
-                    color: theme.textTheme.bodySmall?.color,
-                    fontSize: 12,
-                  ),
+                Consumer<ChatStore>(
+                  builder: (context, chatStore, child) {
+                    final isOnline = chatStore.isUserOnline(conv.userId);
+                    return Text(
+                      _targetShowActivityStatus
+                          ? (isOnline ? 'Online' : 'Offline')
+                          : 'Active now',
+                      style: TextStyle(
+                        color: theme.textTheme.bodySmall?.color,
+                        fontSize: 12,
+                      ),
+                    );
+                  },
                 ),
               ],
             ),
@@ -612,10 +532,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ),
               ),
             Expanded(
-              child: StreamBuilder<List<Message>>(
-                stream: _webSocketService.messagesForUser(chatIdForUi),
-                builder: (context, snapshot) {
-                  final msgs = snapshot.data ?? <Message>[];
+              child: Consumer<ChatStore>(
+                builder: (context, chatStore, child) {
+                  final chatIdForUi = widget.conversation.userId;
+                  final msgs = chatStore.messagesForUser(chatIdForUi);
                   if (msgs.isEmpty) {
                     return Center(
                       child: Column(
@@ -689,11 +609,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 },
               ),
             ),
-            // Typing indicator (driven by typing stream)
-            StreamBuilder<bool>(
-              stream: _webSocketService.typingStream(chatIdForUi),
-              builder: (context, snapshot) {
-                final isTyping = snapshot.data == true;
+            // Typing indicator (driven by ChatStore)
+            Consumer<ChatStore>(
+              builder: (context, chatStore, child) {
+                final chatIdForUi = widget.conversation.userId;
+                final isTyping = chatStore.isUserTyping(chatIdForUi);
                 if (!isTyping) return const SizedBox.shrink();
                 return Container(
                   width: double.infinity,

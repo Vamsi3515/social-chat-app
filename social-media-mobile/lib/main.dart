@@ -1,11 +1,19 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart' as provider;
 import 'src/app.dart';
 import 'src/services/chat_websocket_service.dart';
 import 'src/services/api_service.dart';
+import 'src/state/chat_store.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
+
+  // Create global ChatStore instance
+  final chatStore = ChatStore();
+
+  // Inject ChatStore into WebSocket service so it can update state
+  ChatWebSocketService().setChatStore(chatStore);
 
   // Attempt to initialize the global WebSocket connection if there is an existing session.
   try {
@@ -21,5 +29,10 @@ Future<void> main() async {
     print('[WS INIT] error checking session: $e');
   }
 
-  runApp(const ProviderScope(child: MyApp()));
+  runApp(
+    provider.ChangeNotifierProvider.value(
+      value: chatStore,
+      child: const ProviderScope(child: MyApp()),
+    ),
+  );
 }
