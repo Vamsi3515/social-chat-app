@@ -64,6 +64,12 @@ public class UserProfile {
     @Column(name = "show_activity_status", nullable = false)
     private Boolean showActivityStatus = true;
     
+    @Column(name = "is_online", nullable = false)
+    private Boolean isOnline = false;
+    
+    @Column(name = "last_seen_at")
+    private LocalDateTime lastSeenAt;
+    
     @CreationTimestamp
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;

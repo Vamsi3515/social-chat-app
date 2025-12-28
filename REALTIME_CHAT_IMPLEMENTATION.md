@@ -227,7 +227,7 @@ flutter run
    - Message from User A should appear in real-time
 
 5. **Monitor WebSocket Status**
-   - Check Flutter console for `[WebSocket]` prefix logs
+    - Check Flutter console for `[WS]` prefix logs
    - Should see `Connected successfully` when opening chat
    - Should see `Message sent to user {id}` after sending
 

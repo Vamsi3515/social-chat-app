@@ -35,14 +35,31 @@ public class MessageService {
         message.setContent(request.getContent());
         message.setMediaUrl(request.getMediaUrl());
         
+        // Get sender details for the response
+        UserProfile sender = userProfileRepository.findByUserId(senderId).orElse(null);
+        
         Message savedMessage = messageRepository.save(message);
         
         MessageResponse response = mapToResponse(savedMessage);
-        messagingTemplate.convertAndSendToUser(
-            request.getReceiverId().toString(),
-            "/queue/messages",
-            response
-        );
+        
+        // Add sender details if available
+        if (sender != null) {
+            response.setSenderName(sender.getUsername());
+            response.setSenderProfilePictureUrl(sender.getProfilePictureUrl());
+        }
+        
+        // Send to recipient via WebSocket - use convertAndSendToUser for direct queue
+        try {
+            messagingTemplate.convertAndSendToUser(
+                request.getReceiverId().toString(),
+                "/queue/messages",
+                response
+            );
+            System.out.println("[MessageService] Message sent to /user/" + request.getReceiverId() + "/queue/messages");
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error sending via WebSocket: " + e.getMessage());
+            e.printStackTrace();
+        }
         
         return response;
     }
@@ -66,6 +83,23 @@ public class MessageService {
             message.setIsRead(true);
             message.setReadAt(LocalDateTime.now());
             messageRepository.save(message);
+
+            // Notify the original sender that this message was read
+            try {
+                java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                payload.put("type", "read_receipt");
+                payload.put("messageIds", java.util.List.of(message.getId()));
+                payload.put("fromUserId", userId);
+                payload.put("toUserId", message.getSenderId());
+                payload.put("timestamp", LocalDateTime.now());
+                messagingTemplate.convertAndSendToUser(
+                        message.getSenderId().toString(),
+                        "/queue/notifications",
+                        payload
+                );
+            } catch (Exception e) {
+                System.out.println("[MessageService] Error sending read receipt notification: " + e.getMessage());
+            }
         }
     }
 
@@ -83,6 +117,24 @@ public class MessageService {
         
         if (!unreadMessages.isEmpty()) {
             messageRepository.saveAll(unreadMessages);
+
+            // Notify the other participant that messages were read
+            try {
+                java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                payload.put("type", "read_receipts");
+                payload.put("messageIds", unreadMessages.stream().map(Message::getId).collect(java.util.stream.Collectors.toList()));
+                payload.put("fromUserId", userId);
+                payload.put("toUserId", otherUserId);
+                payload.put("timestamp", LocalDateTime.now());
+                messagingTemplate.convertAndSendToUser(
+                        otherUserId.toString(),
+                        "/queue/notifications",
+                        payload
+                );
+                System.out.println("[MessageService] Sent read receipts to /user/" + otherUserId + "/queue/notifications");
+            } catch (Exception e) {
+                System.out.println("[MessageService] Error sending read receipts: " + e.getMessage());
+            }
         }
     }
 
@@ -124,6 +176,7 @@ public class MessageService {
             conversation.setLastMessageTime(lastMessage.getCreatedAt());
             conversation.setUnreadCount(unreadCount);
             conversation.setIsLastMessageFromMe(lastMessage.getSenderId().equals(userId));
+            conversation.setIsOnline(partner.getIsOnline() != null && partner.getIsOnline());
             
             conversations.add(conversation);
         }
@@ -144,6 +197,23 @@ public class MessageService {
         response.setIsRead(message.getIsRead());
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
+        
+        // Fetch sender details
+        try {
+            UserProfile sender = userProfileRepository.findByUserId(message.getSenderId()).orElse(null);
+            if (sender != null) {
+                response.setSenderName(sender.getUsername());
+                response.setSenderProfilePictureUrl(sender.getProfilePictureUrl());
+            } else {
+                response.setSenderName("Unknown");
+                response.setSenderProfilePictureUrl(null);
+            }
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error fetching sender details: " + e.getMessage());
+            response.setSenderName("Unknown");
+            response.setSenderProfilePictureUrl(null);
+        }
+        
         return response;
     }
 

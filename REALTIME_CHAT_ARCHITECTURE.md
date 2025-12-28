@@ -538,11 +538,11 @@ if (!_messages.any((m) => m.id == message.id))
 
 ### Console Logs to Monitor
 ```
-[WebSocket] Attempting connection...        // Connect start
-[WebSocket] Connected successfully          // Connected
+[WS] Attempting connection...        // Connect start
+[WS] Connected successfully          // Connected
 [Chat] WebSocket connected                  // Chat ready
 [Chat] Message sent via WebSocket           // Send success
-[WebSocket] Message sent to user {id}       // STOMP confirmed
+[WS] Message sent to user {id}       // STOMP confirmed
 [Chat] WebSocket disconnected               // Disconnect
 ```
 

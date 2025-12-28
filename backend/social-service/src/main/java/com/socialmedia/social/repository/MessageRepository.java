@@ -34,4 +34,12 @@ public interface MessageRepository extends JpaRepository<Message, Long> {
     @Modifying
     @Query("DELETE FROM Message m WHERE (m.senderId = :userId1 AND m.receiverId = :userId2) OR (m.senderId = :userId2 AND m.receiverId = :userId1)")
     void deleteConversationBetween(@Param("userId1") Long userId1, @Param("userId2") Long userId2);
+
+    @Modifying
+    @Query("UPDATE Message m SET m.isRead = true, m.readAt = :readAt WHERE m.id IN :ids")
+    void markMessagesReadByIds(@Param("ids") List<Long> ids, @Param("readAt") java.time.LocalDateTime readAt);
+
+    @Modifying
+    @Query("UPDATE Message m SET m.isRead = true, m.readAt = :readAt WHERE m.clientMessageId IN :clientIds")
+    void markMessagesReadByClientIds(@Param("clientIds") List<String> clientIds, @Param("readAt") java.time.LocalDateTime readAt);
 }

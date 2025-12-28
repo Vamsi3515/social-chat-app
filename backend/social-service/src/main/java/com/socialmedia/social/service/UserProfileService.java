@@ -25,6 +25,7 @@ public class UserProfileService {
     private final FollowerRepository followerRepository;
     private final PostRepository postRepository;
     private final BlockService blockService;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
     
     @Transactional
     public UserProfileResponse createProfile(Long userId, String username, String email, String fullName) {
@@ -348,4 +349,43 @@ public class UserProfileService {
         
         return result;
     }
-}
+
+    @Transactional
+    public void setUserOnlineStatus(Long userId, boolean isOnline) {
+        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
+        if (profile != null) {
+            profile.setIsOnline(isOnline);
+            if (isOnline) {
+                profile.setLastSeenAt(java.time.LocalDateTime.now());
+            }
+            userProfileRepository.save(profile);
+            System.out.println("[UserProfileService] User " + userId + " online status set to " + isOnline);
+            // Notify followers / interested parties about presence change so clients can update UI in real time
+            try {
+                java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                payload.put("type", "presence");
+                payload.put("userId", userId);
+                payload.put("isOnline", isOnline);
+                payload.put("lastSeenAt", profile.getLastSeenAt());
+                payload.put("timestamp", java.time.LocalDateTime.now());
+
+                // Send presence update to all followers of this user
+                java.util.List<Long> followerIds = followerRepository.findFollowerIdsByUserId(userId);
+                for (Long followerId : followerIds) {
+                    try {
+                        messagingTemplate.convertAndSendToUser(followerId.toString(), "/queue/notifications", payload);
+                    } catch (Exception ex) {
+                        System.out.println("[UserProfileService] Failed to send presence to user " + followerId + ": " + ex.getMessage());
+                    }
+                }
+            } catch (Exception e) {
+                System.out.println("[UserProfileService] Error broadcasting presence: " + e.getMessage());
+            }
+        }
+    }
+
+    @Transactional(readOnly = true)
+    public Boolean isUserOnline(Long userId) {
+        UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
+        return profile != null && profile.getIsOnline();
+    }}

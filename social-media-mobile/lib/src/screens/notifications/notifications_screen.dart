@@ -33,13 +33,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
       print('[Notifications] Failed to load: $e');
     });
 
-    // Subscribe to realtime notifications
+    // Subscribe to realtime notifications after websocket ready
     _notifListener = (notif) {
       setState(() {
         _items.insert(0, _mapToItem(notif));
       });
     };
-    ChatWebSocketService().subscribeToNotifications(_notifListener);
+    ChatWebSocketService().readyFuture.then((_) {
+      try {
+        ChatWebSocketService().subscribeToNotifications(_notifListener);
+      } catch (e) {
+        print('[Notifications] subscribeToNotifications failed: $e');
+      }
+    }).catchError((e) {
+      print('[Notifications] websocket ready failed: $e');
+    });
   }
 
   @override

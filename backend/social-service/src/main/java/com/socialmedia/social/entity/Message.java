@@ -41,6 +41,9 @@ public class Message {
     @Column
     private String mediaUrl;
     
+    @Column
+    private String clientMessageId;
+    
     @Column(nullable = false)
     private Boolean isRead = false;
     

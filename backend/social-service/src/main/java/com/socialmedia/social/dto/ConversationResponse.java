@@ -20,4 +20,5 @@ public class ConversationResponse {
     private LocalDateTime lastMessageTime;
     private Long unreadCount;
     private Boolean isLastMessageFromMe;
+    private Boolean isOnline;
 }

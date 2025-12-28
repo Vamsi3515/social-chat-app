@@ -82,7 +82,7 @@ class ChatScreen extends StatelessWidget {
    - Open Chats tab
    - Select conversation
    - Send message
-   - Watch console logs for `[WebSocket]` messages
+   - Watch console logs for `[WS]` messages
 
 ### If Conversation Loading Fails:
 1. Check backend API response format
@@ -165,7 +165,7 @@ When fully working, you should see:
 - ✅ Can send message
 - ✅ Message appears in real-time (< 100ms)
 - ✅ Receive messages from other user instantly
-- ✅ Console shows `[WebSocket] Connected successfully`
+ - ✅ Console shows `[WS] Connected successfully`
 
 ---
 

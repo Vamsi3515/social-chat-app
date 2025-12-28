@@ -12,6 +12,8 @@ import java.time.LocalDateTime;
 public class MessageResponse {
     private Long id;
     private Long senderId;
+    private String senderName;
+    private String senderProfilePictureUrl;
     private Long receiverId;
     private String content;
     private String mediaUrl;
@@ -19,3 +21,4 @@ public class MessageResponse {
     private LocalDateTime readAt;
     private LocalDateTime createdAt;
 }
+

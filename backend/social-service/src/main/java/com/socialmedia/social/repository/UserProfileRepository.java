@@ -38,4 +38,7 @@ public interface UserProfileRepository extends JpaRepository<UserProfile, Long> 
     
     @Query("SELECT u FROM UserProfile u WHERE u.id IN :userIds")
     List<UserProfile> findByUserIdIn(@Param("userIds") List<Long> userIds);
+
+    @Query("SELECT u FROM UserProfile u WHERE u.isOnline = true AND u.lastSeenAt < :cutoff")
+    List<UserProfile> findStaleOnlineUsers(@Param("cutoff") java.time.LocalDateTime cutoff);
 }

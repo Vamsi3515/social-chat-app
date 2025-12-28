@@ -1,5 +1,6 @@
 import 'dart:io';
 import 'dart:typed_data';
+import 'dart:async';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -30,7 +31,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   late Future<List<Message>> _messagesFuture;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
-  late List<Message> _messages = [];
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
   bool _wsConnected = false;
@@ -38,31 +38,30 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   bool _canSendMessages = true;
   bool _isTargetPrivate = false;
   bool _isTargetFollowing = false;
-  bool _targetShowActivityStatus = true; // Whether target user shows their online status
-  bool _targetShowReadReceipts = true; // Whether target user shows read receipts
+  bool _targetShowActivityStatus =
+      true; // Whether target user shows their online status
+  bool _targetShowReadReceipts =
+      true; // Whether target user shows read receipts
+    Timer? _typingTimer;
+    bool _isTypingSent = false;
+    Timer? _participantTypingTimer;
+  bool _participantOnline = false;
 
   @override
   void initState() {
     super.initState();
     _webSocketService = ChatWebSocketService();
 
-    // Only load messages if not a new chat
-    if (!widget.isNewChat) {
-      _messagesFuture = _loadMessages();
-
-      // Mark conversation as read
-      ApiService.markConversationAsRead(widget.conversation.userId)
-          .catchError((_) {});
-    } else {
-      // For new chat, start with empty messages
-      _messagesFuture = Future.value([]);
-    }
-
-    // Initialize WebSocket connection for real-time updates
+    // Initialize WebSocket connection; UI will use streams from the service
     _initializeWebSocket();
+
+    // Initialize participant online state from conversation
+    _participantOnline = widget.conversation.isOnline;
 
     // Listen to WebSocket connection status
     _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
+    // Subscribe for realtime notifications (read receipts, etc.)
+    _webSocketService.subscribeToNotifications(_onNotificationReceived);
 
     // Evaluate chat permissions based on target's privacy and follow status
     _evaluateChatPermission();
@@ -100,20 +99,89 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       final token = await ApiService.getToken();
       final profile = await ApiService.getMyProfile();
       _currentUserId = profile['userId'] as int? ?? 0;
-      if (mounted)
-        setState(() {}); // ensure UI alignment updates with current user id
+      if (mounted) setState(() {}); // ensure UI alignment updates with current user id
 
       if (token != null && _currentUserId > 0) {
-        await _webSocketService.connect(token, _currentUserId);
+        // Wait for the global websocket service to be ready (connect initiated at app start/login)
+        try {
+          await _webSocketService.readyFuture;
+        } catch (e) {
+          print('[Chat] WebSocket readyFuture failed: $e');
+        }
 
-        // Subscribe to incoming messages
-        _webSocketService.subscribeToConversation(
-          widget.conversation.userId,
-          _onMessageReceived,
-        );
+        final chatId = widget.conversation.userId; // using other user's id as chatId for 1:1
+
+
+        // Do not attach imperative listeners here; UI will bind to streams exposed
+        // by `ChatWebSocketService` (messagesForUser, typingStream, presenceStream).
+
+        // Load initial messages once via REST and push into stream so UI consumes them from stream
+        if (!widget.isNewChat) {
+          try {
+            final raw = await ApiService.getConversation(widget.conversation.userId);
+            final initial = raw.map((j) => Message.fromJson(j)).toList();
+            // feed into stream (will be processed by the subscription above)
+            _webSocketService.addInitialMessages(chatId, initial);
+            // mark as read via REST but do not modify UI directly
+            ApiService.markConversationAsRead(widget.conversation.userId).catchError((_) {});
+
+            // After initial messages are fed into stream, mark visible (recent) messages as read
+            WidgetsBinding.instance.addPostFrameCallback((_) {
+              Future.delayed(const Duration(milliseconds: 300), () async {
+                try {
+                  // Use service snapshot to determine unread messages
+                  final snapshot = _webSocketService.getConversationSnapshot(chatId);
+                  final unread = snapshot.where((m) => m.recipientId == _currentUserId && !m.isRead).toList();
+                  if (unread.isEmpty) return;
+                  final toMark = unread.length <= 20 ? unread : unread.sublist(unread.length - 20);
+                  final ids = toMark.where((m) => m.id != 0).map((m) => m.id).toList();
+                  final clientIds = toMark.where((m) => m.clientMessageId != null && m.clientMessageId!.isNotEmpty).map((m) => m.clientMessageId!).toList();
+                  if (ids.isNotEmpty) {
+                    for (var id in ids) print('[READ] emitted messageId=$id');
+                  }
+                  if (clientIds.isNotEmpty) {
+                    for (var cid in clientIds) print('[READ] emitted clientMessageId=$cid');
+                  }
+                  _webSocketService.sendMessageRead(chatId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
+                } catch (e) {
+                  print('[Chat] Error marking visible messages read: $e');
+                }
+              });
+            });
+          } catch (e) {
+            print('[Chat] Error loading initial messages: $e');
+          }
+        }
       }
     } catch (e) {
-      print('Error initializing WebSocket: $e');
+      print('[Chat] Error initializing WebSocket: $e');
+    }
+  }
+
+  // Message handling is now performed inside `ChatWebSocketService` and
+  // the UI consumes the conversation list via `messagesForUser(otherUserId)`.
+
+  void _onUserTyping(String text) {
+    try {
+      final chatId = widget.conversation.userId;
+      // If not yet indicated typing, send TYPING_START
+      if (!_isTypingSent) {
+        _webSocketService.sendTypingStart(chatId);
+        _isTypingSent = true;
+      }
+
+      // Reset debounce timer to send TYPING_STOP after 1.5s of inactivity
+      _typingTimer?.cancel();
+      _typingTimer = Timer(const Duration(milliseconds: 1500), () async {
+        try {
+          await _webSocketService.sendTypingStop(chatId);
+        } catch (e) {
+          print('[Chat] Error sending TYPING_STOP: $e');
+        }
+        _isTypingSent = false;
+      });
+    } catch (e) {
+      print('[Chat] Error in typing handler: $e');
     }
   }
 
@@ -130,30 +198,102 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _onMessageReceived(Message message) {
-    // debug log to confirm callback invocation
-    print(
-        '[ChatDetailScreen] _onMessageReceived message.id=${message.id} sender=${message.senderId} recipient=${message.recipientId} content=${message.content}');
-    setState(() {
-      // Add message if it's not already in the list
-      if (!_messages.any((m) => m.id == message.id)) {
-        _messages.add(message);
-        _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    // legacy handler - not used when chat stream is active
+    print('[ChatDetailScreen] _onMessageReceived (legacy)');
+  }
+
+  void _onNotificationReceived(Map<String, dynamic> notification) {
+    try {
+      final type = notification['type'] as String?;
+      if (type == 'presence') {
+        final userId = (notification['userId'] is int)
+            ? notification['userId'] as int
+            : int.tryParse(notification['userId']?.toString() ?? '0') ?? 0;
+        final isOnline = notification['isOnline'] == true;
+        if (userId == widget.conversation.userId) {
+          if (mounted) {
+            setState(() {
+              _participantOnline = isOnline;
+            });
+          }
+        }
+        return;
       }
-    });
-    _scrollToBottom();
+      // typing events are handled via typingStream; ignore legacy notifications
+      if (type == 'typing') return;
+      if (type == 'read_receipts' || type == 'read_receipt') {
+        final fromUserId = notification['fromUserId'] as int?;
+        // Only apply if the read receipts are for this conversation
+        if (fromUserId != null && fromUserId == widget.conversation.userId) {
+          final idsDynamic = notification['messageIds'];
+          final clientIdsDynamic = notification['clientMessageIds'];
+
+          final ids = (idsDynamic is List)
+              ? idsDynamic
+                  .map((e) => (e is int) ? e : int.tryParse(e.toString()) ?? 0)
+                  .toList()
+              : <int>[];
+
+          final clientIds = (clientIdsDynamic is List)
+              ? clientIdsDynamic.map((e) => e?.toString() ?? '').where((s) => s.isNotEmpty).toList()
+              : <String>[];
+
+              if (ids.isNotEmpty || clientIds.isNotEmpty) {
+                // Update buffered conversation in service; UI will rebuild from stream
+                _webSocketService.applyReadReceipts(widget.conversation.userId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
+              }
+
+          // Log received read receipts
+          if (ids.isNotEmpty) {
+            for (final id in ids) {
+              print('[READ] received messageId=$id');
+            }
+          }
+          if (clientIds.isNotEmpty) {
+            for (final cid in clientIds) {
+              print('[READ] received clientMessageId=$cid');
+            }
+          }
+        }
+      }
+    } catch (e) {
+      print('[Chat] Error processing notification: $e');
+    }
   }
 
   Future<List<Message>> _loadMessages() async {
     try {
       final rawMessages =
           await ApiService.getConversation(widget.conversation.userId);
-      _messages = rawMessages.map((json) => Message.fromJson(json)).toList();
+      final msgs = rawMessages.map((json) => Message.fromJson(json)).toList();
       // Sort by creation time, oldest first
-      _messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      return _messages;
+      msgs.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      // Feed into websocket service buffer so UI streams receive the initial list
+      _webSocketService.addInitialMessages(widget.conversation.userId, msgs);
+      return msgs;
     } catch (e) {
       print('Error loading messages: $e');
       rethrow;
+    }
+  }
+
+  void _markVisibleMessagesAsRead() {
+    try {
+      final chatId = widget.conversation.userId;
+      final snapshot = _webSocketService.getConversationSnapshot(chatId);
+      final unread = snapshot.where((m) => m.recipientId == _currentUserId && !m.isRead).toList();
+      if (unread.isEmpty) return;
+      final toMark = unread.length <= 20 ? unread : unread.sublist(unread.length - 20);
+      final ids = toMark.where((m) => m.id != 0).map((m) => m.id).toList();
+      final clientIds = toMark.where((m) => m.clientMessageId != null && m.clientMessageId!.isNotEmpty).map((m) => m.clientMessageId!).toList();
+
+      // Mark on server (best-effort)
+      ApiService.markConversationAsRead(widget.conversation.userId).catchError((_) {});
+
+      // Notify server via websocket; UI will update when MESSAGE_READ notification arrives
+      _webSocketService.sendMessageRead(widget.conversation.userId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
+    } catch (e) {
+      print('[Chat] Error in _markVisibleMessagesAsRead: $e');
     }
   }
 
@@ -174,26 +314,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     ApiService.markMessageAsRead(msg.id).catchError((e) {
       print('[Chat] Error marking message as read: $e');
     });
-
-    // Update local state
-    setState(() {
-      final index = _messages.indexWhere((m) => m.id == msg.id);
-      if (index >= 0) {
-        // Create a new Message object with isRead = true
-        final updatedMsg = Message(
-          id: msg.id,
-          senderId: msg.senderId,
-          senderName: msg.senderName,
-          senderProfilePic: msg.senderProfilePic,
-          recipientId: msg.recipientId,
-          content: msg.content,
-          mediaUrl: msg.mediaUrl,
-          createdAt: msg.createdAt,
-          isRead: true,
-        );
-        _messages[index] = updatedMsg;
-      }
-    });
+    // Update buffered conversation so UI reflects read state immediately
+    _webSocketService.applyReadReceipts(widget.conversation.userId, messageIds: [msg.id]);
   }
 
   Future<void> _sendMessage() async {
@@ -210,22 +332,32 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     _messageController.clear();
 
     try {
-      // Send via WebSocket if connected, fallback to REST API
-      if (_wsConnected) {
-        await _webSocketService.sendMessage(
-          widget.conversation.userId,
-          messageText,
-        );
-        print('[Chat] Message sent via WebSocket');
-      } else {
-        await ApiService.sendMessage(widget.conversation.userId, messageText);
-        print('[Chat] Message sent via REST API');
-        // Reload messages to show the newly sent message
-        setState(() {
-          _messagesFuture = _loadMessages();
-        });
-      }
-      _scrollToBottom();
+      // DO NOT check global websocket connection here. Sending is gated by per-chat subscription.
+
+      final chatId = widget.conversation.userId; // using other user's id as chatId
+      final clientMessageId = '${_currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
+
+      // Always attempt send; do not block based on websocket connection state.
+
+      // Create optimistic message and add to stream (UI updates from stream only)
+      final optimistic = Message(
+        id: 0,
+        clientMessageId: clientMessageId,
+        senderId: _currentUserId,
+        senderName: '',
+        senderProfilePic: null,
+        recipientId: widget.conversation.userId,
+        content: messageText,
+        mediaUrl: null,
+        createdAt: DateTime.now().toUtc(),
+        isRead: false,
+      );
+
+      _webSocketService.addOptimisticMessage(chatId, optimistic);
+
+      // Send MESSAGE_SEND; when server broadcasts MESSAGE_RECEIVED the stream will deliver it and replace optimistic
+      await _webSocketService.sendChatMessage(chatId, widget.conversation.userId, messageText, clientMessageId, DateTime.now().toUtc());
+      print('[Chat] MESSAGE_SEND sent clientId=$clientMessageId');
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -233,8 +365,6 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           backgroundColor: Colors.red,
         ),
       );
-      // Restore the message if sending failed
-      _messageController.text = messageText;
     }
   }
 
@@ -342,15 +472,32 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void dispose() {
     _messageController.dispose();
     _scrollController.dispose();
-    // Unsubscribe from WebSocket updates
-    _webSocketService.unsubscribeFromConversation(widget.conversation.userId);
+    // Cancel typing timer and send typing=false if needed
+    _typingTimer?.cancel();
+    if (_isTypingSent) {
+      try {
+        // use explicit stop endpoint
+        _webSocketService.sendTypingStop(widget.conversation.userId);
+      } catch (e) {
+        print('[Chat] Error sending typing=false on dispose: $e');
+      }
+    }
+
+    // Cancel any timers/listeners owned by the screen
+    _participantTypingTimer?.cancel();
+    // NOTE: do NOT unsubscribe from the chat topic on dispose.
+    // Unsubscribing here caused message loss (NO_LISTENERS) when screens were opened/closed.
+    // Keep the server `/topic/chat/{chatId}` subscription alive while the app runs.
+    // _webSocketService.unsubscribeFromConversation(widget.conversation.userId);
     _webSocketService.removeConnectionListener(_onWebSocketConnectionChanged);
+    _webSocketService.unsubscribeFromNotifications(_onNotificationReceived);
     super.dispose();
   }
 
   @override
   Widget build(BuildContext context) {
     final conv = widget.conversation;
+    final chatIdForUi = conv.userId;
     final theme = Theme.of(context);
 
     return Scaffold(
@@ -398,7 +545,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ),
                 Text(
                   _targetShowActivityStatus
-                      ? (conv.isOnline ? 'Online' : 'Offline')
+                      ? (_participantOnline ? 'Online' : 'Offline')
                       : 'Active now',
                   style: TextStyle(
                     color: theme.textTheme.bodySmall?.color,
@@ -465,40 +612,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ),
               ),
             Expanded(
-              child: FutureBuilder<List<Message>>(
-                future: _messagesFuture,
+              child: StreamBuilder<List<Message>>(
+                stream: _webSocketService.messagesForUser(chatIdForUi),
                 builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
-
-                  if (snapshot.hasError) {
+                  final msgs = snapshot.data ?? <Message>[];
+                  if (msgs.isEmpty) {
                     return Center(
                       child: Column(
                         mainAxisAlignment: MainAxisAlignment.center,
                         children: [
-                          Text('Error loading messages: ${snapshot.error}'),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                _messagesFuture = _loadMessages();
-                              });
-                            },
-                            child: const Text('Retry'),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  if (_messages.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.message,
-                              size: 64, color: Colors.grey[400]),
+                          Icon(Icons.message, size: 64, color: Colors.grey[400]),
                           const SizedBox(height: 16),
                           Text(
                             'No messages yet. Start a conversation!',
@@ -509,86 +632,35 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     );
                   }
 
-                  WidgetsBinding.instance
-                      .addPostFrameCallback((_) => _scrollToBottom());
-
                   return ListView.builder(
                     controller: _scrollController,
-                    padding: const EdgeInsets.symmetric(
-                        vertical: 16, horizontal: 12),
-                    itemCount: _messages.length,
+                    padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
+                    itemCount: msgs.length,
                     itemBuilder: (context, index) {
-                      final msg = _messages[index];
+                      final msg = msgs[index];
                       final isMine = msg.senderId == _currentUserId;
-
-                      // Auto-mark message as read when it appears on screen (if not mine and not already read)
-                      if (!isMine && !msg.isRead) {
-                        WidgetsBinding.instance.addPostFrameCallback((_) {
-                          _markMessageAsRead(msg);
-                        });
-                      }
-
                       return Align(
-                        alignment: isMine
-                            ? Alignment.centerRight
-                            : Alignment.centerLeft,
+                        alignment: isMine ? Alignment.centerRight : Alignment.centerLeft,
                         child: Container(
                           margin: const EdgeInsets.symmetric(vertical: 4),
                           constraints: BoxConstraints(
                             maxWidth: MediaQuery.of(context).size.width * 0.75,
                           ),
                           decoration: BoxDecoration(
-                            color: isMine
-                                ? theme.colorScheme.primary
-                                : theme.cardColor,
+                            color: isMine ? theme.colorScheme.primary : theme.cardColor,
                             borderRadius: BorderRadius.circular(12),
                           ),
-                          padding: const EdgeInsets.symmetric(
-                              horizontal: 12, vertical: 8),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
                           child: Column(
-                            crossAxisAlignment: isMine
-                                ? CrossAxisAlignment.end
-                                : CrossAxisAlignment.start,
+                            crossAxisAlignment: isMine ? CrossAxisAlignment.end : CrossAxisAlignment.start,
                             children: [
-                              if (msg.mediaUrl != null &&
-                                  msg.mediaUrl!.isNotEmpty)
+                              if (msg.mediaUrl != null && msg.mediaUrl!.isNotEmpty)
                                 _buildMediaBubble(msg, isMine, theme)
                               else
-                                GestureDetector(
-                                  onTap: () async {
-                                    final content = msg.content ?? '';
-                                    const prefix = 'FORWARDED_POST:';
-                                    if (content.startsWith(prefix)) {
-                                      try {
-                                        final parts = content.split('|');
-                                        final idPart = parts.first
-                                            .substring(prefix.length);
-                                        final postId = int.tryParse(idPart);
-                                        if (postId != null) {
-                                          final post =
-                                              await ApiService.getPost(postId);
-                                          if (!mounted) return;
-                                          Navigator.push(
-                                              context,
-                                              MaterialPageRoute(
-                                                  builder: (_) =>
-                                                      PostDetailScreen(
-                                                          post: post)));
-                                          return;
-                                        }
-                                      } catch (e) {
-                                        // fallthrough to show text
-                                      }
-                                    }
-                                    // default: do nothing special
-                                  },
-                                  child: Text(
-                                    msg.content,
-                                    style: TextStyle(
-                                      color: isMine
-                                          ? Colors.white
-                                          : theme.textTheme.bodyMedium?.color,
-                                    ),
+                                Text(
+                                  msg.content,
+                                  style: TextStyle(
+                                    color: isMine ? Colors.white : theme.textTheme.bodyMedium?.color,
                                   ),
                                 ),
                               const SizedBox(height: 4),
@@ -599,9 +671,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                                     msg.timeAgo,
                                     style: TextStyle(
                                       fontSize: 11,
-                                      color: isMine
-                                          ? Colors.white70
-                                          : Colors.grey[600],
+                                      color: isMine ? Colors.white70 : Colors.grey[600],
                                     ),
                                   ),
                                   if (isMine) ...[
@@ -619,6 +689,23 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 },
               ),
             ),
+            // Typing indicator (driven by typing stream)
+            StreamBuilder<bool>(
+              stream: _webSocketService.typingStream(chatIdForUi),
+              builder: (context, snapshot) {
+                final isTyping = snapshot.data == true;
+                if (!isTyping) return const SizedBox.shrink();
+                return Container(
+                  width: double.infinity,
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                  color: Colors.transparent,
+                  child: Text(
+                    '${widget.conversation.fullName} is typing…',
+                    style: TextStyle(color: Colors.grey[600], fontStyle: FontStyle.italic),
+                  ),
+                );
+              },
+            ),
             // Message input
             Container(
               padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
@@ -635,6 +722,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                   Expanded(
                     child: TextField(
                       controller: _messageController,
+                      onChanged: _onUserTyping,
                       decoration: InputDecoration(
                         hintText: 'Message...',
                         border: OutlineInputBorder(
@@ -659,7 +747,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       color: Colors.green,
                     ),
                     onPressed:
-                        (!_isLoading && _canSendMessages) ? _sendMessage : null,
+                      (!_isLoading && _canSendMessages) ? _sendMessage : null,
                   ),
                 ],
               ),
@@ -818,22 +906,39 @@ extension _MediaWidgets on _ChatDetailScreenState {
         color: Colors.white70,
       );
     }
+    // Determine delivery/read state for messages sent by current user
+    // Show nothing/pending if not yet delivered, single tick when delivered, double tick when read.
+    final bool delivered = msg.id != 0;
+    final bool read = msg.isRead;
 
-    if (msg.isRead) {
-      // Double tick for read
-      return Icon(
+    Widget child;
+    if (read) {
+      child = Icon(
         Icons.done_all,
+        key: const ValueKey('read'),
+        size: 14,
+        color: Colors.white70,
+      );
+    } else if (delivered) {
+      child = Icon(
+        Icons.done,
+        key: const ValueKey('delivered'),
         size: 14,
         color: Colors.white70,
       );
     } else {
-      // Single tick for sent
-      return Icon(
-        Icons.done,
-        size: 14,
-        color: Colors.white70,
+      child = SizedBox(
+        key: const ValueKey('pending'),
+        width: 14,
+        height: 14,
       );
     }
+
+    return AnimatedSwitcher(
+      duration: const Duration(milliseconds: 240),
+      transitionBuilder: (child, animation) => FadeTransition(opacity: animation, child: child),
+      child: child,
+    );
   }
 }
 

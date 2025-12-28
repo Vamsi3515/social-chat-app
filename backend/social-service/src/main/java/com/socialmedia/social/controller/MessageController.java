@@ -23,6 +23,7 @@ import java.util.List;
 public class MessageController {
 
     private final MessageService messageService;
+    private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
 
     @PostMapping("/messages")
     @ResponseBody
@@ -100,9 +101,54 @@ public class MessageController {
     public void sendMessageViaWebSocket(
             @Payload MessageRequest request,
             SimpMessageHeaderAccessor headerAccessor) {
-        Long userId = (Long) headerAccessor.getSessionAttributes().get("userId");
-        if (userId != null) {
-            messageService.sendMessage(request, userId);
+        try {
+            Object userIdObj = headerAccessor.getSessionAttributes().get("userId");
+            Long userId = null;
+            
+            if (userIdObj != null) {
+                userId = Long.parseLong(userIdObj.toString());
+            }
+            
+            if (userId != null) {
+                System.out.println("[MessageController] WebSocket message from user " + userId + " to " + request.getReceiverId());
+                messageService.sendMessage(request, userId);
+            } else {
+                System.out.println("[MessageController] WebSocket message received but userId not found in session");
+            }
+        } catch (Exception e) {
+            System.out.println("[MessageController] Error in WebSocket send: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    @MessageMapping("/chat.typing")
+    public void handleTypingViaWebSocket(@Payload com.socialmedia.social.dto.TypingRequest request,
+                                         SimpMessageHeaderAccessor headerAccessor) {
+        try {
+            Object userIdObj = headerAccessor.getSessionAttributes().get("userId");
+            Long userId = null;
+            if (userIdObj != null) {
+                userId = Long.parseLong(userIdObj.toString());
+            }
+
+            if (userId != null && request.getReceiverId() != null) {
+                java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                payload.put("type", "typing");
+                payload.put("fromUserId", userId);
+                payload.put("toUserId", request.getReceiverId());
+                payload.put("isTyping", request.getIsTyping() == Boolean.TRUE);
+                payload.put("timestamp", java.time.LocalDateTime.now());
+
+                // Forward typing event to the recipient's notifications queue
+                try {
+                    messagingTemplate.convertAndSendToUser(request.getReceiverId().toString(), "/queue/notifications", payload);
+                } catch (Exception ex) {
+                    System.out.println("[MessageController] Error forwarding typing event: " + ex.getMessage());
+                }
+            }
+        } catch (Exception e) {
+            System.out.println("[MessageController] Error handling typing via WebSocket: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

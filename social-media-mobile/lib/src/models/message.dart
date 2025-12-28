@@ -1,5 +1,6 @@
 class Message {
   final int id;
+  final String? clientMessageId;
   final int senderId;
   final String senderName;
   final String? senderProfilePic;
@@ -8,9 +9,35 @@ class Message {
   final String? mediaUrl;
   final DateTime createdAt;
   final bool isRead;
+  Message copyWith({
+    int? id,
+    int? senderId,
+    String? senderName,
+    String? senderProfilePic,
+    int? recipientId,
+    String? content,
+    String? mediaUrl,
+    DateTime? createdAt,
+    bool? isRead,
+    String? clientMessageId,
+  }) {
+    return Message(
+      id: id ?? this.id,
+      senderId: senderId ?? this.senderId,
+      senderName: senderName ?? this.senderName,
+      senderProfilePic: senderProfilePic ?? this.senderProfilePic,
+      recipientId: recipientId ?? this.recipientId,
+      content: content ?? this.content,
+      mediaUrl: mediaUrl ?? this.mediaUrl,
+      createdAt: createdAt ?? this.createdAt,
+      isRead: isRead ?? this.isRead,
+      clientMessageId: clientMessageId ?? this.clientMessageId,
+    );
+  }
 
   Message({
     required this.id,
+    this.clientMessageId,
     required this.senderId,
     required this.senderName,
     this.senderProfilePic,
@@ -24,6 +51,7 @@ class Message {
   factory Message.fromJson(Map<String, dynamic> json) {
     return Message(
       id: json['id'] as int? ?? 0,
+      clientMessageId: json['messageId'] as String?,
       senderId: json['senderId'] as int? ?? 0,
       senderName: json['senderName'] as String? ?? 'Unknown',
       senderProfilePic: json['senderProfilePictureUrl'] as String?,
@@ -39,10 +67,17 @@ class Message {
   }
 
   String get timeAgo {
-    final now = DateTime.now();
-    final diff = now.difference(createdAt);
+    // Use UTC to avoid timezone issues
+    final now = DateTime.now().toUtc();
+    final messageTime = createdAt.isUtc ? createdAt : createdAt.toUtc();
+    final diff = now.difference(messageTime);
 
-    if (diff.inMinutes < 1) return 'now';
+    // Handle negative durations (clock skew)
+    if (diff.isNegative) {
+      return 'now';
+    }
+
+    if (diff.inSeconds < 60) return 'now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m';
     if (diff.inHours < 24) return '${diff.inHours}h';
     if (diff.inDays < 7) return '${diff.inDays}d';
@@ -100,10 +135,17 @@ class Conversation {
   String get timeAgo {
     if (lastMessageTime == null) return '';
     
-    final now = DateTime.now();
-    final diff = now.difference(lastMessageTime!);
+    // Use UTC to avoid timezone issues
+    final now = DateTime.now().toUtc();
+    final messageTime = lastMessageTime!.isUtc ? lastMessageTime! : lastMessageTime!.toUtc();
+    final diff = now.difference(messageTime);
 
-    if (diff.inMinutes < 1) return 'now';
+    // Handle negative durations (clock skew)
+    if (diff.isNegative) {
+      return 'now';
+    }
+
+    if (diff.inSeconds < 60) return 'now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m';
     if (diff.inHours < 24) return '${diff.inHours}h';
     if (diff.inDays < 7) return '${diff.inDays}d';
