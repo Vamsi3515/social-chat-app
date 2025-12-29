@@ -6,12 +6,71 @@ import '../models/message.dart';
 class ChatStore extends ChangeNotifier {
   // Map from otherUserId to their conversation messages
   final Map<int, List<Message>> _messagesByUser = {};
-  
+
   // Map from userId to online status
   final Map<int, bool> _onlineStatus = {};
-  
+
   // Map from otherUserId to typing status
   final Map<int, bool> _typingStatus = {};
+
+  // Currently open/active chat otherUserId. UI (ChatDetailScreen) sets this
+  // when the chat view is visible; the store will not auto-mark incoming
+  // messages as read — reads are applied explicitly via `markMessagesRead`.
+  int? activeChatUserId;
+  // Record when a conversation became active (opened) so we only auto-mark
+  // messages that arrived while the chat was visible.
+  final Map<int, DateTime> _activeSinceByUser = {};
+
+  /// Mark a conversation as active (user opened chat). Use this instead of
+  /// setting `activeChatUserId` directly so we record an active timestamp.
+  void setActiveChat(int otherUserId) {
+    activeChatUserId = otherUserId;
+    _activeSinceByUser[otherUserId] = DateTime.now().toUtc();
+    notifyListeners();
+  }
+
+  /// Clear the active chat marker for the current UI.
+  void clearActiveChat() {
+    if (activeChatUserId != null) {
+      _activeSinceByUser.remove(activeChatUserId);
+      activeChatUserId = null;
+      notifyListeners();
+    }
+  }
+
+  /// Return the UTC timestamp when `otherUserId` conversation became active,
+  /// or null if it is not active.
+  DateTime? activeSinceFor(int otherUserId) => _activeSinceByUser[otherUserId];
+  int? _currentUserId;
+
+  /// Provide the id of the currently authenticated user so the store can
+  /// perform user-scoped operations (like marking messages addressed to
+  /// the current user as read when no explicit ids are supplied).
+  void setCurrentUserId(int id) {
+    _currentUserId = id;
+  }
+
+  bool _sameMessage(Message a, Message b) {
+    // Prefer clientMessageId for reconciliation
+    if (a.clientMessageId != null &&
+        b.clientMessageId != null &&
+        a.clientMessageId == b.clientMessageId) {
+      return true;
+    }
+
+    // Fallback to server id
+    if (a.id != 0 && b.id != 0 && a.id == b.id) {
+      return true;
+    }
+
+    return false;
+  }
+
+  MessageStatus _resolveStatus(Message m) {
+    if (m.readAt != null) return MessageStatus.read;
+    if (m.id != 0) return MessageStatus.sent;
+    return MessageStatus.sending;
+  }
 
   /// Get messages for a specific user conversation
   List<Message> messagesForUser(int otherUserId) {
@@ -19,7 +78,8 @@ class ChatStore extends ChangeNotifier {
   }
 
   /// Get all conversations (map of otherUserId → messages)
-  Map<int, List<Message>> get allConversations => Map.unmodifiable(_messagesByUser);
+  Map<int, List<Message>> get allConversations =>
+      Map.unmodifiable(_messagesByUser);
 
   /// Get online status for a user
   bool isUserOnline(int userId) {
@@ -37,24 +97,86 @@ class ChatStore extends ChangeNotifier {
   /// Add an incoming message (from WebSocket or REST)
   void addIncomingMessage(Message msg, int currentUserId) {
     // Compute otherUserId: if we sent it, otherId = receiver; else otherId = sender
-    final otherUserId = (msg.senderId == currentUserId) ? msg.recipientId : msg.senderId;
-    
+    final otherUserId =
+        (msg.senderId == currentUserId) ? msg.recipientId : msg.senderId;
+
     final messages = _messagesByUser.putIfAbsent(otherUserId, () => []);
-    
-    // Avoid duplicates by clientMessageId or id
-    final exists = messages.any((m) =>
-        (m.clientMessageId != null && m.clientMessageId == msg.clientMessageId) ||
-        (m.id != 0 && m.id == msg.id));
-    
-    if (!exists) {
-      messages.add(msg);
-      notifyListeners();
+
+    // Reconcile message: find existing by id or clientMessageId
+    int existingIndex = -1;
+    for (var i = 0; i < messages.length; i++) {
+      if (_sameMessage(messages[i], msg)) {
+        existingIndex = i;
+        break;
+      }
     }
+
+    // If we didn't find a match but incoming has a clientMessageId, try to
+    // find an optimistic message previously inserted with that
+    // clientMessageId and reconcile it. This covers server frames that echo
+    // the client id (with or without server id).
+    if (existingIndex < 0 && msg.clientMessageId != null) {
+      for (var i = 0; i < messages.length; i++) {
+        final m = messages[i];
+        if (m.clientMessageId != null && m.clientMessageId == msg.clientMessageId) {
+          existingIndex = i;
+          break;
+        }
+      }
+    }
+
+    // Prepare incoming message with explicit resolved status. Do NOT auto-mark
+    // as read here; read receipts are applied explicitly by the UI when the
+    // chat is visible (via `markMessagesRead`).
+    Message incoming = msg.copyWith(status: _resolveStatus(msg));
+
+    // If we are reconciling an optimistic message (existingIndex >= 0),
+    // preserve the optimistic `clientMessageId` if server payload omitted it
+    // and ensure the status transitions to `sent` when server id is present.
+    if (existingIndex >= 0) {
+      final existing = messages[existingIndex];
+      if ((incoming.clientMessageId == null || incoming.clientMessageId!.isEmpty) &&
+          existing.clientMessageId != null && existing.clientMessageId!.isNotEmpty) {
+        incoming = incoming.copyWith(clientMessageId: existing.clientMessageId);
+      }
+      // If server acknowledged with id, move to sent
+      if (incoming.id != 0) {
+        incoming = incoming.copyWith(status: MessageStatus.sent);
+      }
+    }
+
+    if (existingIndex >= 0) {
+      // Replace existing message (reconciliation)
+      messages[existingIndex] = incoming;
+      print('[CHATSTORE] reconcile message otherUserId=$otherUserId clientId=${incoming.clientMessageId} id=${incoming.id}');
+    } else {
+      // Insert new message only if not present
+      messages.add(incoming);
+      print('[CHATSTORE] insert incoming otherUserId=$otherUserId clientId=${incoming.clientMessageId} id=${incoming.id}');
+    }
+
+    // After any modification, sort by createdAt ascending
+    messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+
+    // Do not mutate read state here. The UI (ChatDetailScreen) is responsible
+    // for calling `markMessagesRead` when the conversation becomes visible.
+
+    notifyListeners();
+    // Debug: report unread count for this conversation for current user
+    try {
+      final uc = (_currentUserId != null && _currentUserId != 0) ? _currentUserId! : null;
+      final ucount = unreadCountForConversation(otherUserId, uc);
+      print('[CHATSTORE] after insert otherUser=$otherUserId unread=$ucount currentUser=$_currentUserId');
+    } catch (_) {}
   }
 
   /// Add an outgoing message (optimistic or confirmed)
   void addOutgoingMessage(Message msg, int currentUserId) {
-    addIncomingMessage(msg, currentUserId);
+    // Optimistic insert: ensure status is sending and id==0
+    final optimistic = msg.copyWith(
+        status: MessageStatus.sending, id: msg.id == 0 ? 0 : msg.id);
+    // Insert or reconcile optimistically
+    addIncomingMessage(optimistic, currentUserId);
   }
 
   /// Add multiple initial messages (from REST load)
@@ -62,46 +184,91 @@ class ChatStore extends ChangeNotifier {
     final buf = _messagesByUser.putIfAbsent(otherUserId, () => []);
     var changed = false;
     for (var msg in messages) {
-      final exists = buf.any((m) =>
-          (m.clientMessageId != null && m.clientMessageId == msg.clientMessageId) ||
-          (m.id != 0 && m.id == msg.id));
-      if (!exists) {
-        buf.add(msg);
+      // Use reconciliation: replace if exists (by identity), insert otherwise
+      int existingIndex = -1;
+      for (var i = 0; i < buf.length; i++) {
+        if (_sameMessage(buf[i], msg)) {
+          existingIndex = i;
+          break;
+        }
+      }
+      Message incoming = msg.copyWith(status: _resolveStatus(msg));
+      if (existingIndex >= 0) {
+        buf[existingIndex] = incoming;
+        changed = true;
+      } else {
+        buf.add(incoming);
         changed = true;
       }
     }
     if (changed) {
+      buf.sort((a, b) => a.createdAt.compareTo(b.createdAt));
       notifyListeners();
     }
   }
 
   /// Mark messages as read in the store (update isRead flag)
-  void markMessagesRead(int otherUserId, {List<int>? messageIds, List<String>? clientMessageIds}) {
+
+  void markMessagesRead(int otherUserId,
+      {List<int>? messageIds, List<String>? clientMessageIds, int? currentUserId}) {
     final messages = _messagesByUser[otherUserId];
     if (messages == null || messages.isEmpty) return;
 
-    var changed = false;
-    if (messageIds != null && messageIds.isNotEmpty) {
-      for (var id in messageIds) {
-        final idx = messages.indexWhere((m) => m.id == id);
-        if (idx >= 0 && !messages[idx].isRead) {
-          messages[idx] = messages[idx].copyWith(isRead: true);
-          changed = true;
-        }
-      }
+    final now = DateTime.now().toUtc();
+    bool changed = false;
+
+    final idsSet = (messageIds != null) ? Set<int>.from(messageIds) : <int>{};
+    final clientIdsSet = (clientMessageIds != null) ? Set<String>.from(clientMessageIds) : <String>{};
+
+    // Determine effective current user id: prefer explicit param, otherwise stored value
+    final effCurrentUserId = currentUserId ?? _currentUserId;
+
+    if (effCurrentUserId == null) {
+      // Without a known current user we cannot safely mark messages as read.
+      print('[CHATSTORE] markMessagesRead called without currentUserId — no action taken');
+      return;
     }
-    if (clientMessageIds != null && clientMessageIds.isNotEmpty) {
-      for (var cid in clientMessageIds) {
-        final idx = messages.indexWhere((m) => m.clientMessageId == cid);
-        if (idx >= 0 && !messages[idx].isRead) {
-          messages[idx] = messages[idx].copyWith(isRead: true);
-          changed = true;
-        }
+
+    int markedCount = 0;
+    final newList = messages.map((m) {
+      bool shouldMark = false;
+
+      // If specific ids provided, mark only those matching messages (by id or client id)
+      if (idsSet.isNotEmpty || clientIdsSet.isNotEmpty) {
+        final matchesId = idsSet.isNotEmpty && idsSet.contains(m.id);
+        final matchesClientId = clientIdsSet.isNotEmpty && m.clientMessageId != null && clientIdsSet.contains(m.clientMessageId);
+        shouldMark = (matchesId || matchesClientId) && m.readAt == null;
+      } else {
+        // No ids provided: mark ALL unread messages in this conversation
+        // that were addressed to the current user.
+        shouldMark = (m.recipientId == effCurrentUserId && m.readAt == null);
       }
-    }
+
+      if (shouldMark) {
+        changed = true;
+        markedCount += 1;
+        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+      }
+      return m;
+    }).toList();
+
     if (changed) {
+      _messagesByUser[otherUserId] = newList..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      print('[CHATSTORE] markMessagesRead applied for otherUserId=$otherUserId marked=$markedCount');
       notifyListeners();
     }
+  }
+
+  /// Return unread count for a conversation for the current user
+  int unreadCountForConversation(int otherUserId, [int? currentUserId]) {
+    final effCurrentUserId = currentUserId ?? _currentUserId;
+    if (effCurrentUserId == null) return 0;
+    final msgs = _messagesByUser[otherUserId];
+    if (msgs == null || msgs.isEmpty) return 0;
+    // Unread is derived only from message state: recipient is current user and readAt==null
+    return msgs
+        .where((m) => m.recipientId == effCurrentUserId && m.readAt == null)
+        .length;
   }
 
   /// Set user online/offline status

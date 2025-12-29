@@ -7,7 +7,6 @@ import '../config/api_config.dart';
 import '../models/message.dart';
 import '../state/chat_store.dart';
 
-typedef OnMessageReceived = void Function(Message message);
 typedef OnConnectionChanged = void Function(bool isConnected);
 typedef OnNotificationReceived = void Function(Map<String, dynamic> notification);
 
@@ -19,22 +18,10 @@ class ChatWebSocketService {
   Completer<void>? _connectCompleter;
   Completer<void>? _readyCompleter;
   ChatStore? _chatStore;
-  final Map<int, List<OnMessageReceived>> _messageListeners = {};
-  final Map<int, List<Message>> _pendingMessages = {};
-  // Controllers keyed by otherUserId (the other participant in a 1:1 chat).
-  final Map<int, StreamController<Message>> _conversationControllers = {};
-  final Map<int, StreamController<bool>> _typingControllers = {};
-  // Maintain in-memory message buffers per otherUserId and a stream of the whole list
-  final Map<int, List<Message>> _conversationBuffers = {};
-  final Map<int, StreamController<List<Message>>> _conversationListControllers = {};
-  final Set<int> _activeConversationSubscriptions = {};
-  final Map<int, bool> _subscriptionReady = {};
-  final Map<int, bool> _presence = {};
-  final StreamController<Map<int, bool>> _presenceController = StreamController<Map<int, bool>>.broadcast();
   final List<OnConnectionChanged> _connectionListeners = [];
   final List<OnNotificationReceived> _notificationListeners = [];
   int _currentUserId = 0;
-  bool _userQueueSubscribed = false;
+  
   bool _notificationQueueSubscribed = false;
 
   factory ChatWebSocketService() {
@@ -46,6 +33,14 @@ class ChatWebSocketService {
   /// Inject ChatStore instance (call once at app initialization)
   void setChatStore(ChatStore store) {
     _chatStore = store;
+    // Inform ChatStore of current user id if known
+    try {
+      print('[WS] ChatStore injected currentUser=$_currentUserId');
+      if (_currentUserId != 0) {
+        _chatStore?.setCurrentUserId(_currentUserId);
+        print('[WS] ChatStore.setCurrentUserId=$_currentUserId');
+      }
+    } catch (_) {}
   }
 
   bool get isConnected => _isConnected;
@@ -55,7 +50,6 @@ class ChatWebSocketService {
 
     final wsUrl = ApiConfig.wsUrl;
     _currentUserId = userId;
-    _userQueueSubscribed = false;
 
     // Prepare a completer so callers can await until the STOMP client is fully connected
     _connectCompleter = Completer<void>();
@@ -103,10 +97,11 @@ class ChatWebSocketService {
     print('[WS] currentUserId=$_currentUserId');
     // Mark current user as online in ChatStore
     try {
-      _presence[_currentUserId] = true;
       _chatStore?.setUserOnline(_currentUserId, true);
-      _presenceController.add(Map<int, bool>.from(_presence));
-      print('[PRESENCE] userId=${_currentUserId} ONLINE');
+    } catch (_) {}
+    // Inform ChatStore which user is current so it can mark reads correctly
+    try {
+      if (_currentUserId != 0) _chatStore?.setCurrentUserId(_currentUserId);
     } catch (_) {}
     
     // Subscribe to personal user queue for direct messages
@@ -162,33 +157,29 @@ class ChatWebSocketService {
       }
     } catch (_) {}
 
-    // Subscribe to presence topic once connected
+    // Subscribe to presence topic once connected and update ChatStore only
     try {
       _stompClient.subscribe(
         destination: '/topic/presence',
         callback: (frame) {
           try {
+            print('[PRESENCE] frame=${frame.body}');
             final data = json.decode(frame.body ?? '{}');
             if (data is Map<String, dynamic>) {
               final type = data['type'] as String? ?? '';
-              final userIdDynamic = data['userId'];
+              final userIdDynamic = data['userId'] ?? data['user_id'] ?? data['user'];
               final userId = (userIdDynamic is int)
                   ? userIdDynamic
                   : int.tryParse(userIdDynamic?.toString() ?? '0') ?? 0;
-                if (type == 'USER_CONNECTED') {
-                  _presence[userId] = true;
-                  _chatStore?.setUserOnline(userId, true);
-                  _presenceController.add(Map<int, bool>.from(_presence));
-                  print('[PRESENCE] userId=$userId ONLINE');
-                } else if (type == 'USER_DISCONNECTED') {
-                  _presence[userId] = false;
-                  _chatStore?.setUserOnline(userId, false);
-                  _presenceController.add(Map<int, bool>.from(_presence));
-                  print('[PRESENCE] userId=$userId OFFLINE');
-                }
+              print('[PRESENCE] parsed type=$type userId=$userId');
+              if (type == 'USER_CONNECTED') {
+                _chatStore?.setUserOnline(userId, true);
+              } else if (type == 'USER_DISCONNECTED') {
+                _chatStore?.setUserOnline(userId, false);
+              }
             }
           } catch (e, st) {
-              print('[PRESENCE] UPDATE parse_error: $e\n$st');
+            print('[PRESENCE] UPDATE parse_error: $e\n$st');
           }
         },
       );
@@ -205,236 +196,88 @@ class ChatWebSocketService {
     } catch (_) {}
   }
 
-  /// Returns a stream of presence updates. The stream immediately emits the
-  /// current presence snapshot (so subscribers do not have to wait for the
-  /// next presence event) and then yields subsequent updates.
-  Stream<Map<int, bool>> presenceStream() async* {
-    yield Map<int, bool>.from(_presence);
-    yield* _presenceController.stream;
-  }
-
-  /// Synchronously return the current presence snapshot.
-  Map<int, bool> getPresenceSnapshot() {
-    return Map<int, bool>.from(_presence);
-  }
-
-  /// Future that completes when the STOMP connection is established and primary
-  /// subscriptions (user/presence) have been initiated. Useful for app-root
-  /// initialization to ensure readiness before screens subscribe.
+  /// Read receipts, presence, typing and conversation state are owned by
+  /// `ChatStore`. WebSocketService does not expose per-conversation streams.
   Future<void> get readyFuture async {
     if (_isConnected && (_readyCompleter == null || _readyCompleter!.isCompleted)) return;
     _readyCompleter ??= Completer<void>();
     return _readyCompleter!.future;
   }
 
-  /// Returns a broadcast stream for a specific chatId. Creates subscription to
-  /// `/topic/chat/{chatId}` on first access.
-  Stream<Message> chatStream(int chatId) {
-    // chatId here is the other user's id (otherUserId) for 1:1 chats.
-    final otherUserId = chatId;
-    if (!_conversationControllers.containsKey(otherUserId)) {
-      final controller = StreamController<Message>.broadcast();
-      _conversationControllers[otherUserId] = controller;
-
-      // Ensure STOMP subscription to server topic for this chat id (destination may vary server-side)
-      try {
-        _stompClient.subscribe(
-          destination: '/topic/chat/$otherUserId',
-          callback: (frame) {
-            try {
-              final data = json.decode(frame.body ?? '{}');
-              if (data is Map<String, dynamic>) {
-                final type = data['type'] as String? ?? '';
-
-                if (type == 'TYPING_START' || type == 'TYPING_STOP') {
-                  // typing event contains `userId` (sender). Determine otherUserId using sender/receiver semantics.
-                  final userIdDynamic = data['userId'];
-                  final eventUserId = (userIdDynamic is int)
-                      ? userIdDynamic
-                      : int.tryParse(userIdDynamic?.toString() ?? '0') ?? 0;
-
-                  // Try to extract recipientId if present in payload using common keys
-                  int recipientId = 0;
-                  final rec = data['receiverId'] ?? data['recipientId'] ?? data['to'] ?? data['recipient'];
-                  if (rec is int) recipientId = rec;
-                  else if (rec != null) recipientId = int.tryParse(rec.toString()) ?? 0;
-
-                  // Compute otherUserId for routing
-                  final routedOtherId = (eventUserId == _currentUserId && recipientId != 0) ? recipientId : eventUserId;
-
-                  // Ensure typing controller exists for routed other user
-                  if (!_typingControllers.containsKey(routedOtherId)) {
-                    _typingControllers[routedOtherId] = StreamController<bool>.broadcast();
-                  }
-
-                  final isTyping = (type == 'TYPING_START');
-                  if (eventUserId == _currentUserId) {
-                    print('[TYPING] ignored_self userId=$eventUserId');
-                    return; // do not add echo to UI typing
-                  }
-                  print('[TYPING] UPDATE routedChat otherUser=$routedOtherId user=$eventUserId isTyping=$isTyping');
-                  _typingControllers[routedOtherId]!.add(isTyping);
-                  return; // do not treat as message
-                }
-
-                // Otherwise assume it's a message; parse and route by otherUserId
-                final msg = Message.fromJson(data as Map<String, dynamic>);
-                final routedOtherId = (msg.senderId == _currentUserId) ? msg.recipientId : msg.senderId;
-
-                // add to the conversation controller for the routed other user
-                final convController = _conversationControllers[routedOtherId];
-                if (convController != null && !convController.isClosed) {
-                  convController.add(msg);
-                } else {
-                  // If no controller exists for routed other user, create one and add
-                  final c = StreamController<Message>.broadcast();
-                  _conversationControllers[routedOtherId] = c;
-                  c.add(msg);
-                }
-
-                // Update ChatStore with incoming message
-                _chatStore?.addIncomingMessage(msg, _currentUserId);
-
-                // Update the buffered conversation list and emit to list subscribers
-                final buf = _conversationBuffers.putIfAbsent(routedOtherId, () => <Message>[]);
-                // avoid duplicates by clientMessageId or id
-                final exists = buf.any((m) => (m.clientMessageId != null && m.clientMessageId == msg.clientMessageId) || (m.id != 0 && m.id == msg.id));
-                if (!exists) {
-                  buf.add(msg);
-                  // ensure list controller exists and emit snapshot
-                  final listCtrl = _conversationListControllers.putIfAbsent(routedOtherId, () => StreamController<List<Message>>.broadcast());
-                  try {
-                    listCtrl.add(List<Message>.from(buf));
-                  } catch (_) {}
-                }
-              }
-            } catch (e, st) {
-              print('[CHAT] MESSAGE_IN parse_error dest=$otherUserId: $e\n$st');
-            }
-          },
-        );
-
-        // mark this chat subscription as ready so UI can enable sending to the other user
-        _subscriptionReady[otherUserId] = true;
-        _activeConversationSubscriptions.add(otherUserId);
-        print('[WS] SUBSCRIBED /topic/chat/$otherUserId');
-        print('[WS] CHAT_SUBSCRIBED otherUser=$otherUserId');
-      } catch (e) {
-        print('[WS] SUBSCRIBE_ERROR /topic/chat/$otherUserId error=$e');
-      }
-    }
-    return _conversationControllers[otherUserId]!.stream;
-  }
-
-  /// Returns a stream of the entire message list for a conversation (otherUserId).
-  /// The stream emits the current buffered list immediately and subsequent updates.
-  Stream<List<Message>> messagesForUser(int otherUserId) {
-    final buf = _conversationBuffers.putIfAbsent(otherUserId, () => <Message>[]);
-    final ctrl = _conversationListControllers.putIfAbsent(otherUserId, () => StreamController<List<Message>>.broadcast());
-    // emit current snapshot asynchronously
-    Future.microtask(() => ctrl.add(List<Message>.from(buf)));
-    return ctrl.stream;
-  }
-
-  /// Return a copy of the buffered conversation messages for `otherUserId`.
-  List<Message> getConversationSnapshot(int otherUserId) {
-    final buf = _conversationBuffers[otherUserId];
-    return buf != null ? List<Message>.from(buf) : <Message>[];
-  }
-
-  /// Apply read receipts to the buffered conversation list and emit updated snapshots.
-  void applyReadReceipts(int otherUserId, {List<int>? messageIds, List<String>? clientMessageIds}) {
-    final buf = _conversationBuffers[otherUserId];
-    if (buf == null || buf.isEmpty) return;
-    var changed = false;
-    if (messageIds != null && messageIds.isNotEmpty) {
-      for (var id in messageIds) {
-        final idx = buf.indexWhere((m) => m.id == id);
-        if (idx >= 0 && !buf[idx].isRead) {
-          final m = buf[idx];
-          buf[idx] = m.copyWith(isRead: true);
-          changed = true;
-        }
-      }
-    }
-    if (clientMessageIds != null && clientMessageIds.isNotEmpty) {
-      for (var cid in clientMessageIds) {
-        final idx = buf.indexWhere((m) => m.clientMessageId == cid);
-        if (idx >= 0 && !buf[idx].isRead) {
-          final m = buf[idx];
-          buf[idx] = m.copyWith(isRead: true);
-          changed = true;
-        }
-      }
-    }
-    if (changed) {
-      final listCtrl = _conversationListControllers.putIfAbsent(otherUserId, () => StreamController<List<Message>>.broadcast());
-      try {
-        listCtrl.add(List<Message>.from(buf));
-      } catch (_) {}
-    }
-  }
-
-  /// Stream of typing events (true == typing, false == stopped) for a chatId
-  Stream<bool> typingStream(int chatId) {
-    final otherUserId = chatId;
-    if (!_typingControllers.containsKey(otherUserId)) {
-      _typingControllers[otherUserId] = StreamController<bool>.broadcast();
-    }
-    return _typingControllers[otherUserId]!.stream;
-  }
-
   /// Add initial messages (e.g., loaded once via REST) into the chat stream.
   void addInitialMessages(int chatId, List<Message> messages) {
     final otherUserId = chatId;
-    // populate ChatStore
+    // Populate ChatStore only. `ChatStore` is the single source of truth.
     _chatStore?.addInitialMessages(otherUserId, messages);
-
-    // populate buffer and emit list snapshot
-    final buf = _conversationBuffers.putIfAbsent(otherUserId, () => <Message>[]);
-    for (var m in messages) {
-      final exists = buf.any((x) => (x.clientMessageId != null && x.clientMessageId == m.clientMessageId) || (x.id != 0 && x.id == m.id));
-      if (!exists) buf.add(m);
-    }
-    final listCtrl = _conversationListControllers.putIfAbsent(otherUserId, () => StreamController<List<Message>>.broadcast());
-    listCtrl.add(List<Message>.from(buf));
-
-    // also forward individual messages to per-message stream controllers for compatibility
-    final controller = _conversationControllers[otherUserId] ??= StreamController<Message>.broadcast();
-    for (var m in messages) controller.add(m);
   }
 
   /// Add an optimistic message locally to the chat stream (before server ACK).
   void addOptimisticMessage(int chatId, Message message) {
     final otherUserId = chatId;
-    // add to ChatStore
+    // Add to ChatStore only (optimistic insert). UI reads from ChatStore.
     _chatStore?.addOutgoingMessage(message, _currentUserId);
-
-    // add to per-message stream
-    final controller = _conversationControllers[otherUserId];
-    if (controller != null && !controller.isClosed) {
-      controller.add(message);
-    }
-    // add to buffer and emit updated list
-    final buf = _conversationBuffers.putIfAbsent(otherUserId, () => <Message>[]);
-    final exists = buf.any((m) => (m.clientMessageId != null && m.clientMessageId == message.clientMessageId) || (m.id != 0 && m.id == message.id));
-    if (!exists) {
-      buf.add(message);
-      final listCtrl = _conversationListControllers.putIfAbsent(otherUserId, () => StreamController<List<Message>>.broadcast());
-      try {
-        listCtrl.add(List<Message>.from(buf));
-      } catch (_) {}
-    }
   }
 
   // Shared handler for incoming message frames (used by both /user and /topic subscriptions)
   void _handleIncomingMessageFrame(StompFrame frame) {
     try {
-      print('[CHAT] MESSAGE_IN frame=${frame.body}');
+      print('[CHAT] MESSAGE_IN raw=${frame.body}');
       final data = json.decode(frame.body ?? '{}');
 
-      // Handle typing events that may arrive on the user queue
+      // Dump top-level keys to help debug field-name mismatches
+      if (data is Map<String, dynamic>) {
+        print('[CHAT] MESSAGE_IN keys=${data.keys.toList()}');
+      }
+
+      // Handle typing events and control frames that may arrive on the user queue
       final type = (data is Map<String, dynamic>) ? (data['type'] as String? ?? '') : '';
+      // Handle MESSAGE_READ (read receipts) frames
+      if (type == 'MESSAGE_READ') {
+        try {
+          print('[READ] raw=${frame.body} parsedType=$type');
+          final chatIdDynamic = data['chatId'];
+          final readerIdDynamic = data['readerId'];
+          final chatId = (chatIdDynamic is int) ? chatIdDynamic : int.tryParse(chatIdDynamic?.toString() ?? '0') ?? 0;
+          final readerId = (readerIdDynamic is int) ? readerIdDynamic : int.tryParse(readerIdDynamic?.toString() ?? '0') ?? 0;
+          // Determine otherUserId: if reader is current user, then I read
+          // messages sent by the other person => infer senderId from chat messages
+          int otherUserId = 0;
+          if (readerId == _currentUserId) {
+            // Try to infer senderId from existing messages in that chat
+            final msgs = _chatStore?.messagesForUser(chatId) ?? [];
+            int inferred = 0;
+            for (var m in msgs) {
+              if (m.senderId != _currentUserId) {
+                inferred = m.senderId;
+                break;
+              }
+            }
+            otherUserId = inferred != 0 ? inferred : chatId;
+          } else {
+            otherUserId = readerId;
+          }
+
+          final idsDynamic = data['messageIds'];
+          final clientIdsDynamic = data['clientMessageIds'];
+          final ids = (idsDynamic is List) ? idsDynamic.map((e) => (e is int) ? e : int.tryParse(e.toString()) ?? 0).toList() : <int>[];
+          final clientIds = (clientIdsDynamic is List) ? clientIdsDynamic.map((e) => e?.toString() ?? '').where((s) => s.isNotEmpty).toList() : <String>[];
+
+          if (ids.isNotEmpty || clientIds.isNotEmpty) {
+            _chatStore?.markMessagesRead(otherUserId,
+                messageIds: ids.isNotEmpty ? ids : null,
+                clientMessageIds: clientIds.isNotEmpty ? clientIds : null,
+                currentUserId: _currentUserId != 0 ? _currentUserId : null);
+            print('[READ] applied chatId=$chatId reader=$readerId otherUser=$otherUserId ids=${ids} clientIds=${clientIds}');
+          } else {
+            // No ids provided: mark all unread messages for this conversation as read
+            _chatStore?.markMessagesRead(otherUserId, currentUserId: _currentUserId != 0 ? _currentUserId : null);
+            print('[READ] applied chatId=$chatId reader=$readerId otherUser=$otherUserId ALL');
+          }
+        } catch (e, st) {
+          print('[READ] parse_error: $e\n$st');
+        }
+        return;
+      }
       if (type == 'TYPING_START' || type == 'TYPING_STOP') {
         final userIdDynamic = data['userId'];
         final eventUserId = (userIdDynamic is int) ? userIdDynamic : int.tryParse(userIdDynamic?.toString() ?? '0') ?? 0;
@@ -443,9 +286,6 @@ class ChatWebSocketService {
         if (rec is int) recipientId = rec; else if (rec != null) recipientId = int.tryParse(rec.toString()) ?? 0;
         final routedOtherId = (eventUserId == _currentUserId && recipientId != 0) ? recipientId : eventUserId;
 
-        if (!_typingControllers.containsKey(routedOtherId)) {
-          _typingControllers[routedOtherId] = StreamController<bool>.broadcast();
-        }
         final isTyping = (type == 'TYPING_START');
         if (eventUserId == _currentUserId) {
           print('[TYPING] ignored_self userId=$eventUserId');
@@ -453,58 +293,61 @@ class ChatWebSocketService {
         }
         print('[TYPING] UPDATE routedChat otherUser=$routedOtherId user=$eventUserId isTyping=$isTyping');
         _chatStore?.setTyping(routedOtherId, isTyping);
-        _typingControllers[routedOtherId]!.add(isTyping);
         return;
       }
 
       // Otherwise treat as a message-like frame
       final msgData = data as Map<String, dynamic>;
-      final message = Message.fromJson(msgData);
-      print('[CHAT] MESSAGE_IN id=${message.id} from=${message.senderId} to=${message.recipientId}');
+      // Print important message-like fields that often differ between servers
+      print('[CHAT] MESSAGE_IN_FIELDS idField=${msgData['id'] ?? msgData['messageId'] ?? msgData['message_id']} clientField=${msgData['clientMessageId'] ?? msgData['messageId'] ?? msgData['message_id'] ?? msgData['messageId']} readAt=${msgData['readAt'] ?? msgData['read_at']} sender=${msgData['senderId'] ?? msgData['sender_id']} recipient=${msgData['recipientId'] ?? msgData['receiverId'] ?? msgData['receiver_id']}');
+      var message = Message.fromJson(msgData);
+      // If server explicitly sent a MESSAGE_RECEIVED control frame, treat
+      // this as the server ACK for delivery and move status to `sent` so
+      // UI transitions from ⏰ -> ✓ correctly even when no numeric id is present.
+      if (type == 'MESSAGE_RECEIVED') {
+        message = message.copyWith(status: MessageStatus.sent);
+      }
+      print('[CHAT] MESSAGE_PARSED id=${message.id} clientId=${message.clientMessageId} from=${message.senderId} to=${message.recipientId} readAt=${message.readAt} status=${message.status}');
 
       final otherId = (message.senderId == _currentUserId) ? message.recipientId : message.senderId;
 
-      // Deliver to any legacy per-conversation message listeners
-      final listeners = _messageListeners[otherId];
-      if (listeners != null && listeners.isNotEmpty) {
-        print('[CHAT] DISPATCH id=${message.id} toListeners=${listeners.length} otherId=$otherId');
-        for (var listener in listeners) {
-          try {
-            listener(message);
-          } catch (e) {
-            print('[CHAT] LISTENER_ERROR $e');
-          }
-        }
-      }
+      // Legacy per-conversation listeners removed; ChatStore receives messages.
 
-      // Add to ChatStore first (global state)
+      // Update ChatStore only; do not retain any per-screen listeners or pending queues.
       _chatStore?.addIncomingMessage(message, _currentUserId);
 
-      // Also ensure the global conversation buffer is updated so UI streams always receive messages
-      final buf = _conversationBuffers.putIfAbsent(otherId, () => <Message>[]);
-      final exists = buf.any((m) => (m.clientMessageId != null && m.clientMessageId == message.clientMessageId) || (m.id != 0 && m.id == message.id));
-      if (!exists) {
-        buf.add(message);
-        final listCtrl = _conversationListControllers.putIfAbsent(otherId, () => StreamController<List<Message>>.broadcast());
-        try {
-          listCtrl.add(List<Message>.from(buf));
-        } catch (_) {}
-      }
-
-      // Also forward to per-message conversation controller if present
-      final convController = _conversationControllers[otherId];
-      if (convController != null && !convController.isClosed) {
-        convController.add(message);
-      }
-
-      // If there were no legacy listeners, keep pending for backward compatibility
-      if (listeners == null || listeners.isEmpty) {
-        print('[CHAT] NO_LISTENERS otherId=$otherId; storing to pending');
-        if (!_pendingMessages.containsKey(otherId)) {
-          _pendingMessages[otherId] = [];
+      // If the conversation is currently open in the UI and this message is
+      // addressed to the current user, mark this specific message as read
+      // immediately and notify the server — but only if the message arrived
+      // after the conversation became active. This prevents messages that
+      // arrived while the chat was closed from being auto-marked.
+      try {
+        if (_chatStore != null && _currentUserId != 0 && _chatStore!.activeChatUserId == otherId && message.recipientId == _currentUserId) {
+          final activeSince = _chatStore!.activeSinceFor(otherId);
+          final msgTime = message.createdAt.toUtc();
+          final shouldAutoMark = (activeSince != null) ? !msgTime.isBefore(activeSince) : false;
+          print('[READ] auto-mark check chat=$otherId activeSince=$activeSince msgTime=$msgTime shouldAutoMark=$shouldAutoMark');
+          if (shouldAutoMark) {
+            // Prefer server id if present, otherwise use clientMessageId
+            if (message.id != 0) {
+              _chatStore!.markMessagesRead(otherId, messageIds: [message.id], currentUserId: _currentUserId);
+              // Best-effort notify server; do not await
+              sendMessageRead(otherId, messageIds: [message.id]);
+              print('[READ] auto-marked id=${message.id} chat=$otherId');
+            } else if (message.clientMessageId != null && message.clientMessageId!.isNotEmpty) {
+              _chatStore!.markMessagesRead(otherId, clientMessageIds: [message.clientMessageId!], currentUserId: _currentUserId);
+              sendMessageRead(otherId, clientMessageIds: [message.clientMessageId!]);
+              print('[READ] auto-marked cid=${message.clientMessageId} chat=$otherId');
+            }
+          } else {
+            print('[READ] skipped auto-mark chat=$otherId msgTime=$msgTime activeSince=$activeSince');
+          }
         }
-        _pendingMessages[otherId]!.add(message);
+      } catch (e, st) {
+        print('[READ] auto-mark error: $e\n$st');
       }
+
+      // No legacy listener handling: ChatStore owns message delivery.
     } catch (e, st) {
       print('[CHAT] MESSAGE_IN parse_error: $e\n$st');
     }
@@ -514,6 +357,10 @@ class ChatWebSocketService {
     print('[WS] DISCONNECTED');
     _isConnected = false;
     _notifyConnectionListeners(false);
+    // Mark current user offline in ChatStore
+    try {
+      if (_currentUserId != 0) _chatStore?.setUserOnline(_currentUserId, false);
+    } catch (_) {}
   }
 
   void _onStompError(StompFrame frame) {
@@ -524,78 +371,13 @@ class ChatWebSocketService {
     print('[WS] ERROR $error');
     _isConnected = false;
     _notifyConnectionListeners(false);
+    // Mark current user offline on websocket error
+    try {
+      if (_currentUserId != 0) _chatStore?.setUserOnline(_currentUserId, false);
+    } catch (_) {}
   }
 
-  /// Subscribe to messages for a specific conversation
-  void subscribeToConversation(
-    int otherUserId,
-    OnMessageReceived onMessageReceived,
-  ) {
-    if (!_isConnected) {
-      print('[WS] NOT_CONNECTED cannot subscribe to conversation otherUserId=$otherUserId');
-      return;
-    }
-
-    // Add listener
-    if (!_messageListeners.containsKey(otherUserId)) {
-      _messageListeners[otherUserId] = [];
-    }
-    _messageListeners[otherUserId]!.add(onMessageReceived);
-
-    // If there are pending messages that arrived before subscription, flush them
-    final pending = _pendingMessages[otherUserId];
-    if (pending != null && pending.isNotEmpty) {
-      print('[CHAT] FLUSH_PENDING count=${pending.length} otherUserId=$otherUserId');
-      for (var m in pending) {
-        try {
-          onMessageReceived(m);
-        } catch (e) {
-          print('[CHAT] PENDING_LISTENER_ERROR $e');
-        }
-      }
-      _pendingMessages.remove(otherUserId);
-    }
-
-    // Subscribe once to the user message queue and fan-out to the right conversation listeners.
-    if (!_userQueueSubscribed) {
-      _stompClient.subscribe(
-        destination: '/user/queue/messages',
-        callback: (frame) {
-          try {
-            print('[CHAT] MESSAGE_IN frame=${frame.body}');
-            final msgData = json.decode(frame.body ?? '{}');
-            final message = Message.fromJson(msgData);
-            print('[CHAT] MESSAGE_IN id=${message.id} from=${message.senderId} to=${message.recipientId}');
-
-            // Determine the other participant of this message relative to current user
-            final otherId = (message.senderId == _currentUserId)
-                ? message.recipientId
-                : message.senderId;
-
-            final listeners = _messageListeners[otherId];
-            if (listeners != null) {
-              print('[CHAT] DISPATCH id=${message.id} listeners=${listeners.length} otherId=$otherId');
-              for (var listener in listeners) {
-                try {
-                  listener(message);
-                } catch (e) {
-                  print('[CHAT] LISTENER_ERROR $e');
-                }
-              }
-            } else {
-              print('[CHAT] NO_LISTENERS otherId=$otherId');
-            }
-          } catch (e, st) {
-            print('[CHAT] MESSAGE_IN parse_error: $e\n$st');
-          }
-        },
-      );
-      _userQueueSubscribed = true;
-      print('[WS] SUBSCRIBED /user/queue/messages');
-    }
-
-    print('[WS] ADDED_LISTENER otherUserId=$otherUserId');
-  }
+  // Per-conversation subscribe APIs removed. UI must read from ChatStore.
 
   /// Subscribe to realtime notifications for the current user.
   void subscribeToNotifications(OnNotificationReceived listener) {
@@ -631,28 +413,7 @@ class ChatWebSocketService {
     _notificationListeners.remove(listener);
   }
 
-  /// Unsubscribe from messages for a specific conversation
-  void unsubscribeFromConversation(int otherUserId) {
-    if (_messageListeners.containsKey(otherUserId)) {
-      _messageListeners.remove(otherUserId);
-    }
-    // clear subscription-ready flag when UI unsubscribes
-    if (_subscriptionReady.containsKey(otherUserId)) {
-      _subscriptionReady.remove(otherUserId);
-      _activeConversationSubscriptions.remove(otherUserId);
-      print('[WS] CHAT_UNSUBSCRIBED chatId=$otherUserId');
-    }
-  }
-
-  /// Returns true if we have an active conversation subscription for the given other user id.
-  bool isConversationActive(int otherUserId) {
-    return _activeConversationSubscriptions.contains(otherUserId);
-  }
-
-  /// Returns true if the client has an active STOMP subscription to `/topic/chat/{chatId}`
-  bool isSubscriptionReady(int chatId) {
-    return _subscriptionReady[chatId] == true;
-  }
+  // Per-conversation unsubscribe/query APIs removed.
 
   /// Send a message via WebSocket
   Future<void> sendMessage(int recipientId, String content, {String? mediaUrl}) async {
@@ -825,9 +586,11 @@ class ChatWebSocketService {
       _isConnected = false;
       _notifyConnectionListeners(false);
     }
-    _userQueueSubscribed = false;
     _notificationQueueSubscribed = false;
-    _messageListeners.clear();
+    // Ensure current user marked offline in ChatStore
+    try {
+      if (_currentUserId != 0) _chatStore?.setUserOnline(_currentUserId, false);
+    } catch (_) {}
     _notificationListeners.clear();
   }
 

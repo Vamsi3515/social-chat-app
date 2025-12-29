@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../../models/message.dart';
 import '../../services/api_service.dart';
+import 'package:provider/provider.dart';
+import '../../state/chat_store.dart';
 import 'chat_screen.dart';
 import 'new_chat_screen.dart';
 
@@ -18,6 +20,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   late Future<List<Conversation>> _conversationsFuture;
   List<Conversation> _conversations = [];
   List<Conversation> _filteredConversations = [];
+  int _currentUserId = 0;
   final TextEditingController _searchController = TextEditingController();
   bool _isLoading = false;
   bool _selectionMode = false;
@@ -27,7 +30,22 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   void initState() {
     super.initState();
     _conversationsFuture = _loadConversations();
+    _initProfile();
     _searchController.addListener(_filterConversations);
+  }
+
+  Future<void> _initProfile() async {
+    try {
+      final profile = await ApiService.getMyProfile();
+      _currentUserId = profile['userId'] as int? ?? 0;
+      // inform ChatStore of current user if provider exists
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        if (_currentUserId != 0) chatStore.setCurrentUserId(_currentUserId);
+      } catch (_) {}
+    } catch (e) {
+      print('[ChatsScreen] failed to load profile: $e');
+    }
   }
 
   Future<List<Conversation>> _loadConversations() async {
@@ -37,7 +55,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
         _conversations = conversations;
         _filteredConversations = conversations;
       });
-      return conversations;
+      r3eturn conversations;
     } catch (e) {
       print('Error loading conversations: $e');
       rethrow;
@@ -224,31 +242,46 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
                     itemCount: _filteredConversations.length,
                     itemBuilder: (context, index) {
                       final conv = _filteredConversations[index];
-                      return ConversationListItem(
-                        conversation: conv,
-                        selectionMode: _selectionMode,
-                        selected: _selectedUserIds.contains(conv.userId),
-                        onTap: () {
-                          if (_selectionMode) {
-                            _toggleSelection(conv);
-                          } else {
-                            Navigator.push(
-                              context,
-                              MaterialPageRoute(
-                                builder: (context) => ChatDetailScreen(
-                                  conversation: conv,
+                      // Use ChatStore for live values (unread, online, last message)
+                      return Consumer<ChatStore>(builder: (context, chatStore, child) {
+                        final otherId = conv.userId;
+                        final unread = chatStore.unreadCountForConversation(otherId);
+                        final online = chatStore.isUserOnline(otherId);
+                        final msgs = chatStore.messagesForUser(otherId);
+                        final lastMsg = msgs.isNotEmpty ? msgs.last : null;
+                        final lastPreview = lastMsg?.content ?? conv.lastMessagePreview;
+                        final timeAgo = lastMsg != null ? lastMsg.timeAgo : conv.timeAgo;
+
+                        return ConversationListItem(
+                          conversation: conv,
+                          selectionMode: _selectionMode,
+                          selected: _selectedUserIds.contains(conv.userId),
+                          unreadCount: unread,
+                          isOnline: online,
+                          lastMessagePreview: lastPreview,
+                          timeAgo: timeAgo,
+                          onTap: () {
+                            if (_selectionMode) {
+                              _toggleSelection(conv);
+                            } else {
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (context) => ChatDetailScreen(
+                                    conversation: conv,
+                                  ),
                                 ),
-                              ),
-                            ).then((_) {
-                              // Refresh conversations after returning from chat
-                              setState(() {
-                                _conversationsFuture = _loadConversations();
+                              ).then((_) {
+                                // Refresh conversations after returning from chat
+                                setState(() {
+                                  _conversationsFuture = _loadConversations();
+                                });
                               });
-                            });
-                          }
-                        },
-                        onLongPress: () => _toggleSelection(conv),
-                      );
+                            }
+                          },
+                          onLongPress: () => _toggleSelection(conv),
+                        );
+                      });
                     },
                   );
                 },
@@ -267,6 +300,10 @@ class ConversationListItem extends StatelessWidget {
   final VoidCallback? onLongPress;
   final bool selectionMode;
   final bool selected;
+  final int unreadCount;
+  final bool isOnline;
+  final String lastMessagePreview;
+  final String timeAgo;
 
   const ConversationListItem({
     super.key,
@@ -275,6 +312,10 @@ class ConversationListItem extends StatelessWidget {
     this.onLongPress,
     this.selectionMode = false,
     this.selected = false,
+    this.unreadCount = 0,
+    this.isOnline = false,
+    this.lastMessagePreview = '',
+    this.timeAgo = '',
   });
 
   @override
@@ -330,8 +371,8 @@ class ConversationListItem extends StatelessWidget {
                       ),
                     ),
                   ),
-                // Online indicator
-                if (conversation.isOnline)
+                // Online indicator (driven by ChatStore)
+                if (isOnline)
                   Positioned(
                     bottom: 0,
                     right: 0,
@@ -365,7 +406,7 @@ class ConversationListItem extends StatelessWidget {
                         overflow: TextOverflow.ellipsis,
                       ),
                       Text(
-                        conversation.timeAgo,
+                        timeAgo.isNotEmpty ? timeAgo : conversation.timeAgo,
                         style: theme.textTheme.bodySmall?.copyWith(
                           color: Colors.grey[600],
                         ),
@@ -378,13 +419,13 @@ class ConversationListItem extends StatelessWidget {
                     children: [
                       Expanded(
                         child: Text(
-                          conversation.lastMessagePreview,
+                          lastMessagePreview.isNotEmpty ? lastMessagePreview : conversation.lastMessagePreview,
                           style: theme.textTheme.bodySmall,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                         ),
                       ),
-                      if (conversation.unreadCount > 0)
+                      if (unreadCount > 0)
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
@@ -392,7 +433,7 @@ class ConversationListItem extends StatelessWidget {
                             borderRadius: BorderRadius.circular(12),
                           ),
                           child: Text(
-                            conversation.unreadCount.toString(),
+                            unreadCount.toString(),
                             style: const TextStyle(
                               color: Colors.white,
                               fontSize: 12,
@@ -400,15 +441,16 @@ class ConversationListItem extends StatelessWidget {
                             ),
                           ),
                         ),
-                    ],
-                  ),
-                ],
+                      ],
+                    ),
+                  ],
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
-      ),
-    );
-  }
-}
+      );
+    }
+
+    }
 

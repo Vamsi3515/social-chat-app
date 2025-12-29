@@ -36,6 +36,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
   int _currentUserId = 0;
+  String? _lastMessageKey;
   bool _canSendMessages = true;
   bool _isTargetPrivate = false;
   bool _isTargetFollowing = false;
@@ -53,10 +54,47 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     super.initState();
     _webSocketService = ChatWebSocketService();
 
-    // Initialize WebSocket connection; UI will use streams from the service
+    // Ensure WebSocket is connected. Do NOT fetch messages or send read receipts here.
     _initializeWebSocket();
 
     // Presence and messages are provided by ChatStore; do not subscribe UI to WebSocket directly.
+
+    // Seed ChatStore with initial presence value for this conversation participant
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.setUserOnline(widget.conversation.userId, widget.conversation.isOnline);
+        // Mark this conversation as active so incoming messages are auto-read
+          try {
+          chatStore.setActiveChat(widget.conversation.userId);
+          print('[ChatDetailScreen] setActiveChat=${chatStore.activeChatUserId} currentUser=$_currentUserId other=${widget.conversation.userId} activeSince=${chatStore.activeSinceFor(widget.conversation.userId)}');
+            // If ChatStore has no messages for this conversation, load initial
+            // history once so past messages appear in the UI.
+            try {
+              final existing = chatStore.messagesForUser(widget.conversation.userId);
+              if (existing.isEmpty && !widget.isNewChat) {
+                ApiService.getConversation(widget.conversation.userId).then((raw) {
+                  final initial = raw.map((j) => Message.fromJson(j)).toList();
+                  // Feed into the canonical store via WebSocketService so
+                  // downstream logic (reconciliation) is applied consistently.
+                  try {
+                    _webSocketService.addInitialMessages(widget.conversation.userId, initial);
+                  } catch (e) {
+                    // If service cannot accept, fallback to direct store insert
+                    try {
+                      chatStore.addInitialMessages(widget.conversation.userId, initial);
+                    } catch (_) {}
+                  }
+                }).catchError((e) {
+                  print('[ChatDetailScreen] load initial messages failed: $e');
+                });
+              }
+            } catch (_) {}
+        } catch (_) {}
+      } catch (e) {
+        print('[ChatDetailScreen] seed presence failed: $e');
+      }
+    });
 
     // Evaluate chat permissions based on target's privacy and follow status
     _evaluateChatPermission();
@@ -103,50 +141,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         } catch (e) {
           print('[Chat] WebSocket readyFuture failed: $e');
         }
-
-        final chatId = widget.conversation.userId; // using other user's id as chatId for 1:1
-
-
-        // Do not attach imperative listeners here; UI will bind to streams exposed
-        // by `ChatWebSocketService` (messagesForUser, typingStream, presenceStream).
-
-        // Load initial messages once via REST and push into stream so UI consumes them from stream
-        if (!widget.isNewChat) {
+      }
+      // Inform ChatStore of current user id so markMessagesRead can run safely.
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.setCurrentUserId(_currentUserId);
+        print('[ChatDetailScreen] initialized currentUserId=$_currentUserId; chatStore set');
+        // If this conversation was already marked active, now perform explicit
+        // mark of unread messages as the current user id is known.
+        if (chatStore.activeChatUserId == widget.conversation.userId) {
           try {
-            final raw = await ApiService.getConversation(widget.conversation.userId);
-            final initial = raw.map((j) => Message.fromJson(j)).toList();
-            // feed into stream (will be processed by the subscription above)
-            _webSocketService.addInitialMessages(chatId, initial);
-            // mark as read via REST but do not modify UI directly
-            ApiService.markConversationAsRead(widget.conversation.userId).catchError((_) {});
-
-            // After initial messages are fed into stream, mark visible (recent) messages as read
-            WidgetsBinding.instance.addPostFrameCallback((_) {
-              Future.delayed(const Duration(milliseconds: 300), () async {
-                try {
-                  // Use service snapshot to determine unread messages
-                  final snapshot = _webSocketService.getConversationSnapshot(chatId);
-                  final unread = snapshot.where((m) => m.recipientId == _currentUserId && !m.isRead).toList();
-                  if (unread.isEmpty) return;
-                  final toMark = unread.length <= 20 ? unread : unread.sublist(unread.length - 20);
-                  final ids = toMark.where((m) => m.id != 0).map((m) => m.id).toList();
-                  final clientIds = toMark.where((m) => m.clientMessageId != null && m.clientMessageId!.isNotEmpty).map((m) => m.clientMessageId!).toList();
-                  if (ids.isNotEmpty) {
-                    for (var id in ids) print('[READ] emitted messageId=$id');
-                  }
-                  if (clientIds.isNotEmpty) {
-                    for (var cid in clientIds) print('[READ] emitted clientMessageId=$cid');
-                  }
-                  _webSocketService.sendMessageRead(chatId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
-                } catch (e) {
-                  print('[Chat] Error marking visible messages read: $e');
-                }
-              });
-            });
+            print('[ChatDetailScreen] post-init markMessagesRead for other=${widget.conversation.userId} currentUser=$_currentUserId');
+            chatStore.markMessagesRead(widget.conversation.userId, currentUserId: _currentUserId);
           } catch (e) {
-            print('[Chat] Error loading initial messages: $e');
+            print('[ChatDetailScreen] post-init markMessagesRead error: $e');
           }
         }
+      } catch (e) {
+        print('[ChatDetailScreen] setCurrentUserId failed: $e');
       }
     } catch (e) {
       print('[Chat] Error initializing WebSocket: $e');
@@ -186,39 +198,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Future<List<Message>> _loadMessages() async {
-    try {
-      final rawMessages =
-          await ApiService.getConversation(widget.conversation.userId);
-      final msgs = rawMessages.map((json) => Message.fromJson(json)).toList();
-      // Sort by creation time, oldest first
-      msgs.sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      // Feed into websocket service buffer so UI streams receive the initial list
-      _webSocketService.addInitialMessages(widget.conversation.userId, msgs);
-      return msgs;
-    } catch (e) {
-      print('Error loading messages: $e');
-      rethrow;
-    }
+    // Removed: ChatScreen must not fetch conversation history on open.
+    // ChatStore is the single source of truth and should be populated elsewhere.
+    throw UnsupportedError('_loadMessages is disabled; ChatStore provides messages');
   }
 
   void _markVisibleMessagesAsRead() {
-    try {
-      final chatId = widget.conversation.userId;
-      final snapshot = _webSocketService.getConversationSnapshot(chatId);
-      final unread = snapshot.where((m) => m.recipientId == _currentUserId && !m.isRead).toList();
-      if (unread.isEmpty) return;
-      final toMark = unread.length <= 20 ? unread : unread.sublist(unread.length - 20);
-      final ids = toMark.where((m) => m.id != 0).map((m) => m.id).toList();
-      final clientIds = toMark.where((m) => m.clientMessageId != null && m.clientMessageId!.isNotEmpty).map((m) => m.clientMessageId!).toList();
-
-      // Mark on server (best-effort)
-      ApiService.markConversationAsRead(widget.conversation.userId).catchError((_) {});
-
-      // Notify server via websocket; UI will update when MESSAGE_READ notification arrives
-      _webSocketService.sendMessageRead(widget.conversation.userId, messageIds: ids.isNotEmpty ? ids : null, clientMessageIds: clientIds.isNotEmpty ? clientIds : null);
-    } catch (e) {
-      print('[Chat] Error in _markVisibleMessagesAsRead: $e');
-    }
+    // Removed: marking visible messages from UI is now handled by ChatStore/WebSocketService.
+    throw UnsupportedError('_markVisibleMessagesAsRead is disabled; ChatStore handles reads');
   }
 
   void _scrollToBottom() {
@@ -234,12 +221,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   void _markMessageAsRead(Message msg) {
-    // Mark as read on the backend
-    ApiService.markMessageAsRead(msg.id).catchError((e) {
-      print('[Chat] Error marking message as read: $e');
-    });
-    // Update buffered conversation so UI reflects read state immediately
-    _webSocketService.applyReadReceipts(widget.conversation.userId, messageIds: [msg.id]);
+    // Removed: UI must not mark messages as read directly; ChatStore and WebSocketService manage read receipts.
+    throw UnsupportedError('_markMessageAsRead is disabled; ChatStore handles reads');
   }
 
   Future<void> _sendMessage() async {
@@ -308,6 +291,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         u.endsWith('.m4v') ||
         u.endsWith('.webm') ||
         u.contains('/videos/');
+  }
+
+  String _messageKey(Message m) {
+    if (m.id != 0) return 'id:${m.id}';
+    return 'cid:${m.clientMessageId ?? ''}:${m.createdAt.toUtc().millisecondsSinceEpoch}';
   }
 
   Future<void> _pickAttachment() async {
@@ -401,11 +389,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Cancel any timers/listeners owned by the screen
     _participantTypingTimer?.cancel();
-    // NOTE: do NOT unsubscribe from the chat topic on dispose.
-    // Unsubscribing here caused message loss (NO_LISTENERS) when screens were opened/closed.
-    // Keep the server `/topic/chat/{chatId}` subscription alive while the app runs.
-    // _webSocketService.unsubscribeFromConversation(widget.conversation.userId);
-    // UI no longer subscribes to websocket notifications directly.
+    // Clear active chat marker
+    try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      chatStore.clearActiveChat();
+      print('[ChatDetailScreen] clearActiveChat (dispose)');
+    } catch (_) {}
+    // NOTE: do NOT unsubscribe from the chat topic on dispose. ChatStore is
+    // the single source of truth and UI reads state from it.
     super.dispose();
   }
 
@@ -536,6 +527,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 builder: (context, chatStore, child) {
                   final chatIdForUi = widget.conversation.userId;
                   final msgs = chatStore.messagesForUser(chatIdForUi);
+                  // Auto-scroll when a new message arrives (compare a lightweight key)
+                  WidgetsBinding.instance.addPostFrameCallback((_) {
+                    if (!mounted) return;
+                    if (msgs.isEmpty) return;
+                    final last = msgs.last;
+                    final newKey = _messageKey(last);
+                    if (newKey != _lastMessageKey) {
+                      _lastMessageKey = newKey;
+                      _scrollToBottom();
+                    }
+                  });
                   if (msgs.isEmpty) {
                     return Center(
                       child: Column(
@@ -826,32 +828,42 @@ extension _MediaWidgets on _ChatDetailScreenState {
         color: Colors.white70,
       );
     }
-    // Determine delivery/read state for messages sent by current user
-    // Show nothing/pending if not yet delivered, single tick when delivered, double tick when read.
-    final bool delivered = msg.id != 0;
-    final bool read = msg.isRead;
+    // Determine delivery/read state using MessageStatus. Be defensive: during
+    // hot-reload some existing Message instances may lack the new `status`
+    // field; fall back to inferred status based on server id/readAt.
+    final MessageStatus status = (msg.status != null)
+        ? msg.status
+        : (msg.id != 0
+            ? (msg.readAt != null ? MessageStatus.read : MessageStatus.sent)
+            : MessageStatus.sending);
 
     Widget child;
-    if (read) {
-      child = Icon(
-        Icons.done_all,
-        key: const ValueKey('read'),
-        size: 14,
-        color: Colors.white70,
-      );
-    } else if (delivered) {
-      child = Icon(
-        Icons.done,
-        key: const ValueKey('delivered'),
-        size: 14,
-        color: Colors.white70,
-      );
-    } else {
-      child = SizedBox(
-        key: const ValueKey('pending'),
-        width: 14,
-        height: 14,
-      );
+    switch (status) {
+      case MessageStatus.sending:
+        child = const Icon(
+          Icons.access_time,
+          key: ValueKey('sending'),
+          size: 14,
+          color: Colors.white70,
+        );
+        break;
+      case MessageStatus.read:
+        child = Icon(
+          Icons.done_all,
+          key: const ValueKey('read'),
+          size: 14,
+          color: Colors.white70,
+        );
+        break;
+      case MessageStatus.sent:
+      default:
+        child = Icon(
+          Icons.done,
+          key: const ValueKey('delivered'),
+          size: 14,
+          color: Colors.white70,
+        );
+        break;
     }
 
     return AnimatedSwitcher(
