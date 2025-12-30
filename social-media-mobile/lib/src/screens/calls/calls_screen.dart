@@ -7,6 +7,7 @@ import '../../services/call_api.dart';
 import '../../services/api_service.dart';
 import '../../screens/call_screen.dart';
 import '../../services/call_signaling_service.dart';
+import '../../state/call_state_manager.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key});
@@ -141,50 +142,20 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     final callerId = _myUserId!;
     final channel = 'chat_${callerId}_$userId';
 
-    // Send CALL_INVITE via signaling
-    CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
+    final cm = CallStateManager();
+    // Only initiate an outgoing call if manager is currently idle.
+    if (cm.currentState != CallState.idle) return;
 
-    // Show outgoing waiting dialog and listen for accept/reject
-    showDialog<void>(
-      context: context,
-      barrierDismissible: false,
-      builder: (ctx) {
-        // Listen once for accept/reject
-        late final StreamSubscription acceptSub;
-        late final StreamSubscription rejectSub;
-        acceptSub = CallSignalingService().onAccept.listen((payload) {
-          if (payload['channelName'] == channel) {
-            acceptSub.cancel();
-            rejectSub.cancel();
-            Navigator.of(ctx).pop();
-            Navigator.of(context).push(MaterialPageRoute(builder: (_) => CallScreen(channelName: channel, otherUserId: userId, isVideo: video)));
-          }
-        });
-        rejectSub = CallSignalingService().onReject.listen((payload) {
-          if (payload['channelName'] == channel) {
-            acceptSub.cancel();
-            rejectSub.cancel();
-            Navigator.of(ctx).pop();
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Call rejected')));
-          }
-        });
-        return AlertDialog(
-          title: const Text('Calling...'),
-          content: Row(children: const [CircularProgressIndicator(), SizedBox(width: 12), Text('Waiting for response')]),
-          actions: [
-            TextButton(
-              onPressed: () {
-                acceptSub.cancel();
-                rejectSub.cancel();
-                CallSignalingService().sendCallEnd(fromUserId: callerId, toUserId: userId, channelName: channel);
-                Navigator.of(ctx).pop();
-              },
-              child: const Text('Cancel'),
-            )
-          ],
-        );
-      },
-    );
+    final payload = {
+      'fromUserId': callerId,
+      'toUserId': userId,
+      'channelName': channel,
+      'isVideo': video,
+    };
+
+    // Update state first, then send invite. Per rules: do NOT navigate or start Agora here.
+    cm.setOutgoingCall(payload);
+    CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
   }
 
   String _formatTimeAgo(DateTime dateTime) {

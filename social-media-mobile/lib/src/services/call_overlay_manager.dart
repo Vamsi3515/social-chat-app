@@ -1,41 +1,29 @@
 import 'package:flutter/material.dart';
-import '../navigation/root_navigator_key.dart';
-import '../screens/calls/incoming_call_screen.dart';
-import 'call_state_manager.dart';
 
+/// Lightweight no-op CallOverlayManager.
+///
+/// The previous overlay implementation auto-displayed the incoming call UI based on
+/// signaling and call state. We're removing that behavior to reset the call feature.
+/// Keep the class available so other modules can still construct it; it intentionally
+/// does not auto-show overlays. Use `showIncoming(...)` to display the incoming UI
+/// manually during rebuild.
 class CallOverlayManager {
   static final CallOverlayManager _instance = CallOverlayManager._internal();
   factory CallOverlayManager() => _instance;
 
-  bool _overlayShown = false;
+  CallOverlayManager._internal();
 
-  CallOverlayManager._internal() {
-    print('[CallOverlayManager] INITIALIZED - listening to CallStateManager');
-    // React to call state changes rather than raw invite stream
-    CallStateManager().addListener(_onStateChanged);
-  }
-
-  void _onStateChanged() {
-    final state = CallStateManager().state;
-    final payload = CallStateManager().payload;
-    try {
-      if (state == CallState.INCOMING_RINGING && !_overlayShown) {
-        _overlayShown = true;
-        rootNavigatorKey.currentState?.push(
-          MaterialPageRoute(
-            fullscreenDialog: true,
-            builder: (_) => IncomingCallScreen(payload: payload ?? {}),
-          ),
-        );
-      } else if ((state == CallState.IN_CALL || state == CallState.ENDED) && _overlayShown) {
-        // Dismiss overlay when call accepted or ended
-        try {
-          rootNavigatorKey.currentState?.maybePop();
-        } catch (_) {}
-        _overlayShown = false;
-      }
-    } catch (e) {
-      print('[CallOverlayManager] state change handling failed: $e');
-    }
+  /// Manually show the incoming call UI. This helper is intentionally simple and
+  /// does not depend on CallStateManager. Callers must provide a navigator `context`.
+  void showIncoming(BuildContext context, Map<String, dynamic> payload) {
+    Navigator.of(context).push(
+      MaterialPageRoute(
+        fullscreenDialog: true,
+        builder: (_) => Scaffold(
+          backgroundColor: Colors.black87,
+          body: Center(child: Text('Incoming call (placeholder)')),
+        ),
+      ),
+    );
   }
 }

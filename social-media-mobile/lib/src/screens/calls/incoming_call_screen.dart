@@ -65,8 +65,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                       CallSignalingService().sendCallAccept(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);
                       // Update global state only. UI will react to CallStateManager changes.
                       try {
-                        // mark accepted — overlay manager will dismiss
-                        CallStateManager().accept();
+                        CallStateManager().setInCall(widget.payload);
                       } catch (_) {}
                     },
                     icon: const Icon(Icons.check),
@@ -80,7 +79,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                       final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
                       CallSignalingService().sendCallReject(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);
                       try {
-                        CallStateManager().reject();
+                        CallStateManager().endCall();
                       } catch (_) {}
                     },
                     icon: const Icon(Icons.close),

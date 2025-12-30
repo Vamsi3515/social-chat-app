@@ -6,6 +6,7 @@ import '../services/agora_service.dart';
 import '../services/call_api.dart';
 import '../services/call_signaling_service.dart';
 import '../services/api_service.dart';
+import '../state/call_state_manager.dart';
 import 'dart:async';
 
 class CallScreen extends StatefulWidget {
@@ -36,6 +37,7 @@ class _CallScreenState extends State<CallScreen> {
   int _myUserId = 0;
   int _callerId = 0;
   int _calleeId = 0;
+  VoidCallback? _cmListener;
 
   @override
   void initState() {
@@ -44,8 +46,8 @@ class _CallScreenState extends State<CallScreen> {
     _endSub = CallSignalingService().onEnd.listen((payload) {
       final ch = payload['channelName'] as String?;
       if (ch == widget.channelName) {
-        // remote ended
-        _endCall();
+        // remote ended: update local UI cleanup (signaling handler already updates CallStateManager)
+        _cleanupAfterRemoteEnd();
       }
     });
     // Determine role (caller vs callee) from channel name: chat_{caller}_{callee}
@@ -63,13 +65,46 @@ class _CallScreenState extends State<CallScreen> {
         // I'm the caller: send CALL_INVITE and wait for accept/reject
         _startCallerFlow();
       } else {
-        // I'm the callee or unknown: proceed to join immediately (callee accepted or manual join)
-        _startCall();
+        // I'm the callee or unknown: do not start Agora here. Wait for CallState to become `inCall`.
       }
     }).catchError((_) {
-      // Fallback to starting call immediately
-      _startCall();
+      // Fallback: do nothing; CallStateManager will control Agora lifecycle.
     });
+
+    // Register a listener to CallStateManager so UI can attach to the AgoraService
+    try {
+      final cm = CallStateManager();
+      _cmListener = () {
+        final nowCmService = cm.agoraService;
+        if (_agoraService == null && nowCmService != null) {
+          _agoraService = nowCmService;
+          _agoraService!.onRemoteUid.listen((remoteUid) {
+            setState(() => _remoteUid = remoteUid);
+          });
+          setState(() {
+            _joined = cm.isAgoraJoined;
+            _errorMsg = null;
+          });
+          _callTimer = Stopwatch()..start();
+          _startTimerTicker();
+        }
+
+        if (cm.currentState == CallState.ended) {
+          setState(() => _joined = false);
+        }
+      };
+      cm.addListener(_cmListener!);
+      // If already available, attach immediately
+      if (cm.agoraService != null) {
+        _agoraService = cm.agoraService;
+        _agoraService!.onRemoteUid.listen((remoteUid) {
+          setState(() => _remoteUid = remoteUid);
+        });
+        _joined = cm.isAgoraJoined;
+        _callTimer = Stopwatch()..start();
+        _startTimerTicker();
+      }
+    } catch (_) {}
   }
 
   Future<void> _startCall() async {
@@ -85,42 +120,9 @@ class _CallScreenState extends State<CallScreen> {
         }
       }
 
-      // Request token from backend
-      final uid = DateTime.now().millisecondsSinceEpoch.remainder(100000);
-      final tokenResp = await CallApi.fetchAgoraToken(widget.channelName, uid);
-      if (tokenResp == null) {
-        setState(() => _errorMsg = 'Failed to fetch Agora token.');
-        return;
-      }
-
-      final appId = tokenResp['appId'] as String? ?? '';
-      final token = tokenResp['token'] as String? ?? '';
-
-      _agoraService = AgoraService(appId);
-      await _agoraService!.initialize();
-
-      _agoraService!.onRemoteUid.listen((remoteUid) {
-        setState(() {
-          _remoteUid = remoteUid;
-        });
-      });
-
-      await _agoraService!.joinChannel(token: token, channelName: widget.channelName, uid: uid, isVideo: widget.isVideo);
-      setState(() {
-        _joined = true;
-        _errorMsg = null;
-      });
-      _callTimer = Stopwatch()..start();
-      _startTimerTicker();
-
-      // Log call started
-      await CallApi.logCall({
-        // Do NOT set 'callerId', let backend set it from JWT
-        'calleeId': widget.otherUserId,
-        'type': widget.isVideo ? 'video' : 'audio',
-        'status': 'started',
-        'channel': widget.channelName,
-      });
+      // Agora lifecycle moved to CallStateManager. UI reads the AgoraService from there.
+      // Wait for CallStateManager to initialize/join and then attach listeners.
+      // Listener registration moved to initState so UI always reacts to state changes.
     } catch (e) {
       setState(() => _errorMsg = 'Call failed: $e');
     }
@@ -140,11 +142,9 @@ class _CallScreenState extends State<CallScreen> {
       try {
         final ch = payload['channelName'] as String? ?? '';
         if (ch == widget.channelName) {
-          print('[CallScreen] accept matches channel, joining agora');
+          // Signaling will update CallStateManager to inCall. Just cancel listeners here.
           _acceptSub?.cancel();
           _rejectSub?.cancel();
-          // Now join Agora
-          await _startCall();
         }
       } catch (e) {}
     });
@@ -156,11 +156,7 @@ class _CallScreenState extends State<CallScreen> {
         if (ch == widget.channelName) {
           _acceptSub?.cancel();
           _rejectSub?.cancel();
-          // Remote rejected: end call locally
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Call rejected')));
-            Navigator.of(context).pop();
-          }
+          // CallStateManager will transition to ended; UI will react via global listener.
         }
       } catch (e) {}
     });
@@ -178,18 +174,35 @@ class _CallScreenState extends State<CallScreen> {
   Future<void> _endCall() async {
     _callTimer?.stop();
     try {
-      CallSignalingService().sendCallEnd(fromUserId: 0, toUserId: widget.otherUserId, channelName: widget.channelName);
+      CallSignalingService().sendCallEnd(fromUserId: _myUserId, toUserId: widget.otherUserId, channelName: widget.channelName);
     } catch (_) {}
+
+    // Update global state only; UI will react to CallStateManager changes.
+    try {
+      CallStateManager().endCall();
+    } catch (_) {}
+
     // Log call ended
     await CallApi.logCall({
       'status': 'ended',
       'channel': widget.channelName,
     });
-    await _agoraService?.leaveChannel();
-    await _agoraService?.dispose();
+
+    // Subscriptions canceled; Agora cleanup is performed by CallStateManager.
     _acceptSub?.cancel();
     _rejectSub?.cancel();
-    if (mounted) Navigator.of(context).pop();
+  }
+
+  // Cleanup when remote signals CALL_END. Do not send signaling back or change CallState.
+  void _cleanupAfterRemoteEnd() {
+    try {
+      _callTimer?.stop();
+    } catch (_) {}
+    // Agora cleanup will be handled by CallStateManager when state transitioned to ended.
+    try {
+      _acceptSub?.cancel();
+      _rejectSub?.cancel();
+    } catch (_) {}
   }
 
   Future<void> _toggleMute() async {
@@ -218,8 +231,12 @@ class _CallScreenState extends State<CallScreen> {
   void dispose() {
     _callTimer?.stop();
     _callDuration.dispose();
-    _agoraService?.dispose();
+    // Agora is managed by CallStateManager; only cancel local refs/subscriptions here.
     _endSub?.cancel();
+    try {
+      final cm = CallStateManager();
+      if (_cmListener != null) cm.removeListener(_cmListener!);
+    } catch (_) {}
     super.dispose();
   }
 

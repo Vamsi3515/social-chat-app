@@ -35,8 +35,18 @@ class CallStateManager extends ChangeNotifier {
     _update(CallState.IN_CALL, _payload);
   }
 
+  // Compatibility helper: set in-call state with explicit payload
+  void setInCall(Map<String, dynamic>? payload) {
+    _update(CallState.IN_CALL, payload ?? _payload);
+  }
+
   // User rejected the incoming call (UI action)
   void reject() {
+    _update(CallState.ENDED, _payload);
+  }
+
+  // Compatibility helper: end the call (alias)
+  void endCall() {
     _update(CallState.ENDED, _payload);
   }
 

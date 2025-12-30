@@ -7,6 +7,7 @@ import 'src/services/api_service.dart';
 import 'src/services/call_signaling_service.dart';
 import 'src/services/call_overlay_manager.dart';
 import 'src/state/chat_store.dart';
+import 'src/state/call_state_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -53,8 +54,11 @@ Future<void> main() async {
   }
 
   runApp(
-    provider.ChangeNotifierProvider.value(
-      value: chatStore,
+    provider.MultiProvider(
+      providers: [
+        provider.ChangeNotifierProvider.value(value: chatStore),
+        provider.ChangeNotifierProvider.value(value: CallStateManager()),
+      ],
       child: const ProviderScope(child: MyApp()),
     ),
   );

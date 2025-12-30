@@ -1,0 +1,148 @@
+import 'package:flutter/foundation.dart';
+import 'package:permission_handler/permission_handler.dart';
+
+import '../services/agora_service.dart';
+import '../services/call_api.dart';
+
+/// Global call state enum
+enum CallState { idle, outgoingCalling, incomingRinging, inCall, ended }
+
+/// A ChangeNotifier that holds call state and optional payload.
+///
+/// Responsibilities:
+/// - Store `currentState` and `activeCallPayload`.
+/// - Manage Agora lifecycle: when transitioning to `inCall` initialize and join;
+///   when transitioning to `ended` leave and dispose.
+/// - Expose the active `AgoraService` instance for UI to use.
+///
+/// IMPORTANT: Agora callbacks MUST NOT update CallState. CallState controls Agora.
+class CallStateManager extends ChangeNotifier {
+  static final CallStateManager _instance = CallStateManager._internal();
+  factory CallStateManager() => _instance;
+  CallStateManager._internal();
+
+  CallState currentState = CallState.idle;
+  Map<String, dynamic>? activeCallPayload;
+
+  AgoraService? _agoraService;
+  bool _agoraJoined = false;
+  int? _agoraUid;
+
+  /// Expose AgoraService (may be null if not initialized yet)
+  AgoraService? get agoraService => _agoraService;
+
+  /// Whether Agora has joined the channel for the active call
+  bool get isAgoraJoined => _agoraJoined;
+
+  void _update(CallState newState, [Map<String, dynamic>? payload]) {
+    final prev = currentState;
+    currentState = newState;
+    activeCallPayload = payload;
+    print('[CallStateManager] state change $prev -> $newState payload=$payload');
+    notifyListeners();
+  }
+
+  void setOutgoingCall(Map<String, dynamic>? payload) => _update(CallState.outgoingCalling, payload);
+
+  void setIncomingCall(Map<String, dynamic>? payload) => _update(CallState.incomingRinging, payload);
+
+  void setInCall(Map<String, dynamic>? payload) {
+    _update(CallState.inCall, payload);
+    // Start Agora lifecycle asynchronously; callers don't need to await.
+    _initAgoraForPayload(payload);
+  }
+
+  void endCall() {
+    // Transition state first so UI can react immediately.
+    _update(CallState.ended, activeCallPayload);
+    // Perform Agora cleanup asynchronously.
+    _cleanupAgora();
+  }
+
+  void reset() {
+    currentState = CallState.idle;
+    activeCallPayload = null;
+    // Ensure Agora is cleaned up when resetting.
+    _cleanupAgora();
+    notifyListeners();
+  }
+
+  Future<void> _initAgoraForPayload(Map<String, dynamic>? payload) async {
+    try {
+      if (payload == null) return;
+
+      final channel = payload['channelName'] as String? ?? payload['channel'] as String?;
+      final isVideo = payload['isVideo'] as bool? ?? true;
+
+      if (channel == null || channel.isEmpty) {
+        print('[CallStateManager] missing channel in payload, cannot init Agora');
+        return;
+      }
+
+      // Request permissions first (camera + mic when needed)
+      final permissions = isVideo ? [Permission.camera, Permission.microphone] : [Permission.microphone];
+      for (final p in permissions) {
+        if (!await p.request().isGranted) {
+          print('[CallStateManager] permission denied: $p');
+          return;
+        }
+      }
+
+      // Generate uid locally (same approach used in CallScreen previously)
+      final uid = DateTime.now().millisecondsSinceEpoch.remainder(100000);
+      _agoraUid = uid;
+
+      final tokenResp = await CallApi.fetchAgoraToken(channel, uid);
+      if (tokenResp == null) {
+        print('[CallStateManager] failed to fetch Agora token');
+        return;
+      }
+
+      final appId = tokenResp['appId'] as String? ?? '';
+      final token = tokenResp['token'] as String? ?? '';
+
+      _agoraService = AgoraService(appId);
+      await _agoraService!.initialize();
+
+      _agoraService!.onRemoteUid.listen((remoteUid) {
+        // Do not change CallState here. UI may listen to this stream from the AgoraService.
+      });
+
+      await _agoraService!.joinChannel(token: token, channelName: channel, uid: uid, isVideo: isVideo);
+      _agoraJoined = true;
+      notifyListeners();
+
+      // Log call started via CallApi if desired by other parts of app.
+      try {
+        await CallApi.logCall({
+          'calleeId': payload['toUserId'] ?? payload['otherUserId'] ?? payload['calleeId'],
+          'type': isVideo ? 'video' : 'audio',
+          'status': 'started',
+          'channel': channel,
+        });
+      } catch (_) {}
+    } catch (e) {
+      print('[CallStateManager] _initAgoraForPayload failed: $e');
+    }
+  }
+
+  Future<void> _cleanupAgora() async {
+    try {
+      if (_agoraService != null) {
+        try {
+          await _agoraService!.leaveChannel();
+        } catch (_) {}
+        try {
+          await _agoraService!.dispose();
+        } catch (_) {}
+      }
+    } catch (e) {
+      print('[CallStateManager] _cleanupAgora error: $e');
+    } finally {
+      _agoraService = null;
+      _agoraJoined = false;
+      _agoraUid = null;
+      notifyListeners();
+    }
+  }
+}
