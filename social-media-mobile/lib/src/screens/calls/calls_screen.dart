@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import '../../models/call_history.dart';
@@ -5,6 +6,7 @@ import '../../models/user_profile.dart';
 import '../../services/call_api.dart';
 import '../../services/api_service.dart';
 import '../../screens/call_screen.dart';
+import '../../services/call_signaling_service.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key});
@@ -138,14 +140,50 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     if (userId == null || _myUserId == null) return;
     final callerId = _myUserId!;
     final channel = 'chat_${callerId}_$userId';
-    Navigator.of(context).push(
-      MaterialPageRoute(
-        builder: (_) => CallScreen(
-          channelName: channel,
-          otherUserId: userId,
-          isVideo: video,
-        ),
-      ),
+
+    // Send CALL_INVITE via signaling
+    CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
+
+    // Show outgoing waiting dialog and listen for accept/reject
+    showDialog<void>(
+      context: context,
+      barrierDismissible: false,
+      builder: (ctx) {
+        // Listen once for accept/reject
+        late final StreamSubscription acceptSub;
+        late final StreamSubscription rejectSub;
+        acceptSub = CallSignalingService().onAccept.listen((payload) {
+          if (payload['channelName'] == channel) {
+            acceptSub.cancel();
+            rejectSub.cancel();
+            Navigator.of(ctx).pop();
+            Navigator.of(context).push(MaterialPageRoute(builder: (_) => CallScreen(channelName: channel, otherUserId: userId, isVideo: video)));
+          }
+        });
+        rejectSub = CallSignalingService().onReject.listen((payload) {
+          if (payload['channelName'] == channel) {
+            acceptSub.cancel();
+            rejectSub.cancel();
+            Navigator.of(ctx).pop();
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Call rejected')));
+          }
+        });
+        return AlertDialog(
+          title: const Text('Calling...'),
+          content: Row(children: const [CircularProgressIndicator(), SizedBox(width: 12), Text('Waiting for response')]),
+          actions: [
+            TextButton(
+              onPressed: () {
+                acceptSub.cancel();
+                rejectSub.cancel();
+                CallSignalingService().sendCallEnd(fromUserId: callerId, toUserId: userId, channelName: channel);
+                Navigator.of(ctx).pop();
+              },
+              child: const Text('Cancel'),
+            )
+          ],
+        );
+      },
     );
   }
 

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/message.dart';
 import '../../services/api_service.dart';
@@ -5,6 +6,7 @@ import 'package:provider/provider.dart';
 import '../../state/chat_store.dart';
 import 'chat_screen.dart';
 import 'new_chat_screen.dart';
+// Call invite handling moved to global CallOverlayManager; imports removed
 
 class ChatsScreen extends StatefulWidget {
   const ChatsScreen({super.key});
@@ -21,6 +23,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   List<Conversation> _conversations = [];
   List<Conversation> _filteredConversations = [];
   int _currentUserId = 0;
+  // Invite subscription removed — handled globally by CallOverlayManager
   final TextEditingController _searchController = TextEditingController();
   bool _isLoading = false;
   bool _selectionMode = false;
@@ -32,15 +35,16 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
     _conversationsFuture = _loadConversations();
     _initProfile();
     _searchController.addListener(_filterConversations);
+    // Invite handling moved to global CallOverlayManager
   }
 
   Future<void> _initProfile() async {
     try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
       final profile = await ApiService.getMyProfile();
       _currentUserId = profile['userId'] as int? ?? 0;
       // inform ChatStore of current user if provider exists
       try {
-        final chatStore = Provider.of<ChatStore>(context, listen: false);
         if (_currentUserId != 0) chatStore.setCurrentUserId(_currentUserId);
       } catch (_) {}
     } catch (e) {
@@ -55,7 +59,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
         _conversations = conversations;
         _filteredConversations = conversations;
       });
-      r3eturn conversations;
+      return conversations;
     } catch (e) {
       print('Error loading conversations: $e');
       rethrow;

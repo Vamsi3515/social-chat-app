@@ -872,8 +872,8 @@ extension _MediaWidgets on _ChatDetailScreenState {
       child: child,
     );
   }
-}
 
+}
 /// Compatibility wrapper for old ChatScreen API (used by router)
 /// Converts ChatModel to Conversation and delegates to ChatDetailScreen
 class ChatScreen extends StatelessWidget {

@@ -4,6 +4,9 @@ import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 
 import '../services/agora_service.dart';
 import '../services/call_api.dart';
+import '../services/call_signaling_service.dart';
+import '../services/api_service.dart';
+import 'dart:async';
 
 class CallScreen extends StatefulWidget {
   final String channelName;
@@ -27,12 +30,46 @@ class _CallScreenState extends State<CallScreen> {
   String? _errorMsg;
   Stopwatch? _callTimer;
   late final ValueNotifier<Duration> _callDuration;
+  StreamSubscription<Map<String, dynamic>>? _endSub;
+  StreamSubscription<Map<String, dynamic>>? _acceptSub;
+  StreamSubscription<Map<String, dynamic>>? _rejectSub;
+  int _myUserId = 0;
+  int _callerId = 0;
+  int _calleeId = 0;
 
   @override
   void initState() {
     super.initState();
     _callDuration = ValueNotifier(Duration.zero);
-    _startCall();
+    _endSub = CallSignalingService().onEnd.listen((payload) {
+      final ch = payload['channelName'] as String?;
+      if (ch == widget.channelName) {
+        // remote ended
+        _endCall();
+      }
+    });
+    // Determine role (caller vs callee) from channel name: chat_{caller}_{callee}
+    ApiService.getUserId().then((id) {
+      _myUserId = id ?? 0;
+      try {
+        final parts = widget.channelName.split('_');
+        if (parts.length >= 3) {
+          _callerId = int.tryParse(parts[1]) ?? 0;
+          _calleeId = int.tryParse(parts[2]) ?? 0;
+        }
+      } catch (_) {}
+
+      if (_myUserId != 0 && _myUserId == _callerId) {
+        // I'm the caller: send CALL_INVITE and wait for accept/reject
+        _startCallerFlow();
+      } else {
+        // I'm the callee or unknown: proceed to join immediately (callee accepted or manual join)
+        _startCall();
+      }
+    }).catchError((_) {
+      // Fallback to starting call immediately
+      _startCall();
+    });
   }
 
   Future<void> _startCall() async {
@@ -89,6 +126,46 @@ class _CallScreenState extends State<CallScreen> {
     }
   }
 
+  void _startCallerFlow() {
+    // Send CALL_INVITE
+    try {
+      CallSignalingService().sendCallInvite(fromUserId: _myUserId, toUserId: _calleeId, channelName: widget.channelName, isVideo: widget.isVideo);
+    } catch (e) {
+      print('[CallScreen] failed to send invite: $e');
+    }
+
+    // Listen for accept/reject
+    _acceptSub = CallSignalingService().onAccept.listen((payload) async {
+      print('[CallScreen] onAccept received payload=$payload channel=${widget.channelName}');
+      try {
+        final ch = payload['channelName'] as String? ?? '';
+        if (ch == widget.channelName) {
+          print('[CallScreen] accept matches channel, joining agora');
+          _acceptSub?.cancel();
+          _rejectSub?.cancel();
+          // Now join Agora
+          await _startCall();
+        }
+      } catch (e) {}
+    });
+
+    _rejectSub = CallSignalingService().onReject.listen((payload) {
+      print('[CallScreen] onReject received payload=$payload channel=${widget.channelName}');
+      try {
+        final ch = payload['channelName'] as String? ?? '';
+        if (ch == widget.channelName) {
+          _acceptSub?.cancel();
+          _rejectSub?.cancel();
+          // Remote rejected: end call locally
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(const SnackBar(content: Text('Call rejected')));
+            Navigator.of(context).pop();
+          }
+        }
+      } catch (e) {}
+    });
+  }
+
   void _startTimerTicker() {
     Future.doWhile(() async {
       if (_callTimer == null || !_callTimer!.isRunning) return false;
@@ -100,6 +177,9 @@ class _CallScreenState extends State<CallScreen> {
 
   Future<void> _endCall() async {
     _callTimer?.stop();
+    try {
+      CallSignalingService().sendCallEnd(fromUserId: 0, toUserId: widget.otherUserId, channelName: widget.channelName);
+    } catch (_) {}
     // Log call ended
     await CallApi.logCall({
       'status': 'ended',
@@ -107,6 +187,8 @@ class _CallScreenState extends State<CallScreen> {
     });
     await _agoraService?.leaveChannel();
     await _agoraService?.dispose();
+    _acceptSub?.cancel();
+    _rejectSub?.cancel();
     if (mounted) Navigator.of(context).pop();
   }
 
@@ -137,6 +219,7 @@ class _CallScreenState extends State<CallScreen> {
     _callTimer?.stop();
     _callDuration.dispose();
     _agoraService?.dispose();
+    _endSub?.cancel();
     super.dispose();
   }
 

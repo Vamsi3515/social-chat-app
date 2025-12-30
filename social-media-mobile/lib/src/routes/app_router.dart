@@ -1,5 +1,6 @@
 import 'package:go_router/go_router.dart';
 import '../screens/splash/splash_screen.dart';
+import '../navigation/root_navigator_key.dart';
 import '../screens/get_started/get_started_screen.dart';
 import '../screens/welcome/welcome_screen.dart';
 import '../screens/home/home_screen.dart';
@@ -52,6 +53,7 @@ class AppRouter {
   }
 
   static final GoRouter router = GoRouter(
+    navigatorKey: rootNavigatorKey,
     initialLocation: '/',
     routes: <RouteBase>[
       GoRoute(

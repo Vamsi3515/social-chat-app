@@ -15,6 +15,7 @@ class ChatWebSocketService {
   
   late StompClient _stompClient;
   bool _isConnected = false;
+  bool _isConnecting = false;
   Completer<void>? _connectCompleter;
   Completer<void>? _readyCompleter;
   ChatStore? _chatStore;
@@ -28,7 +29,9 @@ class ChatWebSocketService {
     return _instance;
   }
 
-  ChatWebSocketService._internal();
+  ChatWebSocketService._internal() {
+    print('[WS] ChatWebSocketService INITIALIZED');
+  }
 
   /// Inject ChatStore instance (call once at app initialization)
   void setChatStore(ChatStore store) {
@@ -46,7 +49,8 @@ class ChatWebSocketService {
   bool get isConnected => _isConnected;
 
   Future<void> connect(String token, int userId) async {
-    if (_isConnected) return;
+    if (_isConnected || _isConnecting) return;
+    _isConnecting = true;
 
     final wsUrl = ApiConfig.wsUrl;
     _currentUserId = userId;
@@ -87,6 +91,7 @@ class ChatWebSocketService {
       rethrow;
     } finally {
       _connectCompleter = null;
+      _isConnecting = false;
     }
   }
 
@@ -186,6 +191,33 @@ class ChatWebSocketService {
       print('[WS] SUBSCRIBED /topic/presence');
     } catch (e) {
       print('[WS] SUBSCRIBE_ERROR /topic/presence error=$e');
+    }
+
+    // If any notification listeners were registered prior to connection,
+    // subscribe the notifications queue now so those listeners will receive messages.
+    try {
+      if (_notificationListeners.isNotEmpty && !_notificationQueueSubscribed) {
+        _stompClient.subscribe(
+          destination: '/user/queue/notifications',
+          callback: (frame) {
+            try {
+              print('[WS] NOTIFICATION_IN raw=${frame.body}');
+              final data = json.decode(frame.body ?? '{}');
+              if (data is Map<String, dynamic>) {
+                for (var l in _notificationListeners) {
+                  l(data);
+                }
+              }
+            } catch (e) {
+              print('[WS] NOTIFICATION_PARSE_ERROR $e');
+            }
+          },
+        );
+        _notificationQueueSubscribed = true;
+        print('[WS] SUBSCRIBED /user/queue/notifications (on connect)');
+      }
+    } catch (e) {
+      print('[WS] SUBSCRIBE_ERROR /user/queue/notifications on connect error=$e');
     }
 
     // mark ready: connection established and primary subscriptions attempted
@@ -311,8 +343,6 @@ class ChatWebSocketService {
 
       final otherId = (message.senderId == _currentUserId) ? message.recipientId : message.senderId;
 
-      // Legacy per-conversation listeners removed; ChatStore receives messages.
-
       // Update ChatStore only; do not retain any per-screen listeners or pending queues.
       _chatStore?.addIncomingMessage(message, _currentUserId);
 
@@ -381,31 +411,35 @@ class ChatWebSocketService {
 
   /// Subscribe to realtime notifications for the current user.
   void subscribeToNotifications(OnNotificationReceived listener) {
-    if (!_isConnected) {
-      print('[WS] NOT_CONNECTED cannot subscribe to notifications');
-      return;
-    }
-
+    // Always add the listener to the local list. If connected, ensure the
+    // STOMP subscription exists; otherwise the subscription will be created
+    // automatically when the socket connects (see _onConnect logic).
     _notificationListeners.add(listener);
+    print('[WS] subscribeToNotifications CALLED listeners=${_notificationListeners.length}');
 
-    if (!_notificationQueueSubscribed) {
-      _stompClient.subscribe(
-        destination: '/user/queue/notifications',
-        callback: (frame) {
-          try {
-            final data = json.decode(frame.body ?? '{}');
-            if (data is Map<String, dynamic>) {
-              for (var l in _notificationListeners) {
-                l(data);
+    if (_isConnected && !_notificationQueueSubscribed) {
+      try {
+        _stompClient.subscribe(
+          destination: '/user/queue/notifications',
+          callback: (frame) {
+            try {
+              print('[WS] NOTIFICATION_IN raw=${frame.body}');
+              final data = json.decode(frame.body ?? '{}');
+              if (data is Map<String, dynamic>) {
+                for (var l in _notificationListeners) {
+                  l(data);
+                }
               }
+            } catch (e) {
+              print('[WS] NOTIFICATION_PARSE_ERROR $e');
             }
-          } catch (e) {
-            print('[WS] NOTIFICATION_PARSE_ERROR $e');
-          }
-        },
-      );
-      _notificationQueueSubscribed = true;
-      print('[WS] SUBSCRIBED /user/queue/notifications');
+          },
+        );
+        _notificationQueueSubscribed = true;
+        print('[WS] SUBSCRIBED /user/queue/notifications (subscribeToNotifications)');
+      } catch (e) {
+        print('[WS] SUBSCRIBE_ERROR /user/queue/notifications subscribeToNotifications error=$e');
+      }
     }
   }
 
@@ -560,6 +594,25 @@ class ChatWebSocketService {
       print('[TYPING] UPDATE OUT STOP chatId=$chatId user=$_currentUserId');
     } catch (e) {
       print('[TYPING] UPDATE_ERROR STOP chatId=$chatId error=$e');
+    }
+  }
+
+  /// Send call signaling event through STOMP.
+  /// `type` should be one of CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END
+  Future<void> sendCallSignal(String type, Map<String, dynamic> payload) async {
+    if (!_isConnected) {
+      print('[WS] CALL_OUT blocked NOT_CONNECTED type=$type');
+      return;
+    }
+    try {
+      final body = <String, dynamic>{'type': type, 'payload': payload};
+      _stompClient.send(
+        destination: '/app/call.signal',
+        body: json.encode(body),
+      );
+      print('[WS] CALL_OUT type=$type payload=${payload}');
+    } catch (e) {
+      print('[WS] CALL_OUT_ERROR type=$type error=$e');
     }
   }
 
