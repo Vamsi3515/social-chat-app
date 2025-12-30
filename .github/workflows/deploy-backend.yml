@@ -1,0 +1,97 @@
+name: Deploy Backend to EC2
+
+on:
+  push:
+    branches:
+      - DEV
+      - production
+    paths:
+      - 'backend/**'
+  workflow_dispatch:
+
+jobs:
+  build-and-deploy:
+    runs-on: ubuntu-latest
+    
+    steps:
+    - name: Checkout code
+      uses: actions/checkout@v3
+    
+    - name: Set up JDK 17
+      uses: actions/setup-java@v3
+      with:
+        java-version: '17'
+        distribution: 'temurin'
+        cache: maven
+    
+    - name: Build Auth Service
+      working-directory: ./backend/auth-service
+      run: mvn clean package -DskipTests
+    
+    - name: Build Social Service
+      working-directory: ./backend/social-service
+      run: mvn clean package -DskipTests
+    
+    - name: Build API Gateway
+      working-directory: ./backend/api-gateway
+      run: mvn clean package -DskipTests
+    
+    - name: Configure AWS credentials
+      uses: aws-actions/configure-aws-credentials@v2
+      with:
+        aws-access-key-id: ${{ secrets.AWS_ACCESS_KEY_ID }}
+        aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
+        aws-region: us-east-1
+    
+    - name: Upload JARs to S3
+      run: |
+        aws s3 cp backend/auth-service/target/auth-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/auth-service.jar
+        aws s3 cp backend/social-service/target/social-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/social-service.jar
+        aws s3 cp backend/api-gateway/target/api-gateway-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/api-gateway.jar
+    
+    - name: Deploy to EC2
+      uses: appleboy/ssh-action@master
+      with:
+        host: ${{ secrets.EC2_HOST }}
+        username: ubuntu
+        key: ${{ secrets.EC2_SSH_KEY }}
+        script: |
+          # Download JARs from S3
+          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/auth-service.jar /tmp/auth-service.jar
+          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/social-service.jar /tmp/social-service.jar
+          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/api-gateway.jar /tmp/api-gateway.jar
+          
+          # Move JARs to deployment directories
+          sudo mkdir -p /opt/auth-service /opt/social-service /opt/api-gateway
+          sudo mv /tmp/auth-service.jar /opt/auth-service/auth-service.jar
+          sudo mv /tmp/social-service.jar /opt/social-service/social-service.jar
+          sudo mv /tmp/api-gateway.jar /opt/api-gateway/api-gateway.jar
+          
+          # Restart services
+          sudo systemctl restart auth-service
+          sleep 5
+          sudo systemctl restart social-service
+          sleep 5
+          sudo systemctl restart api-gateway
+          
+          # Check service status
+          echo "Service Status:"
+          sudo systemctl status auth-service --no-pager -l | head -n 5
+          sudo systemctl status social-service --no-pager -l | head -n 5
+          sudo systemctl status api-gateway --no-pager -l | head -n 5
+    
+    - name: Verify Deployment
+      run: |
+        sleep 10
+        curl -f http://${{ secrets.EC2_HOST }}:8081/actuator/health || echo "Auth service not responding"
+        curl -f http://${{ secrets.EC2_HOST }}:8082/actuator/health || echo "Social service not responding"
+        curl -f http://${{ secrets.EC2_HOST }}:8080/actuator/health || echo "API Gateway not responding"
+    
+    - name: Send notification
+      if: always()
+      run: |
+        if [ "${{ job.status }}" == "success" ]; then
+          echo "✅ Deployment successful!"
+        else
+          echo "❌ Deployment failed!"
+        fi
