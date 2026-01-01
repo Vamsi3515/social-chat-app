@@ -43,11 +43,15 @@ jobs:
         aws-secret-access-key: ${{ secrets.AWS_SECRET_ACCESS_KEY }}
         aws-region: us-east-1
     
-    - name: Upload JARs to S3
+    - name: Upload to S3
       run: |
-        aws s3 cp backend/auth-service/target/auth-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/auth-service.jar
-        aws s3 cp backend/social-service/target/social-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/social-service.jar
-        aws s3 cp backend/api-gateway/target/api-gateway-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/api-gateway.jar
+        cd backend
+        aws s3 cp auth-service/target/auth-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/auth-service.jar
+        aws s3 cp social-service/target/social-service-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/social-service.jar
+        aws s3 cp api-gateway/target/api-gateway-1.0.0.jar s3://${{ secrets.S3_BUCKET }}/jars/api-gateway.jar
+        aws s3 cp auth-service.env s3://${{ secrets.S3_BUCKET }}/config/auth-service.env
+        aws s3 cp social-service.env s3://${{ secrets.S3_BUCKET }}/config/social-service.env
+        aws s3 cp api-gateway.env s3://${{ secrets.S3_BUCKET }}/config/api-gateway.env
     
     - name: Deploy to EC2
       uses: appleboy/ssh-action@master
@@ -55,30 +59,52 @@ jobs:
         host: ${{ secrets.EC2_HOST }}
         username: ubuntu
         key: ${{ secrets.EC2_SSH_KEY }}
+        script_stop: true
         script: |
-          # Download JARs from S3
-          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/auth-service.jar /tmp/auth-service.jar
-          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/social-service.jar /tmp/social-service.jar
-          aws s3 cp s3://${{ secrets.S3_BUCKET }}/jars/api-gateway.jar /tmp/api-gateway.jar
+          set -e
+          S3_BUCKET="${{ secrets.S3_BUCKET }}"
           
-          # Move JARs to deployment directories
+          # Download from S3
+          aws s3 cp s3://${S3_BUCKET}/jars/auth-service.jar /tmp/auth-service.jar
+          aws s3 cp s3://${S3_BUCKET}/jars/social-service.jar /tmp/social-service.jar
+          aws s3 cp s3://${S3_BUCKET}/jars/api-gateway.jar /tmp/api-gateway.jar
+          aws s3 cp s3://${S3_BUCKET}/config/auth-service.env /tmp/auth-service.env
+          aws s3 cp s3://${S3_BUCKET}/config/social-service.env /tmp/social-service.env
+          aws s3 cp s3://${S3_BUCKET}/config/api-gateway.env /tmp/api-gateway.env
+          
+          # Setup directories
           sudo mkdir -p /opt/auth-service /opt/social-service /opt/api-gateway
-          sudo mv /tmp/auth-service.jar /opt/auth-service/auth-service.jar
-          sudo mv /tmp/social-service.jar /opt/social-service/social-service.jar
-          sudo mv /tmp/api-gateway.jar /opt/api-gateway/api-gateway.jar
+          sudo mv /tmp/*.jar /tmp/*.env /opt/*/
+          sudo chown -R ubuntu:ubuntu /opt/*/
           
-          # Restart services
+          # Setup systemd if needed
+          if [ ! -f /etc/systemd/system/auth-service.service ]; then
+            sudo bash -c 'cat > /etc/systemd/system/auth-service.service << EOF
+          [Unit]
+          Description=Auth Service
+          After=network.target
+          
+          [Service]
+          Type=simple
+          User=ubuntu
+          WorkingDirectory=/opt/auth-service
+          ExecStart=/usr/bin/java -jar /opt/auth-service/auth-service.jar
+          EnvironmentFile=/opt/auth-service/auth-service.env
+          Restart=on-failure
+          
+          [Install]
+          WantedBy=multi-user.target
+          EOF'
+          fi
+          
+          # Reload and restart
+          sudo systemctl daemon-reload
+          sudo systemctl enable auth-service social-service api-gateway
           sudo systemctl restart auth-service
           sleep 5
           sudo systemctl restart social-service
           sleep 5
           sudo systemctl restart api-gateway
-          
-          # Check service status
-          echo "Service Status:"
-          sudo systemctl status auth-service --no-pager -l | head -n 5
-          sudo systemctl status social-service --no-pager -l | head -n 5
-          sudo systemctl status api-gateway --no-pager -l | head -n 5
     
     - name: Verify Deployment
       run: |

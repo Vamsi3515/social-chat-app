@@ -1,0 +1,38 @@
+# Run these commands on your EC2 instance to diagnose the issue
+
+# 1. Check detailed health of API Gateway
+curl -s http://localhost:8080/actuator/health | python3 -m json.tool
+
+# 2. Check if all services are running
+sudo systemctl status auth-service social-service api-gateway --no-pager
+
+# 3. Check what's listening on the ports
+sudo netstat -tulpn | grep -E "8080|8081|8082"
+
+# 4. Check if MySQL/RDS is accessible
+mysql -h YOUR_RDS_ENDPOINT -u admin -p -e "SELECT 1;"
+
+# 5. Check if Redis is running
+redis-cli ping
+
+# 6. View recent logs for all services
+echo "=== AUTH SERVICE LOGS ==="
+sudo journalctl -u auth-service -n 50 --no-pager | tail -20
+
+echo "=== SOCIAL SERVICE LOGS ==="
+sudo journalctl -u social-service -n 50 --no-pager | tail -20
+
+echo "=== API GATEWAY LOGS ==="
+sudo journalctl -u api-gateway -n 50 --no-pager | tail -20
+
+# 7. Check environment variables
+sudo systemctl cat auth-service | grep Environment
+sudo systemctl cat social-service | grep Environment
+sudo systemctl cat api-gateway | grep Environment
+
+# 8. Quick restart all services
+sudo systemctl restart auth-service social-service api-gateway
+sleep 10
+curl -s http://localhost:8080/actuator/health
+curl -s http://localhost:8081/actuator/health
+curl -s http://localhost:8082/actuator/health

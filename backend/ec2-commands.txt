@@ -1,0 +1,27 @@
+# Commands to run on your EC2 instance
+
+# 1. Find your JAR files
+ls -la /home/ec2-user/
+ls -la /opt/
+find /home -name "*.jar" 2>/dev/null
+
+# 2. Check systemd service files
+ls -la /etc/systemd/system/ | grep -E "auth-service|social-service|api-gateway"
+
+# 3. Check service status
+sudo systemctl status auth-service
+sudo systemctl status social-service
+sudo systemctl status api-gateway
+
+# 4. Start all services
+sudo systemctl start auth-service
+sudo systemctl start social-service
+sudo systemctl start api-gateway
+
+# 5. Check if services are listening on ports
+sudo netstat -tulpn | grep -E "8080|8081|8082"
+
+# 6. View service logs
+sudo journalctl -u auth-service -n 50 --no-pager
+sudo journalctl -u social-service -n 50 --no-pager
+sudo journalctl -u api-gateway -n 50 --no-pager
