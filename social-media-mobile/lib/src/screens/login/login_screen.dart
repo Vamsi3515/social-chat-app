@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
+import '../../state/app_state_manager.dart';
 
-class LoginScreen extends StatefulWidget {
+class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
 
   @override
-  State<LoginScreen> createState() => _LoginScreenState();
+  ConsumerState<LoginScreen> createState() => _LoginScreenState();
 }
 
-class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStateMixin {
+class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProviderStateMixin {
   final TextEditingController _userCtrl = TextEditingController();
   final TextEditingController _passCtrl = TextEditingController();
   bool _obscure = true;
@@ -36,10 +37,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
     final hasSession = await ApiService.hasSession();
     if (!mounted || !hasSession) return;
     try {
-      GoRouter.of(context).go('/home');
-    } catch (_) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    }
+      ref.read(appStateProvider.notifier).goToAuthenticated();
+    } catch (_) {}
   }
 
   @override
@@ -75,7 +74,8 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
       }
 
       snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));
-      GoRouter.of(context).go('/home');
+      // Use AppStateManager instead of GoRouter
+      ref.read(appStateProvider.notifier).goToAuthenticated();
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       snack.showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Login failed')));
@@ -166,15 +166,7 @@ class _LoginScreenState extends State<LoginScreen> with SingleTickerProviderStat
                         const SizedBox(height: 8),
                         OutlinedButton(
                           onPressed: () {
-                            try {
-                              (GoRouter.of(context) as dynamic).push('/signup');
-                            } catch (_) {
-                              try {
-                                GoRouter.of(context).push('/signup');
-                              } catch (_) {
-                                GoRouter.of(context).go('/signup');
-                              }
-                            }
+                            ref.read(appStateProvider.notifier).goToSignup();
                           },
                           style: OutlinedButton.styleFrom(
                             side: BorderSide(color: AppColors.primary.withAlpha((0.9 * 255).round())),

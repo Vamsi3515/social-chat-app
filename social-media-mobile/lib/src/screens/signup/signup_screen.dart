@@ -1,19 +1,20 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../components/two_step_card.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
+import '../../state/app_state_manager.dart';
 
-class SignupScreen extends StatefulWidget {
+class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
 
   @override
-  State<SignupScreen> createState() => _SignupScreenState();
+  ConsumerState<SignupScreen> createState() => _SignupScreenState();
 }
 
-class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderStateMixin {
+class _SignupScreenState extends ConsumerState<SignupScreen> with SingleTickerProviderStateMixin {
   final TextEditingController _fullNameCtrl = TextEditingController();
   final TextEditingController _usernameCtrl = TextEditingController();
   final TextEditingController _emailCtrl = TextEditingController();
@@ -39,10 +40,8 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     final hasSession = await ApiService.hasSession();
     if (!mounted || !hasSession) return;
     try {
-      GoRouter.of(context).go('/home');
-    } catch (_) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    }
+      ref.read(appStateProvider.notifier).goToAuthenticated();
+    } catch (_) {}
   }
 
   @override
@@ -73,7 +72,8 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
     try {
       await ApiService.register(user, email, pass, full);
       snack.showSnackBar(const SnackBar(content: Text('Account created successfully')));
-      GoRouter.of(context).go('/home');
+      // Use AppStateManager instead of GoRouter
+      ref.read(appStateProvider.notifier).goToAuthenticated();
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
       snack.showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Signup failed')));
@@ -158,15 +158,7 @@ class _SignupScreenState extends State<SignupScreen> with SingleTickerProviderSt
                           const SizedBox(height: 16),
                           GestureDetector(
                             onTap: () {
-                              try {
-                                (GoRouter.of(context) as dynamic).push('/login');
-                              } catch (_) {
-                                try {
-                                  GoRouter.of(context).push('/login');
-                                } catch (_) {
-                                  GoRouter.of(context).go('/login');
-                                }
-                              }
+                              ref.read(appStateProvider.notifier).goToLogin();
                             },
                             child: Text('Already have an account? Login', style: Theme.of(context).textTheme.bodyMedium?.copyWith(color: AppColors.primary)),
                           ),

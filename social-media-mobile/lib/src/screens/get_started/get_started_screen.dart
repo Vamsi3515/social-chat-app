@@ -1,18 +1,19 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/app_logo.dart';
 import '../../components/primary_button.dart';
 import '../../services/api_service.dart';
+import '../../state/app_state_manager.dart';
 import '../../theme/colors.dart';
 
-class GetStartedScreen extends StatefulWidget {
+class GetStartedScreen extends ConsumerStatefulWidget {
   const GetStartedScreen({super.key});
 
   @override
-  State<GetStartedScreen> createState() => _GetStartedScreenState();
+  ConsumerState<GetStartedScreen> createState() => _GetStartedScreenState();
 }
 
-class _GetStartedScreenState extends State<GetStartedScreen> {
+class _GetStartedScreenState extends ConsumerState<GetStartedScreen> {
   @override
   void initState() {
     super.initState();
@@ -23,10 +24,8 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
     final hasSession = await ApiService.hasSession();
     if (!mounted || !hasSession) return;
     try {
-      (GoRouter.of(context) as dynamic).go('/home');
-    } catch (_) {
-      Navigator.of(context).pushNamedAndRemoveUntil('/home', (route) => false);
-    }
+      ref.read(appStateProvider.notifier).goToAuthenticated();
+    } catch (_) {}
   }
 
   @override
@@ -60,15 +59,7 @@ class _GetStartedScreenState extends State<GetStartedScreen> {
               PrimaryButton(
                 label: 'Get Started',
                 onPressed: () {
-                  try {
-                    (GoRouter.of(context) as dynamic).push('/signup');
-                  } catch (_) {
-                    try {
-                      GoRouter.of(context).push('/signup');
-                    } catch (_) {
-                      GoRouter.of(context).go('/signup');
-                    }
-                  }
+                  ref.read(appStateProvider.notifier).goToSignup();
                 },
               ),
               const SizedBox(height: 16),

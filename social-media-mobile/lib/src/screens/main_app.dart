@@ -8,7 +8,8 @@ import '../screens/profile/profile_screen.dart';
 import '../screens/welcome/welcome_screen.dart';
 
 /// Main app with bottom tab navigation
-/// This replaces the StatefulShellRoute and TabNavigationShell
+/// Uses IndexedStack to maintain state on all tabs (WhatsApp-style)
+/// Watches AppStateManager for tab changes
 class MainApp extends ConsumerWidget {
   const MainApp({super.key});
 
@@ -16,6 +17,10 @@ class MainApp extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final appState = ref.watch(appStateProvider);
     final stateManager = ref.read(appStateProvider.notifier);
+
+    // Use appState's current tab, not constructor parameter
+    final currentTabFromState = appState.currentTab;
+    final showWelcomeFromState = appState.showWelcome;
 
     // Stack for welcome screen overlay
     final screens = [
@@ -25,12 +30,12 @@ class MainApp extends ConsumerWidget {
       const ProfileScreen(),
     ];
 
-    final tabIndex = appState.currentTab.index;
+    final tabIndex = currentTabFromState.index;
 
     return WillPopScope(
       onWillPop: () async {
         // If on home tab, allow system to close app
-        if (appState.currentTab == MainTab.home) {
+        if (currentTabFromState == MainTab.home) {
           return true; // Allow back button to close app
         }
         // Otherwise, go to home tab
@@ -72,7 +77,7 @@ class MainApp extends ConsumerWidget {
             ),
           ),
           // Welcome screen overlay (if first login)
-          if (appState.showWelcome)
+          if (showWelcomeFromState)
             GestureDetector(
               onTap: () => stateManager.dismissWelcome(),
               child: Container(

@@ -1,20 +1,21 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/app_logo.dart';
 import '../../services/api_service.dart';
+import '../../state/app_state_manager.dart';
 import '../../theme/colors.dart';
 import '../../utils/animations.dart';
 
-class SplashScreen extends StatefulWidget {
+class SplashScreen extends ConsumerStatefulWidget {
   const SplashScreen({super.key});
 
   @override
-  State<SplashScreen> createState() => _SplashScreenState();
+  ConsumerState<SplashScreen> createState() => _SplashScreenState();
 }
 
-class _SplashScreenState extends State<SplashScreen>
+class _SplashScreenState extends ConsumerState<SplashScreen>
     with SingleTickerProviderStateMixin {
   late final AnimationController _controller;
   late final Animation<double> _fade;
@@ -33,7 +34,6 @@ class _SplashScreenState extends State<SplashScreen>
     // If session exists, pre-fetch latest profile to ensure fresh user data.
     Future<void>(() async {
       final hasSession = await ApiService.hasSession();
-      String target = hasSession ? '/home' : '/get-started';
       
       // If session exists, pre-load profile to ensure fresh state
       if (hasSession) {
@@ -53,12 +53,13 @@ class _SplashScreenState extends State<SplashScreen>
       // Keep a short splash pause to show the logo, then navigate and replace.
       await Future.delayed(const Duration(milliseconds: 900));
       if (!mounted) return;
-      try {
-        (GoRouter.of(context) as dynamic).pushReplacement(target);
-      } catch (_) {
-        try {
-          GoRouter.of(context).go(target);
-        } catch (_) {}
+      
+      // Use AppStateManager instead of GoRouter
+      final stateManager = ref.read(appStateProvider.notifier);
+      if (hasSession) {
+        stateManager.goToAuthenticated();
+      } else {
+        stateManager.goToGetStarted();
       }
     });
   }
