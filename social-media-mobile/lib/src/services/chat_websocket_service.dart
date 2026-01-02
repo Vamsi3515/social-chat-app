@@ -96,7 +96,7 @@ class ChatWebSocketService {
   }
 
   void _onConnect(StompFrame frame) {
-    print('[WS] CONNECTED user=$_currentUserId');
+    print('[WS] ===== CONNECTED user=$_currentUserId =====');
     _isConnected = true;
     _notifyConnectionListeners(true);
     print('[WS] currentUserId=$_currentUserId');
@@ -204,6 +204,8 @@ class ChatWebSocketService {
             print('\n\n===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====');
             print('[WS] 🔔 CALLBACK FIRED for /user/queue/notifications');
             print('[WS] 🔔 Frame body length=${frame.body?.length ?? 0}');
+            print('[WS] 🔔 Current listeners count=${_notificationListeners.length}');
+            print('[WS] 🔔 isConnected=$_isConnected');
             try {
               print('[WS] 📨 RAW WS MESSAGE: ${frame.body}');
               print('[WS] NOTIFICATION_IN raw=${frame.body}');
