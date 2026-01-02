@@ -17,6 +17,9 @@ import 'theme/theme_provider.dart';
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
+  
+  // Track previous call state to detect changes
+  static CallState _previousCallState = CallState.idle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -25,86 +28,120 @@ class MyApp extends ConsumerWidget {
     
     return provider.Consumer<CallStateManager>(
       builder: (context, callManager, _) {
+        print('[MyApp] 🏗️ BUILD CALLED - callState=${callManager.currentState}');
+        
+        final currentCallState = callManager.currentState;
+        final callStateChanged = currentCallState != _previousCallState;
+        
+        if (callStateChanged) {
+          print('[MyApp] 🔔 CALL STATE CHANGED: ${_previousCallState} -> ${currentCallState}');
+          _previousCallState = currentCallState;
+        } else {
+          print('[MyApp] ⚠️ Build called but NO state change (previous=${_previousCallState})');
+        }
+        
         // Schedule navigation changes after build frame to avoid modifying navigator during build
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          print('[MyApp] 🔔 addPostFrameCallback FIRED');
-          final nav = rootNavigatorKey.currentState;
-          print('[MyApp] 🔔 nav=$nav');
-          if (nav == null) {
-            print('[MyApp] ❌ nav is null, returning');
-            return;
-          }
-
-          final callState = callManager.currentState;
-          final callPayload = callManager.activeCallPayload ?? <String, dynamic>{};
-          print('[MyApp] 🔔 callState=$callState payload keys=${callPayload.keys.toList()}');
-
-          // Helper to remove existing call route if any
-          void _popIfCallShown() {
-            print('[MyApp] 🔄 _popIfCallShown() called');
-            try {
-              if (nav.canPop()) {
-                print('[MyApp] 🔄 Popping existing route');
-                nav.pop();
-              }
-            } catch (e) {
-              print('[MyApp] ❌ _popIfCallShown error: $e');
+        // ONLY process if call state actually changed
+        if (callStateChanged) {
+          WidgetsBinding.instance.addPostFrameCallback((_) {
+            print('[MyApp] ===== 🔔 addPostFrameCallback FIRED (state change) =====');
+            print('[MyApp] 🔔 Current state: ${currentCallState}');
+            print('[MyApp] 🔔 Previous state: ${_previousCallState}');
+            
+            final nav = rootNavigatorKey.currentState;
+            print('[MyApp] 🔔 rootNavigatorKey.currentState=$nav');
+            if (nav == null) {
+              print('[MyApp] ❌ ERROR: rootNavigatorKey.currentState is NULL!');
+              print('[MyApp] ❌ Cannot navigate without navigator state!');
+              return;
             }
-          }
 
-          // Show call screens as overlays on top of existing navigation
-          if (callState == CallState.incomingRinging) {
-            print('[MyApp] 📳 STATE: incomingRinging -> SHOWING IncomingCallScreen');
+            final callState = callManager.currentState;
+            final callPayload = callManager.activeCallPayload ?? <String, dynamic>{};
+            print('[MyApp] ✅ nav is valid, callState=$callState');
+            print('[MyApp] ✅ payload keys=${callPayload.keys.toList()}');
+
+            // Helper to remove existing call route if any
+            void _popIfCallShown() {
+              print('[MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop');
+              try {
+                if (nav.canPop()) {
+                  print('[MyApp] 🔄 ✅ Can pop, POPPING existing call route');
+                  nav.pop();
+                } else {
+                  print('[MyApp] 🔄 ⚠️ Cannot pop (only root route exists)');
+                }
+              } catch (e) {
+                print('[MyApp] 🔄 ❌ Error in _popIfCallShown: $e');
+              }
+            }
+
+            // Show call screens as overlays on top of existing navigation
+            if (callState == CallState.incomingRinging) {
+            print('[MyApp] ===== 📳 STATE: incomingRinging -> SHOWING IncomingCallScreen =====');
             _popIfCallShown();
             try {
-              print('[MyApp] 📳 Pushing IncomingCallScreen');
+              print('[MyApp] 📳 About to push IncomingCallScreen');
               nav.push(MaterialPageRoute(
                 builder: (_) => IncomingCallScreen(payload: callPayload),
                 settings: const RouteSettings(name: 'incoming_call'),
                 fullscreenDialog: true,
               ));
-              print('[MyApp] ✅ IncomingCallScreen pushed successfully');
+              print('[MyApp] ✅ IncomingCallScreen PUSHED successfully');
             } catch (e) {
-              print('[MyApp] ❌ Error pushing IncomingCallScreen: $e');
+              print('[MyApp] ❌ ERROR pushing IncomingCallScreen: $e');
+              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
             }
           } else if (callState == CallState.outgoingCalling) {
-            print('[MyApp] 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen');
+            print('[MyApp] ===== 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen =====');
             _popIfCallShown();
             try {
-              print('[MyApp] 📞 Pushing CallingLoaderScreen');
+              print('[MyApp] 📞 About to push CallingLoaderScreen');
               nav.push(MaterialPageRoute(
                 builder: (_) => CallingLoaderScreen(payload: callPayload),
                 settings: const RouteSettings(name: 'calling_loader'),
                 fullscreenDialog: true,
               ));
-              print('[MyApp] ✅ CallingLoaderScreen pushed successfully');
+              print('[MyApp] ✅ CallingLoaderScreen PUSHED successfully');
             } catch (e) {
-              print('[MyApp] ❌ Error pushing CallingLoaderScreen: $e');
+              print('[MyApp] ❌ ERROR pushing CallingLoaderScreen: $e');
+              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
             }
           } else if (callState == CallState.inCall) {
-            print('[MyApp] 📞 STATE: inCall -> SHOWING CallScreen');
+            print('[MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====');
             _popIfCallShown();
             try {
-              print('[MyApp] 📞 Pushing CallScreen');
+              print('[MyApp] 📞 About to push CallScreen');
               final otherUserId = (callPayload['fromUserId'] ?? callPayload['toUserId']) as int? ?? 0;
               final isVideo = callPayload['isVideo'] as bool? ?? true;
+              print('[MyApp] 📞 otherUserId=$otherUserId, isVideo=$isVideo');
               nav.push(MaterialPageRoute(
                 builder: (_) => CallScreen(userId: otherUserId, video: isVideo),
                 settings: const RouteSettings(name: 'in_call'),
                 fullscreenDialog: true,
               ));
-              print('[MyApp] ✅ CallScreen pushed successfully');
+              print('[MyApp] ✅ CallScreen PUSHED successfully');
             } catch (e) {
-              print('[MyApp] ❌ Error pushing CallScreen: $e');
+              print('[MyApp] ❌ ERROR pushing CallScreen: $e');
+              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
             }
           } else if (callState == CallState.ended) {
-            print('[MyApp] 📵 STATE: ended -> DISMISSING call screens');
+            print('[MyApp] ===== 📵 STATE: ended -> DISMISSING call screens =====');
             _popIfCallShown();
             try {
+              print('[MyApp] 📵 Calling callManager.reset()');
               callManager.reset();
-            } catch (_) {}
+              print('[MyApp] ✅ callManager.reset() completed');
+            } catch (e) {
+              print('[MyApp] ❌ Error in reset: $e');
+            }
+          } else {
+            print('[MyApp] ⚠️ callState=$callState (no action needed)');
           }
-        });
+          });  // Close addPostFrameCallback
+        } else {
+          print('[MyApp] ⚠️ Build called but state did not change, skipping navigation callback');
+        }
 
         return MaterialApp(
           title: 'Social Chat App',
