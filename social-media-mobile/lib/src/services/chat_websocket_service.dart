@@ -601,7 +601,7 @@ class ChatWebSocketService {
   Future<void> sendCallSignal(String type, Map<String, dynamic> payload) async {
     print('[WS] 📤 sendCallSignal CALLED type=$type');
     print('[WS] 📤 payload=$payload');
-    print('[WS] 📤 _isConnected=$_isConnected _stompClient.isConnected=${_stompClient.isConnected}');
+    print('[WS] 📤 _isConnected=$_isConnected');
     if (!_isConnected) {
       print('[WS] ❌ CALL_OUT blocked NOT_CONNECTED type=$type');
       return;

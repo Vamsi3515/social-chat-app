@@ -152,46 +152,4 @@ public class MessageController {
         }
     }
 
-    @MessageMapping("/call.signal")
-    public void handleCallSignal(@Payload java.util.Map<String, Object> rawPayload,
-                                 SimpMessageHeaderAccessor headerAccessor) {
-        try {
-            Object userIdObj = headerAccessor.getSessionAttributes().get("userId");
-            Long userId = null;
-            if (userIdObj != null) {
-                userId = Long.parseLong(userIdObj.toString());
-            }
-
-            // Clients may send {type: 'CALL_INVITE', payload: {...}} or directly payload map
-            java.util.Map<String, Object> payload = rawPayload;
-            if (rawPayload != null && rawPayload.containsKey("payload") && rawPayload.get("payload") instanceof java.util.Map) {
-                payload = (java.util.Map<String, Object>) rawPayload.get("payload");
-            }
-
-            Object toObj = payload.get("toUserId");
-            Long toUserId = null;
-            if (toObj != null) {
-                try {
-                    toUserId = Long.parseLong(toObj.toString());
-                } catch (Exception e) {
-                    System.out.println("[MessageController] Invalid toUserId in call.signal: " + toObj);
-                }
-            }
-
-            if (toUserId != null) {
-                if (userId != null) payload.put("fromUserId", userId);
-                try {
-                    messagingTemplate.convertAndSendToUser(toUserId.toString(), "/queue/notifications", rawPayload);
-                    System.out.println("[MessageController] Forwarded call.signal to user " + toUserId + " payload=" + rawPayload);
-                } catch (Exception ex) {
-                    System.out.println("[MessageController] Error forwarding call signal: " + ex.getMessage());
-                }
-            } else {
-                System.out.println("[MessageController] call.signal received without toUserId: " + rawPayload);
-            }
-        } catch (Exception e) {
-            System.out.println("[MessageController] Error handling call.signal: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
 }
