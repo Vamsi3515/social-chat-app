@@ -202,20 +202,23 @@ class ChatWebSocketService {
           destination: '/user/queue/notifications',
           callback: (frame) {
             print('[WS] 🔔 CALLBACK FIRED for /user/queue/notifications');
+            print('[WS] 🔔 Frame body length=${frame.body?.length ?? 0}');
             try {
               print('[WS] 📨 RAW WS MESSAGE: ${frame.body}');
               print('[WS] NOTIFICATION_IN raw=${frame.body}');
               final data = json.decode(frame.body ?? '{}');
               print('[WS] 📦 DECODED DATA: $data');
+              print('[WS] 📦 DATA RUNTIME TYPE: ${data.runtimeType}');
               if (data is Map<String, dynamic>) {
-                print('[WS] 📦 data type check: IS MAP');
+                final type = data['type'] as String? ?? 'UNKNOWN';
+                print('[WS] 📦 data type check: IS MAP | type=$type');
                 print('[WS] ✅ Data is Map, calling ${_notificationListeners.length} listeners');
                 if (_notificationListeners.isEmpty) {
-                  print('[WS] ⚠️ NO LISTENERS REGISTERED!');
+                  print('[WS] ⚠️ ⚠️ ⚠️ NO LISTENERS REGISTERED! Message will be lost!');
                 }
                 for (int i = 0; i < _notificationListeners.length; i++) {
                   try {
-                    print('[WS] 🔄 Calling listener[$i]');
+                    print('[WS] 🔄 Calling listener[$i] of ${_notificationListeners.length}');
                     _notificationListeners[i](data);
                     print('[WS] ✅ Listener[$i] executed successfully');
                   } catch (e) {

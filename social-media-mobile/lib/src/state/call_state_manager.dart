@@ -80,47 +80,64 @@ class CallStateManager extends ChangeNotifier {
 
   Future<void> _initAgoraForPayload(Map<String, dynamic>? payload) async {
     try {
-      if (payload == null) return;
+      print('[CallStateManager] 🎥 _initAgoraForPayload CALLED payload=$payload');
+      if (payload == null) {
+        print('[CallStateManager] ❌ payload is null, cannot init Agora');
+        return;
+      }
 
       final channel = payload['channelName'] as String? ?? payload['channel'] as String?;
       final isVideo = payload['isVideo'] as bool? ?? true;
+      print('[CallStateManager] 🎥 channel=$channel isVideo=$isVideo');
 
       if (channel == null || channel.isEmpty) {
-        print('[CallStateManager] missing channel in payload, cannot init Agora');
+        print('[CallStateManager] ❌ missing channel in payload, cannot init Agora');
         return;
       }
 
       // Request permissions first (camera + mic when needed)
+      print('[CallStateManager] 🎥 Requesting permissions: isVideo=$isVideo');
       final permissions = isVideo ? [Permission.camera, Permission.microphone] : [Permission.microphone];
       for (final p in permissions) {
+        print('[CallStateManager] 🎥 Checking permission: $p');
         if (!await p.request().isGranted) {
-          print('[CallStateManager] permission denied: $p');
+          print('[CallStateManager] ❌ permission denied: $p');
           return;
         }
+        print('[CallStateManager] ✅ permission granted: $p');
       }
 
       // Generate uid locally (same approach used in CallScreen previously)
       final uid = DateTime.now().millisecondsSinceEpoch.remainder(100000);
       _agoraUid = uid;
+      print('[CallStateManager] 🎥 Generated Agora UID: $uid');
 
+      print('[CallStateManager] 🎥 Fetching Agora token for channel=$channel uid=$uid');
       final tokenResp = await CallApi.fetchAgoraToken(channel, uid);
       if (tokenResp == null) {
-        print('[CallStateManager] failed to fetch Agora token');
+        print('[CallStateManager] ❌ failed to fetch Agora token');
         return;
       }
 
       final appId = tokenResp['appId'] as String? ?? '';
       final token = tokenResp['token'] as String? ?? '';
+      print('[CallStateManager] 🎥 Got token: appId=$appId token length=${token.length}');
 
+      print('[CallStateManager] 🎥 Creating AgoraService instance');
       _agoraService = AgoraService(appId);
+      print('[CallStateManager] 🎥 Initializing AgoraService');
       await _agoraService!.initialize();
+      print('[CallStateManager] ✅ AgoraService initialized successfully');
 
       _agoraService!.onRemoteUid.listen((remoteUid) {
+        print('[CallStateManager] 👤 Remote user joined: $remoteUid');
         // Do not change CallState here. UI may listen to this stream from the AgoraService.
       });
 
+      print('[CallStateManager] 🎥 Joining Agora channel: $channel with token');
       await _agoraService!.joinChannel(token: token, channelName: channel, uid: uid, isVideo: isVideo);
       _agoraJoined = true;
+      print('[CallStateManager] ✅ Joined Agora channel successfully');
       notifyListeners();
 
       // Log call started via CallApi if desired by other parts of app.
