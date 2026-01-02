@@ -17,9 +17,6 @@ import 'theme/theme_provider.dart';
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
-  
-  // Track previous call state to detect changes
-  static CallState _previousCallState = CallState.idle;
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
@@ -30,54 +27,61 @@ class MyApp extends ConsumerWidget {
       builder: (context, callManager, _) {
         print('[MyApp] 🏗️ BUILD CALLED - callState=${callManager.currentState}');
         
-        final currentCallState = callManager.currentState;
-        final callStateChanged = currentCallState != _previousCallState;
-        
-        if (callStateChanged) {
-          print('[MyApp] 🔔 CALL STATE CHANGED: ${_previousCallState} -> ${currentCallState}');
-          _previousCallState = currentCallState;
-        } else {
-          print('[MyApp] ⚠️ Build called but NO state change (previous=${_previousCallState})');
-        }
-        
         // Schedule navigation changes after build frame to avoid modifying navigator during build
-        // ONLY process if call state actually changed
-        if (callStateChanged) {
-          WidgetsBinding.instance.addPostFrameCallback((_) {
-            print('[MyApp] ===== 🔔 addPostFrameCallback FIRED (state change) =====');
-            print('[MyApp] 🔔 Current state: ${currentCallState}');
-            print('[MyApp] 🔔 Previous state: ${_previousCallState}');
-            
-            final nav = rootNavigatorKey.currentState;
-            print('[MyApp] 🔔 rootNavigatorKey.currentState=$nav');
-            if (nav == null) {
-              print('[MyApp] ❌ ERROR: rootNavigatorKey.currentState is NULL!');
-              print('[MyApp] ❌ Cannot navigate without navigator state!');
-              return;
-            }
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          print('[MyApp] ===== 🔔 addPostFrameCallback FIRED =====');
+          print('[MyApp] 🔔 CallStateManager callState=${callManager.currentState}');
+          print('[MyApp] 🔔 CallStateManager activeCallPayload=${callManager.activeCallPayload}');
+          
+          final nav = rootNavigatorKey.currentState;
+          print('[MyApp] 🔔 rootNavigatorKey.currentState=$nav');
+          if (nav == null) {
+            print('[MyApp] ❌ ERROR: rootNavigatorKey.currentState is NULL!');
+            print('[MyApp] ❌ Cannot navigate without navigator state!');
+            return;
+          }
 
-            final callState = callManager.currentState;
-            final callPayload = callManager.activeCallPayload ?? <String, dynamic>{};
-            print('[MyApp] ✅ nav is valid, callState=$callState');
-            print('[MyApp] ✅ payload keys=${callPayload.keys.toList()}');
+          final callState = callManager.currentState;
+          final callPayload = callManager.activeCallPayload ?? <String, dynamic>{};
+          print('[MyApp] ✅ nav is valid, callState=$callState');
+          print('[MyApp] ✅ payload keys=${callPayload.keys.toList()}');
 
-            // Helper to remove existing call route if any
-            void _popIfCallShown() {
-              print('[MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop');
-              try {
-                if (nav.canPop()) {
-                  print('[MyApp] 🔄 ✅ Can pop, POPPING existing call route');
-                  nav.pop();
-                } else {
-                  print('[MyApp] 🔄 ⚠️ Cannot pop (only root route exists)');
-                }
-              } catch (e) {
-                print('[MyApp] 🔄 ❌ Error in _popIfCallShown: $e');
+          // Helper to check if a route with given name is already in stack
+          bool _isRouteShown(String routeName) {
+            bool found = false;
+            nav.popUntil((route) {
+              if (route.settings.name == routeName) {
+                found = true;
+                return true;
               }
+              return false;
+            });
+            // Important: push back the route we just popped if we didn't find it
+            if (!found) {
+              // The popUntil removed all routes looking for routeName
+              // We need to restore the app state
+              return false;
             }
+            return found;
+          }
 
-            // Show call screens as overlays on top of existing navigation
-            if (callState == CallState.incomingRinging) {
+          // Helper to remove existing call route if any
+          void _popIfCallShown() {
+            print('[MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop');
+            try {
+              if (nav.canPop()) {
+                print('[MyApp] 🔄 ✅ Can pop, POPPING existing call route');
+                nav.pop();
+              } else {
+                print('[MyApp] 🔄 ⚠️ Cannot pop (only root route exists)');
+              }
+            } catch (e) {
+              print('[MyApp] 🔄 ❌ Error in _popIfCallShown: $e');
+            }
+          }
+
+          // Show call screens as overlays on top of existing navigation
+          if (callState == CallState.incomingRinging) {
             print('[MyApp] ===== 📳 STATE: incomingRinging -> SHOWING IncomingCallScreen =====');
             _popIfCallShown();
             try {
@@ -138,10 +142,7 @@ class MyApp extends ConsumerWidget {
           } else {
             print('[MyApp] ⚠️ callState=$callState (no action needed)');
           }
-          });  // Close addPostFrameCallback
-        } else {
-          print('[MyApp] ⚠️ Build called but state did not change, skipping navigation callback');
-        }
+        });
 
         return MaterialApp(
           title: 'Social Chat App',

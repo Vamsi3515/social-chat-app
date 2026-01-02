@@ -1,5 +1,5 @@
 import 'package:flutter/material.dart';
-import '../../services/call_state_manager.dart';
+import '../../state/call_state_manager.dart';
 import '../../services/call_signaling_service.dart';
 import '../../services/api_service.dart';
 
@@ -41,8 +41,8 @@ class CallingLoaderScreen extends StatelessWidget {
                   } catch (_) {}
                   
                   try {
-                    // Reset call state
-                    CallStateManager().endCall();
+                    // Reset call state to IDLE
+                    CallStateManager().reset();
                   } catch (_) {}
                   
                   // Pop back to previous screen

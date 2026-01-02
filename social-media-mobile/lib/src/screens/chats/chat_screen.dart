@@ -16,7 +16,9 @@ import '../fullscreen_media/fullscreen_video_player.dart';
 import 'chat_image_editor.dart';
 import '../post_detail/post_detail_screen.dart';
 // Removed trimmer flow for now; send picked video directly.
-import '../call_screen.dart';
+import '../../state/call_state_manager.dart';
+import '../../services/call_signaling_service.dart';
+import '../../services/api_service.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final Conversation conversation;
@@ -470,33 +472,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         actions: [
           IconButton(
             icon: const Icon(Icons.call, color: Colors.green),
-            onPressed: () {
-              final callerId = _currentUserId > 0
-                  ? _currentUserId
-                  : DateTime.now().millisecondsSinceEpoch.remainder(100000);
-              final channel = 'chat_${callerId}_${conv.userId}';
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => CallScreen(
-                    channelName: channel,
-                    otherUserId: conv.userId,
-                    isVideo: false),
-              ));
-            },
+            onPressed: () => _startCall(conv.userId, false),
           ),
           IconButton(
             icon: const Icon(Icons.videocam, color: Colors.green),
-            onPressed: () {
-              final callerId = _currentUserId > 0
-                  ? _currentUserId
-                  : DateTime.now().millisecondsSinceEpoch.remainder(100000);
-              final channel = 'chat_${callerId}_${conv.userId}';
-              Navigator.of(context).push(MaterialPageRoute(
-                builder: (_) => CallScreen(
-                    channelName: channel,
-                    otherUserId: conv.userId,
-                    isVideo: true),
-              ));
-            },
+            onPressed: () => _startCall(conv.userId, true),
           ),
         ],
       ),
@@ -817,6 +797,49 @@ extension _MediaWidgets on _ChatDetailScreenState {
         Text('Audio attachment'),
       ],
     );
+  }
+
+  void _startCall(int toUserId, bool isVideo) {
+    print('[ChatScreen] 📞 _startCall CLICKED video=$isVideo toUserId=$toUserId myUserId=$_currentUserId');
+    if (toUserId <= 0 || _currentUserId <= 0) {
+      print('[ChatScreen] ❌ userId or myUserId is invalid');
+      return;
+    }
+    
+    final callerId = _currentUserId;
+    final channel = 'chat_${callerId}_$toUserId';
+    print('[ChatScreen] 📞 channel=$channel callerId=$callerId');
+
+    final cm = CallStateManager();
+    print('[ChatScreen] 📞 current state=${cm.currentState}');
+    // Only initiate an outgoing call if manager is currently idle.
+    if (cm.currentState != CallState.idle) {
+      print('[ChatScreen] ❌ NOT IN IDLE STATE, cannot start call');
+      ScaffoldMessenger.of(context).showSnackBar(
+        const SnackBar(content: Text('A call is already in progress')),
+      );
+      return;
+    }
+
+    final payload = {
+      'fromUserId': callerId,
+      'toUserId': toUserId,
+      'channelName': channel,
+      'isVideo': isVideo,
+    };
+    print('[ChatScreen] 📞 payload=$payload');
+
+    // Update state first, then send invite. Per rules: do NOT navigate or start Agora here.
+    print('[ChatScreen] 📞 calling cm.setOutgoingCall()');
+    cm.setOutgoingCall(payload);
+    print('[ChatScreen] 📞 calling CallSignalingService().sendCallInvite()');
+    CallSignalingService().sendCallInvite(
+      fromUserId: callerId,
+      toUserId: toUserId,
+      channelName: channel,
+      isVideo: isVideo,
+    );
+    print('[ChatScreen] ✅ sendCallInvite sent successfully');
   }
 
   Widget _buildReadReceipt(Message msg) {
