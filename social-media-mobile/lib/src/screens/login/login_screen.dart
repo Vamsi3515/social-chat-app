@@ -4,6 +4,8 @@ import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
+import '../../services/chat_websocket_service.dart';
+import '../../services/call_signaling_service.dart';
 import '../../state/app_state_manager.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -71,6 +73,30 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
       } catch (e) {
         print('[LOGIN] Profile sync failed: $e');
         // Ignore profile refresh failures; proceed to home
+      }
+
+      // Initialize WebSocket connection with new session
+      try {
+        print('[LOGIN] 🔌 Initializing WebSocket connection');
+        final token = await ApiService.getToken();
+        final userId = await ApiService.getUserId();
+        if (token != null && userId != null && userId > 0) {
+          await ChatWebSocketService().connect(token, userId);
+          print('[LOGIN] ✅ WebSocket connected');
+        }
+      } catch (e) {
+        print('[LOGIN] ⚠️ WebSocket connection failed: $e');
+      }
+
+      // Re-initialize CallSignalingService to ensure handler is registered with new WebSocket connection
+      try {
+        print('[LOGIN] 🔄 Re-initializing CallSignalingService');
+        // Access the singleton instance which will register handler with current WebSocket
+        // ignore: unused_local_variable
+        final cs = CallSignalingService();
+        print('[LOGIN] ✅ CallSignalingService ready for incoming calls');
+      } catch (e) {
+        print('[LOGIN] ⚠️ CallSignalingService init failed: $e');
       }
 
       snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));
