@@ -36,15 +36,24 @@ class CallStateManager extends ChangeNotifier {
 
   void _update(CallState newState, [Map<String, dynamic>? payload]) {
     final prev = currentState;
+    print('[CallStateManager] 🔄 _update CALLED: prev=$prev -> newState=$newState');
+    print('[CallStateManager] 🔄 payload=$payload');
     currentState = newState;
     activeCallPayload = payload;
-    print('[CallStateManager] state change $prev -> $newState payload=$payload');
+    print('[CallStateManager] 🔄 state change $prev -> $newState');
+    print('[CallStateManager] 🔄 notifyListeners() called');
     notifyListeners();
   }
 
-  void setOutgoingCall(Map<String, dynamic>? payload) => _update(CallState.outgoingCalling, payload);
+  void setOutgoingCall(Map<String, dynamic>? payload) {
+    print('[CallStateManager] 📞 setOutgoingCall CALLED payload=$payload');
+    _update(CallState.outgoingCalling, payload);
+  }
 
-  void setIncomingCall(Map<String, dynamic>? payload) => _update(CallState.incomingRinging, payload);
+  void setIncomingCall(Map<String, dynamic>? payload) {
+    print('[CallStateManager] 📳 setIncomingCall CALLED payload=$payload');
+    _update(CallState.incomingRinging, payload);
+  }
 
   void setInCall(Map<String, dynamic>? payload) {
     _update(CallState.inCall, payload);
@@ -54,12 +63,14 @@ class CallStateManager extends ChangeNotifier {
 
   void endCall() {
     // Transition state first so UI can react immediately.
+    print('[CallStateManager] 📵 endCall() - transitioning to ended state');
     _update(CallState.ended, activeCallPayload);
     // Perform Agora cleanup asynchronously.
     _cleanupAgora();
   }
 
   void reset() {
+    print('[CallStateManager] 🔄 reset() - returning to idle state');
     currentState = CallState.idle;
     activeCallPayload = null;
     // Ensure Agora is cleaned up when resetting.

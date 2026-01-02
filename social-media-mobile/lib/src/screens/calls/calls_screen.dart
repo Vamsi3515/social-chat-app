@@ -138,13 +138,22 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   }
 
   void _startCall(BuildContext context, int? userId, bool video) {
-    if (userId == null || _myUserId == null) return;
+    print('[CallsScreen] 📞 _startCall CLICKED video=$video toUserId=$userId myUserId=$_myUserId');
+    if (userId == null || _myUserId == null) {
+      print('[CallsScreen] ❌ userId or myUserId is null');
+      return;
+    }
     final callerId = _myUserId!;
     final channel = 'chat_${callerId}_$userId';
+    print('[CallsScreen] 📞 channel=$channel callerId=$callerId');
 
     final cm = CallStateManager();
+    print('[CallsScreen] 📞 current state=${cm.currentState}');
     // Only initiate an outgoing call if manager is currently idle.
-    if (cm.currentState != CallState.idle) return;
+    if (cm.currentState != CallState.idle) {
+      print('[CallsScreen] ❌ NOT IN IDLE STATE, cannot start call');
+      return;
+    }
 
     final payload = {
       'fromUserId': callerId,
@@ -152,10 +161,14 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
       'channelName': channel,
       'isVideo': video,
     };
+    print('[CallsScreen] 📞 payload=$payload');
 
     // Update state first, then send invite. Per rules: do NOT navigate or start Agora here.
+    print('[CallsScreen] 📞 calling cm.setOutgoingCall()');
     cm.setOutgoingCall(payload);
+    print('[CallsScreen] 📞 calling CallSignalingService().sendCallInvite()');
     CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
+    print('[CallsScreen] ✅ sendCallInvite sent successfully');
   }
 
   String _formatTimeAgo(DateTime dateTime) {

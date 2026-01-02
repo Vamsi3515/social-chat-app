@@ -243,9 +243,9 @@ class _CallScreenState extends State<CallScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Call'),
-        actions: [
+        appBar: AppBar(
+          title: const Text('Call'),
+          actions: [
           ValueListenableBuilder<Duration>(
             valueListenable: _callDuration,
             builder: (context, duration, _) {
@@ -332,7 +332,7 @@ class _CallScreenState extends State<CallScreen> {
                           ),
                         ],
                       ),
-                    )
+                    ),
                   ],
                 )
               : const Center(child: CircularProgressIndicator()),

@@ -21,30 +21,52 @@ class MyApp extends ConsumerWidget {
       builder: (context, cm, _) {
         // Schedule navigation changes after build frame to avoid modifying navigator during build
         WidgetsBinding.instance.addPostFrameCallback((_) {
+          print('[MyApp] 🔔 addPostFrameCallback FIRED');
           final nav = rootNavigatorKey.currentState;
-          if (nav == null) return;
+          print('[MyApp] 🔔 nav=$nav');
+          if (nav == null) {
+            print('[MyApp] ❌ nav is null, returning');
+            return;
+          }
 
           final state = cm.currentState;
           final payload = cm.activeCallPayload ?? <String, dynamic>{};
+          print('[MyApp] 🔔 state=$state payload keys=${payload.keys.toList()}');
 
           // Helper to remove existing call route if any
           void _popIfCallShown() {
+            print('[MyApp] 🔄 _popIfCallShown() called');
             try {
-              if (nav.canPop()) nav.pop();
-            } catch (_) {}
+              if (nav.canPop()) {
+                print('[MyApp] 🔄 Popping existing route');
+                nav.pop();
+              }
+            } catch (e) {
+              print('[MyApp] ❌ _popIfCallShown error: $e');
+            }
           }
 
           if (state == CallState.incomingRinging) {
+            print('[MyApp] 📳 STATE: incomingRinging -> SHOWING IncomingCallScreen');
             // Show incoming screen (full screen)
             _popIfCallShown();
             try {
+              print('[MyApp] 📳 Pushing IncomingCallScreen');
               nav.push(MaterialPageRoute(builder: (_) => IncomingCallScreen(payload: payload), settings: const RouteSettings(name: 'incoming_call')));
-            } catch (_) {}
+              print('[MyApp] ✅ IncomingCallScreen pushed successfully');
+            } catch (e) {
+              print('[MyApp] ❌ Error pushing IncomingCallScreen: $e');
+            }
           } else if (state == CallState.outgoingCalling) {
+            print('[MyApp] 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen');
             _popIfCallShown();
             try {
+              print('[MyApp] 📞 Pushing CallingLoaderScreen');
               nav.push(MaterialPageRoute(builder: (_) => CallingLoaderScreen(payload: payload), settings: const RouteSettings(name: 'calling_loader')));
-            } catch (_) {}
+              print('[MyApp] ✅ CallingLoaderScreen pushed successfully');
+            } catch (e) {
+              print('[MyApp] ❌ Error pushing CallingLoaderScreen: $e');
+            }
           } else if (state == CallState.inCall) {
             _popIfCallShown();
             try {

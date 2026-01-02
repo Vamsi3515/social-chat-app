@@ -193,31 +193,49 @@ class ChatWebSocketService {
       print('[WS] SUBSCRIBE_ERROR /topic/presence error=$e');
     }
 
-    // If any notification listeners were registered prior to connection,
-    // subscribe the notifications queue now so those listeners will receive messages.
+    // Subscribe to notifications queue on every connection (whether listeners exist now or not).
+    // This ensures messages are always received, even if listeners register after connect.
     try {
-      if (_notificationListeners.isNotEmpty && !_notificationQueueSubscribed) {
+      if (!_notificationQueueSubscribed) {
+        print('[WS] 🔄 SUBSCRIBING to /user/queue/notifications');
         _stompClient.subscribe(
           destination: '/user/queue/notifications',
           callback: (frame) {
+            print('[WS] 🔔 CALLBACK FIRED for /user/queue/notifications');
             try {
+              print('[WS] 📨 RAW WS MESSAGE: ${frame.body}');
               print('[WS] NOTIFICATION_IN raw=${frame.body}');
               final data = json.decode(frame.body ?? '{}');
+              print('[WS] 📦 DECODED DATA: $data');
               if (data is Map<String, dynamic>) {
-                for (var l in _notificationListeners) {
-                  l(data);
+                print('[WS] 📦 data type check: IS MAP');
+                print('[WS] ✅ Data is Map, calling ${_notificationListeners.length} listeners');
+                if (_notificationListeners.isEmpty) {
+                  print('[WS] ⚠️ NO LISTENERS REGISTERED!');
                 }
+                for (int i = 0; i < _notificationListeners.length; i++) {
+                  try {
+                    print('[WS] 🔄 Calling listener[$i]');
+                    _notificationListeners[i](data);
+                    print('[WS] ✅ Listener[$i] executed successfully');
+                  } catch (e) {
+                    print('[WS] ❌ Listener error at [$i]: $e');
+                  }
+                }
+              } else {
+                print('[WS] ❌ Data is NOT a Map, it is: ${data.runtimeType}');
               }
             } catch (e) {
-              print('[WS] NOTIFICATION_PARSE_ERROR $e');
+              print('[WS] ❌ NOTIFICATION_PARSE_ERROR $e');
+              print('[WS] ❌ Stack: ${StackTrace.current}');
             }
           },
         );
         _notificationQueueSubscribed = true;
-        print('[WS] SUBSCRIBED /user/queue/notifications (on connect)');
+        print('[WS] ✅ SUBSCRIBED /user/queue/notifications (on connect)');
       }
     } catch (e) {
-      print('[WS] SUBSCRIBE_ERROR /user/queue/notifications on connect error=$e');
+      print('[WS] ❌ SUBSCRIBE_ERROR /user/queue/notifications on connect error=$e');
     }
 
     // mark ready: connection established and primary subscriptions attempted
@@ -411,40 +429,21 @@ class ChatWebSocketService {
 
   /// Subscribe to realtime notifications for the current user.
   void subscribeToNotifications(OnNotificationReceived listener) {
-    // Always add the listener to the local list. If connected, ensure the
-    // STOMP subscription exists; otherwise the subscription will be created
-    // automatically when the socket connects (see _onConnect logic).
+    print('[WS] 🔔 subscribeToNotifications CALLED');
+    print('[WS] 🔔 listener=$listener');
+    print('[WS] 🔔 listeners count BEFORE add=${_notificationListeners.length}');
+    // Always add the listener to the local list. If connected and not yet subscribed,
+    // the subscription was already created in _onConnect. This method just adds listeners.
     _notificationListeners.add(listener);
-    print('[WS] subscribeToNotifications CALLED listeners=${_notificationListeners.length}');
-
-    if (_isConnected && !_notificationQueueSubscribed) {
-      try {
-        _stompClient.subscribe(
-          destination: '/user/queue/notifications',
-          callback: (frame) {
-            try {
-              print('[WS] NOTIFICATION_IN raw=${frame.body}');
-              final data = json.decode(frame.body ?? '{}');
-              if (data is Map<String, dynamic>) {
-                for (var l in _notificationListeners) {
-                  l(data);
-                }
-              }
-            } catch (e) {
-              print('[WS] NOTIFICATION_PARSE_ERROR $e');
-            }
-          },
-        );
-        _notificationQueueSubscribed = true;
-        print('[WS] SUBSCRIBED /user/queue/notifications (subscribeToNotifications)');
-      } catch (e) {
-        print('[WS] SUBSCRIBE_ERROR /user/queue/notifications subscribeToNotifications error=$e');
-      }
-    }
+    print('[WS] 🔔 listeners count AFTER add=${_notificationListeners.length}');
+    print('[WS] 🔔 isConnected=$_isConnected _notificationQueueSubscribed=$_notificationQueueSubscribed');
+    print('[WS] ℹ️ STOMP subscription happens in _onConnect() only. This just adds listener.');
   }
 
   void unsubscribeFromNotifications(OnNotificationReceived listener) {
+    print('[WS] 🗑️ unsubscribeFromNotifications CALLED');
     _notificationListeners.remove(listener);
+    print('[WS] 🗑️ listeners count after remove=${_notificationListeners.length}');
   }
 
   // Per-conversation unsubscribe/query APIs removed.
@@ -600,19 +599,23 @@ class ChatWebSocketService {
   /// Send call signaling event through STOMP.
   /// `type` should be one of CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END
   Future<void> sendCallSignal(String type, Map<String, dynamic> payload) async {
+    print('[WS] 📤 sendCallSignal CALLED type=$type');
+    print('[WS] 📤 payload=$payload');
+    print('[WS] 📤 _isConnected=$_isConnected _stompClient.isConnected=${_stompClient.isConnected}');
     if (!_isConnected) {
-      print('[WS] CALL_OUT blocked NOT_CONNECTED type=$type');
+      print('[WS] ❌ CALL_OUT blocked NOT_CONNECTED type=$type');
       return;
     }
     try {
       final body = <String, dynamic>{'type': type, 'payload': payload};
+      print('[WS] 📤 sending to /app/call.signal body=$body');
       _stompClient.send(
         destination: '/app/call.signal',
         body: json.encode(body),
       );
-      print('[WS] CALL_OUT type=$type payload=${payload}');
+      print('[WS] ✅ CALL_OUT sent type=$type');
     } catch (e) {
-      print('[WS] CALL_OUT_ERROR type=$type error=$e');
+      print('[WS] ❌ CALL_OUT_ERROR type=$type error=$e');
     }
   }
 
