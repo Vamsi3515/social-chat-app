@@ -435,10 +435,12 @@ class ChatWebSocketService {
     print('[WS] 🔔 subscribeToNotifications CALLED');
     print('[WS] 🔔 listener=$listener');
     print('[WS] 🔔 listeners count BEFORE add=${_notificationListeners.length}');
+    print('[WS] 🔔 _notificationListeners object id=${_notificationListeners.hashCode}');
     // Always add the listener to the local list. If connected and not yet subscribed,
     // the subscription was already created in _onConnect. This method just adds listeners.
     _notificationListeners.add(listener);
     print('[WS] 🔔 listeners count AFTER add=${_notificationListeners.length}');
+    print('[WS] 🔔 _notificationListeners object id=${_notificationListeners.hashCode}');
     print('[WS] 🔔 isConnected=$_isConnected _notificationQueueSubscribed=$_notificationQueueSubscribed');
     print('[WS] ℹ️ STOMP subscription happens in _onConnect() only. This just adds listener.');
   }

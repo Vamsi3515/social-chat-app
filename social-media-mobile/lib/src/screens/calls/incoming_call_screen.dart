@@ -59,14 +59,22 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                     onPressed: () async {
+                      print('[IncomingCallScreen] ✅ Accept button PRESSED');
                       FlutterRingtonePlayer().stop();
                       final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
+                      print('[IncomingCallScreen] ✅ myId=$myId fromUserId=$fromUserId channel=$channel');
                       // Send accept signal to backend
+                      print('[IncomingCallScreen] ✅ Calling sendCallAccept');
                       CallSignalingService().sendCallAccept(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);
+                      print('[IncomingCallScreen] ✅ sendCallAccept completed');
                       // Update global state only. UI will react to CallStateManager changes.
                       try {
+                        print('[IncomingCallScreen] ✅ Calling setInCall with payload=$payload');
                         CallStateManager().setInCall(widget.payload);
-                      } catch (_) {}
+                        print('[IncomingCallScreen] ✅ setInCall completed');
+                      } catch (e) {
+                        print('[IncomingCallScreen] ❌ setInCall error: $e');
+                      }
                     },
                     icon: const Icon(Icons.check),
                     label: const Text('Accept'),

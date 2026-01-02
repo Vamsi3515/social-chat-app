@@ -5,7 +5,10 @@ import '../state/call_state_manager.dart';
 
 class CallSignalingService {
   static final CallSignalingService _instance = CallSignalingService._internal();
-  factory CallSignalingService() => _instance;
+  factory CallSignalingService() {
+    print('[CallSignalingService] ✅ getInstance called');
+    return _instance;
+  }
 
   // Legacy streams for UI modules that still subscribe to signaling events.
   final StreamController<Map<String, dynamic>> _acceptController = StreamController.broadcast();
