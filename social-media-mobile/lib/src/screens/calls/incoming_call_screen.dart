@@ -59,10 +59,11 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                   ElevatedButton.icon(
                     style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
                     onPressed: () async {
-                      print('[IncomingCallScreen] ✅ Accept button PRESSED');
+                      print('\n\n===== [IncomingCallScreen] ACCEPT BUTTON PRESSED =====');
+                      print('[IncomingCallScreen] 🟢 onPressed callback FIRED');
                       FlutterRingtonePlayer().stop();
                       final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
-                      print('[IncomingCallScreen] ✅ myId=$myId fromUserId=$fromUserId channel=$channel');
+                      print('[IncomingCallScreen] 🟢 myId=$myId fromUserId=$fromUserId channel=$channel');
                       // Send accept signal to backend
                       print('[IncomingCallScreen] ✅ Calling sendCallAccept');
                       CallSignalingService().sendCallAccept(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);

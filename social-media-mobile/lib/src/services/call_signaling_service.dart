@@ -73,12 +73,15 @@ class CallSignalingService {
     // Register notification handler via ChatWebSocketService.
     // subscribeToNotifications adds the handler to a list. The actual STOMP subscription
     // happens in ChatWebSocketService._onConnect() which is triggered when the websocket connects.
-    print('[CallSignalingService] 🔄 _internal() registering notification handler');
-    print('[CallSignalingService] 🔄 notificationHandler function=$notificationHandler');
+    print('\n===== [CallSignalingService] _internal() CONSTRUCTOR CALLED =====');
+    print('[CallSignalingService] 🔄 Creating notification handler function');
+    print('[CallSignalingService] 🔄 Handler=$notificationHandler');
     try {
-      ChatWebSocketService().subscribeToNotifications(notificationHandler);
-      print('[CallSignalingService] ✅ registered notification handler with ChatWebSocketService');
-      print('[CallSignalingService] ✅ Handler is NOW registered and ready to receive CALL_ACCEPT/REJECT/END');
+      final ws = ChatWebSocketService();
+      print('[CallSignalingService] 🔄 Got ChatWebSocketService instance');
+      ws.subscribeToNotifications(notificationHandler);
+      print('[CallSignalingService] ✅✅✅ SUCCESSFULLY registered notification handler ✅✅✅');
+      print('[CallSignalingService] ✅ This device will now receive ALL notifications');
     } catch (e) {
       print('[CallSignalingService] ❌ init subscribe error: $e');
       print('[CallSignalingService] ❌ Stack trace: ${StackTrace.current}');

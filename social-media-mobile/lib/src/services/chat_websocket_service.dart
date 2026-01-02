@@ -201,6 +201,7 @@ class ChatWebSocketService {
         _stompClient.subscribe(
           destination: '/user/queue/notifications',
           callback: (frame) {
+            print('\n\n===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====');
             print('[WS] 🔔 CALLBACK FIRED for /user/queue/notifications');
             print('[WS] 🔔 Frame body length=${frame.body?.length ?? 0}');
             try {
