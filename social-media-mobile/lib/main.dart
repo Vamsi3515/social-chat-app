@@ -11,38 +11,47 @@ import 'src/state/call_state_manager.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
-  print('[MAIN] ===== APP STARTING =====');
+  print('\n\n===== [MAIN] ===== APP STARTING =====');
 
   // Create global ChatStore instance
   final chatStore = ChatStore();
+  print('[MAIN] ✅ ChatStore created');
 
   // Inject ChatStore into WebSocket service so it can update state
-  ChatWebSocketService().setChatStore(chatStore);
-  print('[MAIN] ✅ ChatStore injected into WebSocketService');
+  try {
+    ChatWebSocketService().setChatStore(chatStore);
+    print('[MAIN] ✅ ChatStore injected into WebSocketService');
+  } catch (e) {
+    print('[MAIN] ❌ Failed to inject ChatStore: $e');
+  }
 
   // ALWAYS initialize CallSignalingService early so notification handler is registered
   // This ensures that when WebSocket connects (on login or app start), the handler is ready
   try {
-    print('[MAIN] 🔄 Initializing CallSignalingService (ALWAYS, even if no session)');
+    print('[MAIN] 🔄 Initializing CallSignalingService (ALWAYS, even if no session)...');
     // ignore: unused_local_variable
     final cs = CallSignalingService();
-    print('[MAIN] ✅ CallSignalingService initialized - notification handler is ready');
-  } catch (e) {
-    print('[MAIN] ❌ CallSignalingService init error: $e');
+    print('[MAIN] ✅✅✅ CallSignalingService INITIALIZED - notification handler is READY ✅✅✅');
+  } catch (e, st) {
+    print('[MAIN] ❌❌❌ CRITICAL: CallSignalingService init FAILED: $e');
+    print('[MAIN] ❌ Stack trace: $st');
   }
 
   // Attempt to initialize the global WebSocket connection if there is an existing session.
   try {
+    print('[MAIN] 🔄 Checking for existing session...');
     final token = await ApiService.getToken();
     final userId = await ApiService.getUserId();
+    print('[MAIN] token=$token userId=$userId');
+    
     if (token != null && userId != null && userId > 0) {
       // Ensure a single websocket connection is established before continuing
       try {
-        print('[MAIN] 🔌 connecting websocket for user=$userId');
+        print('[MAIN] 🔌 Connecting WebSocket for user=$userId...');
         await ChatWebSocketService().connect(token, userId);
-        print('[MAIN] ✅ websocket connected');
+        print('[MAIN] ✅ WebSocket CONNECTED');
       } catch (e) {
-        print('[WS INIT] ❌ connect failed: $e');
+        print('[MAIN] ⚠️ WebSocket connection failed: $e');
       }
 
       // Initialize global call overlay manager so incoming calls are shown from any screen
@@ -50,16 +59,17 @@ Future<void> main() async {
         CallOverlayManager();
         print('[MAIN] ✅ CallOverlayManager initialized');
       } catch (e) {
-        print('[MAIN] ❌ CallOverlayManager init error: $e');
+        print('[MAIN] ⚠️ CallOverlayManager init error: $e');
       }
     } else {
       print('[MAIN] ⚠️ No existing session (token or userId missing)');
     }
-  } catch (e) {
-    print('[WS INIT] ❌ error checking session: $e');
+  } catch (e, st) {
+    print('[MAIN] ❌ Error checking session: $e');
+    print('[MAIN] Stack trace: $st');
   }
 
-  print('[MAIN] ===== APP INITIALIZATION COMPLETE =====');
+  print('[MAIN] ===== APP INITIALIZATION COMPLETE =====\n');
 
   runApp(
     provider.MultiProvider(

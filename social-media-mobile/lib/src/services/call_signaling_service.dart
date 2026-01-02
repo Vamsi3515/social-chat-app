@@ -20,6 +20,7 @@ class CallSignalingService {
   Stream<Map<String, dynamic>> get onEnd => _endController.stream;
 
   CallSignalingService._internal() {
+    print('\n\n===== [CallSignalingService] ===== CONSTRUCTOR CALLED =====');
     // Subscribe to websocket notifications and update CallStateManager only.
     void notificationHandler(Map<String, dynamic> notif) {
       print('[CallSignalingService] 📥 notificationHandler CALLED');
@@ -73,19 +74,18 @@ class CallSignalingService {
     // Register notification handler via ChatWebSocketService.
     // subscribeToNotifications adds the handler to a list. The actual STOMP subscription
     // happens in ChatWebSocketService._onConnect() which is triggered when the websocket connects.
-    print('\n===== [CallSignalingService] _internal() CONSTRUCTOR CALLED =====');
     print('[CallSignalingService] 🔄 Creating notification handler function');
-    print('[CallSignalingService] 🔄 Handler=$notificationHandler');
     try {
       final ws = ChatWebSocketService();
       print('[CallSignalingService] 🔄 Got ChatWebSocketService instance');
       ws.subscribeToNotifications(notificationHandler);
       print('[CallSignalingService] ✅✅✅ SUCCESSFULLY registered notification handler ✅✅✅');
       print('[CallSignalingService] ✅ This device will now receive ALL notifications');
-    } catch (e) {
-      print('[CallSignalingService] ❌ init subscribe error: $e');
-      print('[CallSignalingService] ❌ Stack trace: ${StackTrace.current}');
+    } catch (e, st) {
+      print('[CallSignalingService] ❌❌❌ CRITICAL ERROR during init: $e');
+      print('[CallSignalingService] ❌ Stack trace: $st');
     }
+    print('[CallSignalingService] ===== CONSTRUCTOR COMPLETE =====\n');
   }
 
   // Keep send helpers that forward to websocket transport. They do NOT update state.
