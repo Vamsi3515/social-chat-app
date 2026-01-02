@@ -48,6 +48,18 @@ class ChatWebSocketService {
 
   bool get isConnected => _isConnected;
 
+  /// Health check: Monitor connection status
+  /// Call this periodically to detect silent disconnections
+  String getConnectionStatus() {
+    return '''
+[WS HEALTH CHECK]
+  Connected: $_isConnected
+  Current User: $_currentUserId
+  Listeners: ${_notificationListeners.length}
+  Notification Queue Subscribed: $_notificationQueueSubscribed
+  ''';
+  }
+
   Future<void> connect(String token, int userId) async {
     if (_isConnected || _isConnecting) return;
     _isConnecting = true;
@@ -408,7 +420,8 @@ class ChatWebSocketService {
   }
 
   void _onDisconnect(StompFrame frame) {
-    print('[WS] DISCONNECTED');
+    print('\n\n===== [WS] ❌❌❌ DISCONNECTED ❌❌❌ =====');
+    print('[WS] DISCONNECTED - this may cause missed notifications!');
     _isConnected = false;
     _notifyConnectionListeners(false);
     // Mark current user offline in ChatStore
@@ -418,10 +431,12 @@ class ChatWebSocketService {
   }
 
   void _onStompError(StompFrame frame) {
+    print('\n\n===== [WS] ⚠️⚠️⚠️ STOMP ERROR ⚠️⚠️⚠️ =====');
     print('[WS] STOMP_ERROR ${frame.body}');
   }
 
   void _onWebSocketError(dynamic error) {
+    print('\n\n===== [WS] ❌ WEBSOCKET ERROR ❌ =====');
     print('[WS] ERROR $error');
     _isConnected = false;
     _notifyConnectionListeners(false);
@@ -434,16 +449,21 @@ class ChatWebSocketService {
   // Per-conversation subscribe APIs removed. UI must read from ChatStore.
 
   /// Subscribe to realtime notifications for the current user.
+  /// Each listener is added only once - duplicates are prevented.
   void subscribeToNotifications(OnNotificationReceived listener) {
     print('[WS] 🔔 subscribeToNotifications CALLED');
     print('[WS] 🔔 listener=$listener');
     print('[WS] 🔔 listeners count BEFORE add=${_notificationListeners.length}');
-    print('[WS] 🔔 _notificationListeners object id=${_notificationListeners.hashCode}');
-    // Always add the listener to the local list. If connected and not yet subscribed,
-    // the subscription was already created in _onConnect. This method just adds listeners.
-    _notificationListeners.add(listener);
+    
+    // Prevent duplicate listeners by checking if this exact listener is already registered
+    if (!_notificationListeners.contains(listener)) {
+      _notificationListeners.add(listener);
+      print('[WS] ✅ Listener added (new)');
+    } else {
+      print('[WS] ⚠️ Listener already registered, skipping duplicate');
+    }
+    
     print('[WS] 🔔 listeners count AFTER add=${_notificationListeners.length}');
-    print('[WS] 🔔 _notificationListeners object id=${_notificationListeners.hashCode}');
     print('[WS] 🔔 isConnected=$_isConnected _notificationQueueSubscribed=$_notificationQueueSubscribed');
     print('[WS] ℹ️ STOMP subscription happens in _onConnect() only. This just adds listener.');
   }
@@ -655,7 +675,9 @@ class ChatWebSocketService {
     try {
       if (_currentUserId != 0) _chatStore?.setUserOnline(_currentUserId, false);
     } catch (_) {}
-    _notificationListeners.clear();
+    // DO NOT CLEAR _notificationListeners!
+    // Listeners should persist across disconnections so they re-register on reconnect
+    print('[WS] 🔔 NOT clearing listeners on disconnect (count=${_notificationListeners.length})');
   }
 
   /// Reconnect to WebSocket
