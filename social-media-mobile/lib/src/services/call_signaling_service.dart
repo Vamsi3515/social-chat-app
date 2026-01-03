@@ -40,13 +40,6 @@ class CallSignalingService {
         print('[CallSignalingService] 📥 type=$type payload=$payload');
         print('[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
 
-        // Filter: Ignore messages from self (avoid echo/loops)
-        final senderUserId = payload['fromUserId'] as int?;
-        if (senderUserId != null && _cachedUserId != null && senderUserId == _cachedUserId) {
-          print('[CallSignalingService] ⚠️ IGNORED: Message from self (userId=$senderUserId). Avoiding echo.');
-          return;
-        }
-
         if (type == 'CALL_INVITE') {
           print('[CallSignalingService] 📨 CALL_INVITE handler branch');
           // Only set incoming if we're currently idle
