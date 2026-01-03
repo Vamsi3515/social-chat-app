@@ -37,6 +37,19 @@ Future<void> main() async {
     print('[MAIN] ❌ Stack trace: $st');
   }
 
+  // Reset any orphaned call state from previous incomplete calls (safety measure)
+  try {
+    final cm = CallStateManager();
+    if (cm.currentState != CallState.idle) {
+      print('[MAIN] ⚠️ WARNING: CallStateManager in state=${cm.currentState} on app startup');
+      print('[MAIN] 🔄 Resetting orphaned call state to idle...');
+      cm.reset();
+      print('[MAIN] ✅ CallStateManager reset to idle');
+    }
+  } catch (e) {
+    print('[MAIN] ⚠️ Could not reset CallStateManager: $e');
+  }
+
   // Attempt to initialize the global WebSocket connection if there is an existing session.
   try {
     print('[MAIN] 🔄 Checking for existing session...');
