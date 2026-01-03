@@ -228,14 +228,15 @@ class CallSignalingService with ChangeNotifier {
       }
 
       final fromUserId = _currentCallData?['fromUserId'] as int?;
+      final isVideo = _currentCallData?['isVideo'] as bool? ?? true;
       if (fromUserId == null) {
         throw Exception('Cannot accept: missing fromUserId');
       }
 
-      print('[CallSignalingService] Accepting call from user $fromUserId');
+      print('[CallSignalingService] Accepting call from user $fromUserId with isVideo=$isVideo');
       
-      // Send accept through WebSocket
-      await CallAPI().sendCallAccept(toUserId: fromUserId);
+      // Send accept through WebSocket with isVideo flag
+      await CallAPI().sendCallAccept(toUserId: fromUserId, isVideo: isVideo);
       
       // Update state to in-call
       _setState(CallState.inCall, _currentCallData);

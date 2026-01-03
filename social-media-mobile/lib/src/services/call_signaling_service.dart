@@ -5,17 +5,21 @@ import '../services/api_service.dart';
 import '../state/call_state_manager.dart';
 
 class CallSignalingService {
-  static final CallSignalingService _instance = CallSignalingService._internal();
+  static final CallSignalingService _instance =
+      CallSignalingService._internal();
   factory CallSignalingService() {
     print('[CallSignalingService] ✅ getInstance called');
     return _instance;
   }
 
   // Legacy streams for UI modules that still subscribe to signaling events.
-  final StreamController<Map<String, dynamic>> _acceptController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _rejectController = StreamController.broadcast();
-  final StreamController<Map<String, dynamic>> _endController = StreamController.broadcast();
-  
+  final StreamController<Map<String, dynamic>> _acceptController =
+      StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _rejectController =
+      StreamController.broadcast();
+  final StreamController<Map<String, dynamic>> _endController =
+      StreamController.broadcast();
+
   // Cache userId to avoid async calls in the notification handler
   int? _cachedUserId;
 
@@ -25,53 +29,63 @@ class CallSignalingService {
 
   CallSignalingService._internal() {
     print('\n\n===== [CallSignalingService] ===== CONSTRUCTOR CALLED =====');
-    
+
     // Cache the current user ID for use in the notification handler
     _initializeUserId();
-    
+
     // Subscribe to websocket notifications and update CallStateManager only.
     void notificationHandler(Map<String, dynamic> notif) {
       print('[CallSignalingService] 📥 notificationHandler CALLED');
       print('[CallSignalingService] 📥 notif=$notif');
       try {
         final type = notif['type'] as String? ?? '';
-        final payload = (notif['payload'] is Map<String, dynamic>) ? notif['payload'] as Map<String, dynamic> : <String, dynamic>{};
+        final payload = (notif['payload'] is Map<String, dynamic>)
+            ? notif['payload'] as Map<String, dynamic>
+            : <String, dynamic>{};
         final cm = CallStateManager();
         print('[CallSignalingService] 📥 type=$type payload=$payload');
-        print('[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
+        print(
+            '[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
 
         if (type == 'CALL_INVITE') {
           print('[CallSignalingService] 📨 CALL_INVITE handler branch');
           // Only set incoming if we're currently idle
           if (cm.currentState == CallState.idle) {
-            print('[CallSignalingService] ✅ state is idle, applying incoming call -> setIncomingCall');
+            print(
+                '[CallSignalingService] ✅ state is idle, applying incoming call -> setIncomingCall');
             cm.setIncomingCall(payload);
             print('[CallSignalingService] ✅ setIncomingCall completed');
           } else {
-            print('[CallSignalingService] ❌ ignored CALL_INVITE because currentState=${cm.currentState} (need idle)');
+            print(
+                '[CallSignalingService] ❌ ignored CALL_INVITE because currentState=${cm.currentState} (need idle)');
           }
         } else if (type == 'CALL_ACCEPT') {
-          print('[CallSignalingService] 📞 CALL_ACCEPT handler branch | currentState=${cm.currentState}');
+          print(
+              '[CallSignalingService] 📞 CALL_ACCEPT handler branch | currentState=${cm.currentState}');
           // Only transition to inCall if we initiated an outgoing call
           if (cm.currentState == CallState.outgoingCalling) {
-            print('[CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall');
+            print(
+                '[CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall');
             cm.setInCall(payload);
             print('[CallSignalingService] ✅ setInCall completed');
           } else {
-            print('[CallSignalingService] ❌ Ignoring CALL_ACCEPT, not in outgoingCalling state (current=${cm.currentState})');
+            print(
+                '[CallSignalingService] ❌ Ignoring CALL_ACCEPT, not in outgoingCalling state (current=${cm.currentState})');
           }
           try {
             _acceptController.add(payload);
           } catch (_) {}
         } else if (type == 'CALL_REJECT' || type == 'CALL_END') {
-          print('[CallSignalingService] 📵 CALL_REJECT or CALL_END handler branch');
+          print(
+              '[CallSignalingService] 📵 CALL_REJECT or CALL_END handler branch');
           cm.endCall();
           try {
             if (type == 'CALL_REJECT') _rejectController.add(payload);
             if (type == 'CALL_END') _endController.add(payload);
           } catch (_) {}
         } else {
-          print('[CallSignalingService] ⚠️ UNKNOWN type=$type (not CALL_INVITE/ACCEPT/REJECT/END)');
+          print(
+              '[CallSignalingService] ⚠️ UNKNOWN type=$type (not CALL_INVITE/ACCEPT/REJECT/END)');
         }
       } catch (e) {
         print('[CallSignalingService] ❌ notificationHandler error: $e');
@@ -87,15 +101,17 @@ class CallSignalingService {
       final ws = ChatWebSocketService();
       print('[CallSignalingService] 🔄 Got ChatWebSocketService instance');
       ws.subscribeToNotifications(notificationHandler);
-      print('[CallSignalingService] ✅✅✅ SUCCESSFULLY registered notification handler ✅✅✅');
-      print('[CallSignalingService] ✅ This device will now receive ALL notifications');
+      print(
+          '[CallSignalingService] ✅✅✅ SUCCESSFULLY registered notification handler ✅✅✅');
+      print(
+          '[CallSignalingService] ✅ This device will now receive ALL notifications');
     } catch (e, st) {
       print('[CallSignalingService] ❌❌❌ CRITICAL ERROR during init: $e');
       print('[CallSignalingService] ❌ Stack trace: $st');
     }
     print('[CallSignalingService] ===== CONSTRUCTOR COMPLETE =====\n');
   }
-  
+
   // Initialize userId asynchronously
   Future<void> _initializeUserId() async {
     try {
@@ -107,9 +123,14 @@ class CallSignalingService {
   }
 
   // Keep send helpers that forward to websocket transport. They do NOT update state.
-  void sendCallInvite({required int fromUserId, required int toUserId, required String channelName, required bool isVideo}) {
+  void sendCallInvite(
+      {required int fromUserId,
+      required int toUserId,
+      required String channelName,
+      required bool isVideo}) {
     print('[CallSignalingService] 📤 sendCallInvite CALLED');
-    print('[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
+    print(
+        '[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
     final payload = {
       'fromUserId': fromUserId,
       'toUserId': toUserId,
@@ -117,31 +138,56 @@ class CallSignalingService {
       'isVideo': isVideo,
     };
     print('[CallSignalingService] 📤 payload=$payload');
-    print('[CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()');
+    print(
+        '[CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()');
     ChatWebSocketService().sendCallSignal('CALL_INVITE', payload);
     print('[CallSignalingService] ✅ sendCallInvite COMPLETED');
   }
 
-  void sendCallAccept({required int fromUserId, required int toUserId, required String channelName}) {
+  void sendCallAccept(
+      {required int fromUserId,
+      required int toUserId,
+      required String channelName,
+      required bool isVideo}) {
     print('[CallSignalingService] 📤 sendCallAccept CALLED');
-    print('[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName');
-    final payload = {'fromUserId': fromUserId, 'toUserId': toUserId, 'channelName': channelName};
+    print(
+        '[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
+    final payload = {
+      'fromUserId': fromUserId,
+      'toUserId': toUserId,
+      'channelName': channelName,
+      'isVideo': isVideo
+    };
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_ACCEPT');
     ChatWebSocketService().sendCallSignal('CALL_ACCEPT', payload);
     print('[CallSignalingService] ✅ sendCallAccept COMPLETED');
   }
 
-  void sendCallReject({required int fromUserId, required int toUserId, required String channelName}) {
+  void sendCallReject(
+      {required int fromUserId,
+      required int toUserId,
+      required String channelName}) {
     print('[CallSignalingService] 📤 sendCallReject CALLED');
-    final payload = {'fromUserId': fromUserId, 'toUserId': toUserId, 'channelName': channelName};
+    final payload = {
+      'fromUserId': fromUserId,
+      'toUserId': toUserId,
+      'channelName': channelName
+    };
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_REJECT');
     ChatWebSocketService().sendCallSignal('CALL_REJECT', payload);
     print('[CallSignalingService] ✅ sendCallReject COMPLETED');
   }
 
-  void sendCallEnd({required int fromUserId, required int toUserId, required String channelName}) {
+  void sendCallEnd(
+      {required int fromUserId,
+      required int toUserId,
+      required String channelName}) {
     print('[CallSignalingService] 📤 sendCallEnd CALLED');
-    final payload = {'fromUserId': fromUserId, 'toUserId': toUserId, 'channelName': channelName};
+    final payload = {
+      'fromUserId': fromUserId,
+      'toUserId': toUserId,
+      'channelName': channelName
+    };
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_END');
     ChatWebSocketService().sendCallSignal('CALL_END', payload);
     print('[CallSignalingService] ✅ sendCallEnd COMPLETED');

@@ -49,28 +49,41 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
             children: [
               const Icon(Icons.call, size: 72, color: Colors.white),
               const SizedBox(height: 12),
-              Text('Incoming ${isVideo ? 'Video' : 'Audio'} Call', style: const TextStyle(color: Colors.white, fontSize: 22)),
+              Text('Incoming ${isVideo ? 'Video' : 'Audio'} Call',
+                  style: const TextStyle(color: Colors.white, fontSize: 22)),
               const SizedBox(height: 8),
-              Text('From user $fromUserId', style: const TextStyle(color: Colors.white70)),
+              Text('From user $fromUserId',
+                  style: const TextStyle(color: Colors.white70)),
               const SizedBox(height: 24),
               Row(
                 mainAxisAlignment: MainAxisAlignment.center,
                 children: [
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.green),
+                    style:
+                        ElevatedButton.styleFrom(backgroundColor: Colors.green),
                     onPressed: () async {
-                      print('\n\n===== [IncomingCallScreen] ACCEPT BUTTON PRESSED =====');
+                      print(
+                          '\n\n===== [IncomingCallScreen] ACCEPT BUTTON PRESSED =====');
                       print('[IncomingCallScreen] 🟢 onPressed callback FIRED');
                       FlutterRingtonePlayer().stop();
-                      final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
-                      print('[IncomingCallScreen] 🟢 myId=$myId fromUserId=$fromUserId channel=$channel');
+                      final myId = _myUserId != 0
+                          ? _myUserId
+                          : await ApiService.getUserId();
+                      print(
+                          '[IncomingCallScreen] 🟢 myId=$myId fromUserId=$fromUserId channel=$channel');
                       // Send accept signal to backend
-                      print('[IncomingCallScreen] ✅ Calling sendCallAccept');
-                      CallSignalingService().sendCallAccept(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);
+                      print(
+                          '[IncomingCallScreen] ✅ Calling sendCallAccept with isVideo=$isVideo');
+                      CallSignalingService().sendCallAccept(
+                          fromUserId: myId ?? 0,
+                          toUserId: fromUserId,
+                          channelName: channel,
+                          isVideo: isVideo);
                       print('[IncomingCallScreen] ✅ sendCallAccept completed');
                       // Update global state only. UI will react to CallStateManager changes.
                       try {
-                        print('[IncomingCallScreen] ✅ Calling setInCall with payload=$payload');
+                        print(
+                            '[IncomingCallScreen] ✅ Calling setInCall with payload=$payload');
                         CallStateManager().setInCall(widget.payload);
                         print('[IncomingCallScreen] ✅ setInCall completed');
                       } catch (e) {
@@ -82,11 +95,17 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                   ),
                   const SizedBox(width: 20),
                   ElevatedButton.icon(
-                    style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
+                    style:
+                        ElevatedButton.styleFrom(backgroundColor: Colors.red),
                     onPressed: () async {
                       FlutterRingtonePlayer().stop();
-                      final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
-                      CallSignalingService().sendCallReject(fromUserId: myId ?? 0, toUserId: fromUserId, channelName: channel);
+                      final myId = _myUserId != 0
+                          ? _myUserId
+                          : await ApiService.getUserId();
+                      CallSignalingService().sendCallReject(
+                          fromUserId: myId ?? 0,
+                          toUserId: fromUserId,
+                          channelName: channel);
                       try {
                         CallStateManager().endCall();
                       } catch (_) {}

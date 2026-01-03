@@ -36,6 +36,7 @@ class CallAPI {
   /// Send CALL_ACCEPT to caller
   Future<void> sendCallAccept({
     required int toUserId,
+    required bool isVideo,
   }) async {
     try {
       final chatWs = ChatWebSocketService();
@@ -46,9 +47,10 @@ class CallAPI {
 
       final payload = {
         'toUserId': toUserId,
+        'isVideo': isVideo,
       };
 
-      print('[CallAPI] >>>> Sending CALL_ACCEPT to user $toUserId');
+      print('[CallAPI] >>>> Sending CALL_ACCEPT to user $toUserId with isVideo=$isVideo');
       await chatWs.sendCallSignal('CALL_ACCEPT', payload);
       print('[CallAPI] ✓ CALL_ACCEPT sent');
     } catch (e) {
