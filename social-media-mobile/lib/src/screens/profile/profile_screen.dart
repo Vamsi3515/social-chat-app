@@ -7,6 +7,7 @@ import '../../services/post_service.dart';
 import '../../models/post.dart';
 import '../post_detail/post_detail_screen.dart';
 import '../followers_list_screen.dart';
+import '../../state/app_state_manager.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -178,21 +179,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                       IconButton(
                         icon: Icon(Icons.settings, color: theme.iconTheme.color),
                         onPressed: () {
-                          final router = GoRouter.of(context);
-                          final current = ModalRoute.of(context)?.settings.name ?? '';
-                          const target = '/settings';
-                          if (current == target) return;
-                          try {
-                            (router as dynamic).push(target);
-                          } catch (_) {
-                            try {
-                              router.push(target);
-                            } catch (_) {
-                              try {
-                                (router as dynamic).go(target);
-                              } catch (_) {}
-                            }
-                          }
+                          ref.read(appStateProvider.notifier).openModal(ModalScreen.settings);
                         },
                       ),
                     ],

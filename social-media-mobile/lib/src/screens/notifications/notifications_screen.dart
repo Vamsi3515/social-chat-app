@@ -1,20 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/notification_item.dart';
 import '../../components/segment_tabs.dart';
 import '../../components/notification_card.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
+import '../../state/app_state_manager.dart';
 import '../user_profile_screen.dart';
 import '../post_detail/post_detail_screen.dart';
 
-class NotificationsScreen extends StatefulWidget {
+class NotificationsScreen extends ConsumerStatefulWidget {
   const NotificationsScreen({super.key});
 
   @override
-  State<NotificationsScreen> createState() => _NotificationsScreenState();
+  ConsumerState<NotificationsScreen> createState() =>
+      _NotificationsScreenState();
 }
 
-class _NotificationsScreenState extends State<NotificationsScreen> with AutomaticKeepAliveClientMixin {
+class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
+    with AutomaticKeepAliveClientMixin {
   int _tab = 0;
   late List<NotificationItem> _items;
   late OnNotificationReceived _notifListener;
@@ -83,16 +87,21 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
         type = NotificationType.like;
     }
 
-    final actorName = m['actorFullName'] ?? m['actorUsername'] ?? m['actorName'] ?? 'Someone';
+    final actorName =
+        m['actorFullName'] ?? m['actorUsername'] ?? m['actorName'] ?? 'Someone';
     final actorId = m['actorId'] is int
         ? m['actorId']
         : int.tryParse(m['actorId']?.toString() ?? '');
     // Accept postId from either 'postId' or 'targetId' (backend uses 'targetId')
     int? postId;
     if (m['postId'] != null) {
-      postId = m['postId'] is int ? m['postId'] : int.tryParse(m['postId'].toString());
+      postId = m['postId'] is int
+          ? m['postId']
+          : int.tryParse(m['postId'].toString());
     } else if (m['targetId'] != null) {
-      postId = m['targetId'] is int ? m['targetId'] : int.tryParse(m['targetId'].toString());
+      postId = m['targetId'] is int
+          ? m['targetId']
+          : int.tryParse(m['targetId'].toString());
     }
     final message = m['body'] ?? m['message'] ?? '';
     DateTime time;
@@ -115,8 +124,14 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
 
   List<NotificationItem> get _filtered {
     if (_tab == 0) return _items;
-    if (_tab == 1) return _items.where((i) => i.type == NotificationType.mention).toList();
-    return _items.where((i) => i.type == NotificationType.follow || i.type == NotificationType.follow_request_received || i.type == NotificationType.follow_request_accepted).toList();
+    if (_tab == 1)
+      return _items.where((i) => i.type == NotificationType.mention).toList();
+    return _items
+        .where((i) =>
+            i.type == NotificationType.follow ||
+            i.type == NotificationType.follow_request_received ||
+            i.type == NotificationType.follow_request_accepted)
+        .toList();
   }
 
   void _dismissItem(NotificationItem item) {
@@ -136,77 +151,110 @@ class _NotificationsScreenState extends State<NotificationsScreen> with Automati
     super.build(context);
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    return Scaffold(
-      appBar: AppBar(
-        backgroundColor: theme.cardColor,
-        elevation: 0,
-        leading: IconButton(
-          onPressed: () => Navigator.of(context).maybePop(),
-          icon: Icon(Icons.arrow_back, color: theme.iconTheme.color),
-          tooltip: 'Back',
+
+    void _handleBack() {
+      ref.read(appStateProvider.notifier).closeModal();
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        appBar: AppBar(
+          backgroundColor: theme.cardColor,
+          elevation: 0,
+          leading: IconButton(
+            onPressed: _handleBack,
+            icon: Icon(Icons.arrow_back, color: theme.iconTheme.color),
+            tooltip: 'Back',
+          ),
+          title: Text('Notifications',
+              style: TextStyle(
+                  color: primary, fontSize: 20, fontWeight: FontWeight.w800)),
+          centerTitle: true,
         ),
-        title: Text('Notifications', style: TextStyle(color: primary, fontSize: 20, fontWeight: FontWeight.w800)),
-        centerTitle: true,
-      ),
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8), child: SegmentTabs(labels: const ['All', '@ Mentions', 'Follows'], currentIndex: _tab, onChanged: (i) => setState(() => _tab = i))),
-            Expanded(
-              child: ListView.builder(
-                padding: const EdgeInsets.only(bottom: 80, top: 8),
-                itemCount: _filtered.length,
-                itemBuilder: (c, idx) {
-                  final item = _filtered[idx];
-                  return Dismissible(
-                    key: ValueKey(item.id),
-                    direction: DismissDirection.endToStart,
-                    onDismissed: (d) => _dismissItem(item),
-                    background: Container(
-                      margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-                      padding: const EdgeInsets.only(right: 20),
-                      alignment: Alignment.centerRight,
-                      decoration: BoxDecoration(color: Colors.red.shade400, borderRadius: BorderRadius.circular(12)),
-                      child: const Icon(Icons.archive, color: Colors.white),
-                    ),
-                    child: GestureDetector(
-                      onTap: () async {
-                        // Navigation logic based on notification type
-                        if ((item.type == NotificationType.follow || item.type == NotificationType.follow_request_received || item.type == NotificationType.follow_request_accepted) && item.actorId != null) {
-                          Navigator.push(
-                            context,
-                            MaterialPageRoute(
-                              builder: (_) => UserProfileScreen(userId: item.actorId!),
-                            ),
-                          );
-                        } else if ((item.type == NotificationType.like ||
-                                    item.type == NotificationType.mention ||
-                                    item.type == NotificationType.comment ||
-                                    item.type == NotificationType.reply) &&
-                                    item.postId != null) {
-                          try {
-                            final post = await ApiService.getPost(item.postId!);
-                            if (!mounted) return;
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                  padding:
+                      const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  child: SegmentTabs(
+                      labels: const ['All', '@ Mentions', 'Follows'],
+                      currentIndex: _tab,
+                      onChanged: (i) => setState(() => _tab = i))),
+              Expanded(
+                child: ListView.builder(
+                  padding: const EdgeInsets.only(bottom: 80, top: 8),
+                  itemCount: _filtered.length,
+                  itemBuilder: (c, idx) {
+                    final item = _filtered[idx];
+                    return Dismissible(
+                      key: ValueKey(item.id),
+                      direction: DismissDirection.endToStart,
+                      onDismissed: (d) => _dismissItem(item),
+                      background: Container(
+                        margin: const EdgeInsets.symmetric(
+                            horizontal: 12, vertical: 8),
+                        padding: const EdgeInsets.only(right: 20),
+                        alignment: Alignment.centerRight,
+                        decoration: BoxDecoration(
+                            color: Colors.red.shade400,
+                            borderRadius: BorderRadius.circular(12)),
+                        child: const Icon(Icons.archive, color: Colors.white),
+                      ),
+                      child: GestureDetector(
+                        onTap: () async {
+                          // Navigation logic based on notification type
+                          if ((item.type == NotificationType.follow ||
+                                  item.type ==
+                                      NotificationType
+                                          .follow_request_received ||
+                                  item.type ==
+                                      NotificationType
+                                          .follow_request_accepted) &&
+                              item.actorId != null) {
                             Navigator.push(
                               context,
                               MaterialPageRoute(
-                                builder: (_) => PostDetailScreen(post: post),
+                                builder: (_) =>
+                                    UserProfileScreen(userId: item.actorId!),
                               ),
                             );
-                          } catch (e) {
-                            ScaffoldMessenger.of(context).showSnackBar(
-                              SnackBar(content: Text('Failed to load post.')),
-                            );
+                          } else if ((item.type == NotificationType.like ||
+                                  item.type == NotificationType.mention ||
+                                  item.type == NotificationType.comment ||
+                                  item.type == NotificationType.reply) &&
+                              item.postId != null) {
+                            try {
+                              final post =
+                                  await ApiService.getPost(item.postId!);
+                              if (!mounted) return;
+                              Navigator.push(
+                                context,
+                                MaterialPageRoute(
+                                  builder: (_) => PostDetailScreen(post: post),
+                                ),
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Failed to load post.')),
+                              );
+                            }
                           }
-                        }
-                      },
-                      child: NotificationCard(item: item),
-                    ),
-                  );
-                },
+                        },
+                        child: NotificationCard(item: item),
+                      ),
+                    );
+                  },
+                ),
               ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );

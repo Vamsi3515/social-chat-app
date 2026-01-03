@@ -1,14 +1,15 @@
 import 'package:flutter/material.dart';
-import 'package:go_router/go_router.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../state/app_state_manager.dart';
 
-class CreatePostButton extends StatefulWidget {
+class CreatePostButton extends ConsumerStatefulWidget {
   const CreatePostButton({super.key});
 
   @override
-  State<CreatePostButton> createState() => _CreatePostButtonState();
+  ConsumerState<CreatePostButton> createState() => _CreatePostButtonState();
 }
 
-class _CreatePostButtonState extends State<CreatePostButton>
+class _CreatePostButtonState extends ConsumerState<CreatePostButton>
     with SingleTickerProviderStateMixin {
   late final AnimationController _ctl;
 
@@ -41,13 +42,7 @@ class _CreatePostButtonState extends State<CreatePostButton>
       onTapUp: _onTapUp,
       onTapCancel: _onTapCancel,
       onTap: () {
-        try {
-          (GoRouter.of(context) as dynamic).push('/create');
-        } catch (_) {
-          try {
-            GoRouter.of(context).go('/create');
-          } catch (_) {}
-        }
+        ref.read(appStateProvider.notifier).openModal(ModalScreen.createPost);
       },
       child: AnimatedBuilder(
         animation: _ctl,

@@ -4,26 +4,33 @@ enum AuthState { splash, getStarted, login, signup, authenticated }
 
 enum MainTab { home, chats, calls, profile }
 
+/// Modal/overlay screens that can open on top of authenticated content
+enum ModalScreen { none, settings, search, notifications, followers, createPost }
+
 class AppNavigation {
   final AuthState authState;
   final MainTab currentTab;
   final bool showWelcome;
+  final ModalScreen openModal;
 
   AppNavigation({
     required this.authState,
     required this.currentTab,
     required this.showWelcome,
+    required this.openModal,
   });
 
   AppNavigation copyWith({
     AuthState? authState,
     MainTab? currentTab,
     bool? showWelcome,
+    ModalScreen? openModal,
   }) {
     return AppNavigation(
       authState: authState ?? this.authState,
       currentTab: currentTab ?? this.currentTab,
       showWelcome: showWelcome ?? this.showWelcome,
+      openModal: openModal ?? this.openModal,
     );
   }
 }
@@ -34,6 +41,7 @@ class AppStateManager extends StateNotifier<AppNavigation> {
           authState: AuthState.splash,
           currentTab: MainTab.home,
           showWelcome: false,
+          openModal: ModalScreen.none,
         ));
 
   /// Go to splash (reset)
@@ -79,9 +87,24 @@ class AppStateManager extends StateNotifier<AppNavigation> {
     }
   }
 
+  /// Open a modal screen on top of authenticated content
+  void openModal(ModalScreen modal) {
+    if (state.authState == AuthState.authenticated) {
+      state = state.copyWith(openModal: modal);
+    }
+  }
+
+  /// Close the current modal screen
+  void closeModal() {
+    state = state.copyWith(openModal: ModalScreen.none);
+  }
+
   /// Logout
   void logout() {
-    state = state.copyWith(authState: AuthState.login);
+    state = state.copyWith(
+      authState: AuthState.login,
+      openModal: ModalScreen.none,
+    );
   }
 
   /// Dismiss welcome screen and stay in authenticated state
@@ -108,11 +131,14 @@ class AppStateManager extends StateNotifier<AppNavigation> {
         goToGetStarted();
         break;
       case AuthState.authenticated:
-        // If not on home tab, go to home tab
-        // Otherwise system will close the app
-        if (state.currentTab != MainTab.home) {
+        // If a modal is open, close it
+        if (state.openModal != ModalScreen.none) {
+          closeModal();
+        } else if (state.currentTab != MainTab.home) {
+          // If not on home tab, go to home tab
           goToHomeTab();
         }
+        // Otherwise system will close the app
         break;
     }
   }

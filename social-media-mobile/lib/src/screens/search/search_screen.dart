@@ -1,21 +1,23 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/user_search.dart';
 import '../../components/search_row.dart';
 import '../../services/api_service.dart';
+import '../../state/app_state_manager.dart';
 import '../../utils/search_utils.dart';
 
 import '../user_profile_screen.dart';
 
-class SearchScreen extends StatefulWidget {
+class SearchScreen extends ConsumerStatefulWidget {
   const SearchScreen({super.key});
 
   @override
-  State<SearchScreen> createState() => _SearchScreenState();
+  ConsumerState<SearchScreen> createState() => _SearchScreenState();
 }
 
-class _SearchScreenState extends State<SearchScreen>
+class _SearchScreenState extends ConsumerState<SearchScreen>
     with AutomaticKeepAliveClientMixin {
   final TextEditingController _controller = TextEditingController();
   List<UserSearch> _searchResults = [];
@@ -59,12 +61,12 @@ class _SearchScreenState extends State<SearchScreen>
       final results = await ApiService.searchUsers(query);
       setState(() {
         _searchResults = results
-        .map((u) => UserSearch(
-          userId: u['userId'] ?? 0,
-          username: u['username'] ?? '',
-          fullName: u['fullName'] ?? '',
-            ))
-        .toList();
+            .map((u) => UserSearch(
+                  userId: u['userId'] ?? 0,
+                  username: u['username'] ?? '',
+                  fullName: u['fullName'] ?? '',
+                ))
+            .toList();
       });
     } catch (e) {
       setState(() => _searchResults = []);
@@ -121,128 +123,145 @@ class _SearchScreenState extends State<SearchScreen>
     super.build(context);
     final theme = Theme.of(context);
     final showResults = _controller.text.trim().isNotEmpty;
-    return Scaffold(
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-              child: Row(
-                children: [
-                  IconButton(
-                    onPressed: () => Navigator.of(context).maybePop(),
-                    icon: Icon(Icons.arrow_back, color: theme.iconTheme.color),
-                    tooltip: 'Back',
-                  ),
-                  Expanded(
-                    child: Container(
-                      height: 48,
-                      alignment: Alignment.center,
-                      child: TextField(
-                        controller: _controller,
-                        decoration: InputDecoration(
-                          filled: true,
-                          fillColor: theme.cardColor,
-                          hintText: 'Search users...',
-                          prefixIcon: Icon(Icons.search,
-                              color: theme.iconTheme.color?.withOpacity(0.8)),
-                          contentPadding:
-                              const EdgeInsets.symmetric(vertical: 12),
-                          border: OutlineInputBorder(
+
+    void _handleBack() {
+      ref.read(appStateProvider.notifier).closeModal();
+    }
+
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          _handleBack();
+        }
+      },
+      child: Scaffold(
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding:
+                    const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                child: Row(
+                  children: [
+                    IconButton(
+                      onPressed: _handleBack,
+                      icon:
+                          Icon(Icons.arrow_back, color: theme.iconTheme.color),
+                      tooltip: 'Back',
+                    ),
+                    Expanded(
+                      child: Container(
+                        height: 48,
+                        alignment: Alignment.center,
+                        child: TextField(
+                          controller: _controller,
+                          decoration: InputDecoration(
+                            filled: true,
+                            fillColor: theme.cardColor,
+                            hintText: 'Search users...',
+                            prefixIcon: Icon(Icons.search,
+                                color: theme.iconTheme.color?.withOpacity(0.8)),
+                            contentPadding:
+                                const EdgeInsets.symmetric(vertical: 12),
+                            border: OutlineInputBorder(
                               borderRadius: BorderRadius.circular(30),
-                              borderSide: BorderSide.none),
+                              borderSide: BorderSide.none,
+                            ),
+                          ),
+                          style: TextStyle(
+                              color: theme.textTheme.bodyMedium?.color),
+                          textInputAction: TextInputAction.search,
+                          onSubmitted: _onSearchSubmit,
                         ),
-                        style:
-                            TextStyle(color: theme.textTheme.bodyMedium?.color),
-                        textInputAction: TextInputAction.search,
-                        onSubmitted: _onSearchSubmit,
                       ),
                     ),
-                  ),
-                  if (_recentSearches.isNotEmpty && !showResults)
-                    IconButton(
-                      icon: const Icon(Icons.delete_outline,
-                          color: Colors.redAccent),
-                      tooltip: 'Clear recent searches',
-                      onPressed: _clearRecentSearches,
-                    ),
-                ],
-              ),
-            ),
-            if (!showResults) ...[
-              const SizedBox(height: 8),
-              Padding(
-                padding: const EdgeInsets.symmetric(horizontal: 16.0),
-                child: Align(
-                  alignment: Alignment.centerLeft,
-                  child: Text('Recent Searches',
-                      style: theme.textTheme.titleMedium
-                          ?.copyWith(fontWeight: FontWeight.w700)),
+                    if (_recentSearches.isNotEmpty && !showResults)
+                      IconButton(
+                        icon: const Icon(Icons.delete_outline,
+                            color: Colors.redAccent),
+                        tooltip: 'Clear recent searches',
+                        onPressed: _clearRecentSearches,
+                      ),
+                  ],
                 ),
               ),
-              const SizedBox(height: 8),
-              Expanded(
-                child: _recentSearches.isEmpty
-                    ? Center(
-                        child: Text('No recent searches',
-                            style: theme.textTheme.bodyMedium))
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 80, top: 4),
-                        itemBuilder: (c, i) {
-                          final q = _recentSearches[i];
-                          return ListTile(
-                            leading: const Icon(Icons.history),
-                            title: Text(q),
-                            onTap: () {
-                              _controller.text = q;
-                              _onSearchSubmit(q);
-                            },
-                          );
-                        },
-                        separatorBuilder: (c, i) => const Divider(height: 1),
-                        itemCount: _recentSearches.length,
-                      ),
-              ),
-            ] else ...[
-              if (_isLoading) const LinearProgressIndicator(minHeight: 2),
-              Expanded(
-                child: _searchResults.isEmpty
-                    ? Center(
-                        child: Text('No users found',
-                            style: theme.textTheme.bodyMedium))
-                    : ListView.separated(
-                        padding: const EdgeInsets.only(bottom: 80, top: 4),
-                        itemBuilder: (c, i) {
-                          final u = _searchResults[i];
-                          return _AnimatedListItem(
-                            delay: Duration(milliseconds: 50 * i),
-                            child: SearchRow(
-                              user: u,
-                              onTap: () async {
-                                // Navigate to user profile screen
-                                try {
-                                  final router = Navigator.of(context);
-                                  await router.push(
-                                    MaterialPageRoute(
-                                      builder: (context) => UserProfileScreen(userId: u.userId),
-                                    ),
-                                  );
-                                } catch (_) {
-                                  // fallback: show error
-                                  ScaffoldMessenger.of(context).showSnackBar(
-                                    SnackBar(content: Text('Failed to open profile')),
-                                  );
-                                }
+              if (!showResults) ...[
+                const SizedBox(height: 8),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                  child: Align(
+                    alignment: Alignment.centerLeft,
+                    child: Text('Recent Searches',
+                        style: theme.textTheme.titleMedium
+                            ?.copyWith(fontWeight: FontWeight.w700)),
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Expanded(
+                  child: _recentSearches.isEmpty
+                      ? Center(
+                          child: Text('No recent searches',
+                              style: theme.textTheme.bodyMedium))
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 80, top: 4),
+                          itemBuilder: (c, i) {
+                            final q = _recentSearches[i];
+                            return ListTile(
+                              leading: const Icon(Icons.history),
+                              title: Text(q),
+                              onTap: () {
+                                _controller.text = q;
+                                _onSearchSubmit(q);
                               },
-                            ),
-                          );
-                        },
-                        separatorBuilder: (c, i) => const Divider(height: 1),
-                        itemCount: _searchResults.length,
-                      ),
-              ),
+                            );
+                          },
+                          separatorBuilder: (c, i) => const Divider(height: 1),
+                          itemCount: _recentSearches.length,
+                        ),
+                ),
+              ] else ...[
+                if (_isLoading) const LinearProgressIndicator(minHeight: 2),
+                Expanded(
+                  child: _searchResults.isEmpty
+                      ? Center(
+                          child: Text('No users found',
+                              style: theme.textTheme.bodyMedium))
+                      : ListView.separated(
+                          padding: const EdgeInsets.only(bottom: 80, top: 4),
+                          itemBuilder: (c, i) {
+                            final u = _searchResults[i];
+                            return _AnimatedListItem(
+                              delay: Duration(milliseconds: 50 * i),
+                              child: SearchRow(
+                                user: u,
+                                onTap: () async {
+                                  try {
+                                    final router = Navigator.of(context);
+                                    await router.push(
+                                      MaterialPageRoute(
+                                        builder: (context) =>
+                                            UserProfileScreen(userId: u.userId),
+                                      ),
+                                    );
+                                  } catch (_) {
+                                    ScaffoldMessenger.of(context).showSnackBar(
+                                      const SnackBar(
+                                          content:
+                                              Text('Failed to open profile')),
+                                    );
+                                  }
+                                },
+                              ),
+                            );
+                          },
+                          separatorBuilder: (c, i) => const Divider(height: 1),
+                          itemCount: _searchResults.length,
+                        ),
+                ),
+              ],
             ],
-          ],
+          ),
         ),
       ),
     );

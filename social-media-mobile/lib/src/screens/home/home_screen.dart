@@ -7,7 +7,7 @@ import '../../services/post_service.dart';
 import '../../services/api_service.dart';
 import '../../components/unread_badge.dart';
 import '../../services/badge_prefs.dart';
-import 'package:go_router/go_router.dart';
+import '../../state/app_state_manager.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
   const HomeScreen({super.key});
@@ -129,13 +129,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                 IconButton(
                   icon: const Icon(Icons.search, size: 28),
                   tooltip: 'Search',
-                  onPressed: () async {
-                    try {
-                      final router = GoRouter.of(context);
-                      await router.push('/search');
-                    } catch (_) {
-                      await Navigator.of(context).pushNamed('/search');
-                    }
+                  onPressed: () {
+                    ref.read(appStateProvider.notifier).openModal(ModalScreen.search);
                   },
                 ),
                 const SizedBox(width: 8),
@@ -149,12 +144,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       onPressed: () async {
                         if (mounted) {
                           await BadgePrefs.setLastNotifVisit(DateTime.now());
-                          try {
-                            final router = GoRouter.of(context);
-                            await router.push('/notifications');
-                          } catch (_) {
-                            await Navigator.of(context).pushNamed('/notifications');
-                          }
+                          ref.read(appStateProvider.notifier).openModal(ModalScreen.notifications);
                           if (mounted) {
                             setState(() {
                               _notificationCount = 0;
@@ -181,12 +171,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                       onPressed: () async {
                         if (mounted) {
                           await BadgePrefs.setLastFollowReqVisit(DateTime.now());
-                          try {
-                            final router = GoRouter.of(context);
-                            await router.push('/requests');
-                          } catch (_) {
-                            await Navigator.of(context).pushNamed('/followers');
-                          }
+                          ref.read(appStateProvider.notifier).openModal(ModalScreen.followers);
                           if (mounted) {
                             setState(() {
                               _followerRequestCount = 0;

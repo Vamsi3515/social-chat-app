@@ -1,21 +1,27 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
+import '../../state/app_state_manager.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_settings_screen.dart';
 
-class SettingsScreen extends ConsumerWidget {
+class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<SettingsScreen> createState() => _SettingsScreenState();
+}
+
+class _SettingsScreenState extends ConsumerState<SettingsScreen> {
+  @override
+  Widget build(BuildContext context) {
     final themeMode = ref.watch(themeModeProvider);
     final isDark = themeMode == ThemeMode.dark;
     final primary = Theme.of(context).colorScheme.primary;
+    
     Future<void> handleLogout() async {
       final messenger = ScaffoldMessenger.of(context);
       try {
@@ -28,111 +34,111 @@ class SettingsScreen extends ConsumerWidget {
         print('[LOGOUT] Error during logout: $e');
         messenger.showSnackBar(SnackBar(content: Text('Logout error, session cleared: $e')));
       } finally {
-        try {
-          GoRouter.of(context).go('/get-started');
-        } catch (_) {
-          Navigator.of(context).pushNamedAndRemoveUntil('/get-started', (route) => false);
-        }
+        // Close the settings modal first, then redirect to get-started screen
+        ref.read(appStateProvider.notifier).closeModal();
+        // Give a brief delay to allow modal to close before redirecting
+        await Future.delayed(const Duration(milliseconds: 300));
+        ref.read(appStateProvider.notifier).goToGetStarted();
       }
     }
 
-    return Scaffold(
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6),
-              child: Row(
-                children: [
-                  IconButton(
-                    icon: Icon(Icons.arrow_back, color: primary),
-                    onPressed: () {
-                      if (Navigator.of(context).canPop()) {
-                        Navigator.of(context).pop();
-                      } else {
-                        try {
-                          // try to go home as a fallback
-                          // ignore: avoid_dynamic_calls
-                          final router = (GoRouter.of(context) as dynamic);
-                          if (router != null) router.go('/home');
-                        } catch (_) {}
-                      }
-                    },
-                  ),
-                  Expanded(
-                    child: Center(
-                      child: Text('Settings', style: TextStyle(color: primary, fontSize: 22, fontWeight: FontWeight.w800)),
+    return PopScope(
+      canPop: false,
+      onPopInvoked: (didPop) {
+        if (!didPop) {
+          ref.read(appStateProvider.notifier).closeModal();
+        }
+      },
+      child: Scaffold(
+        backgroundColor: Theme.of(context).scaffoldBackgroundColor,
+        body: SafeArea(
+          child: Column(
+            children: [
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 8.0, vertical: 6),
+                child: Row(
+                  children: [
+                    IconButton(
+                      icon: Icon(Icons.arrow_back, color: primary),
+                      onPressed: () {
+                        ref.read(appStateProvider.notifier).closeModal();
+                      },
                     ),
-                  ),
-                  IconButton(
-                    icon: Icon(Icons.settings, color: primary),
-                    onPressed: () {},
-                  ),
-                ],
-              ),
-            ),
-            const Divider(height: 1),
-            const SizedBox(height: 18),
-
-            Padding(
-              padding: const EdgeInsets.symmetric(horizontal: 16.0),
-              child: Column(
-                children: [
-                  // Dark Mode tile
-                        _buildTile(context,
-                    leading: Icons.dark_mode,
-                    title: 'Dark Mode',
-                    subtitle: 'Switch theme',
-                    trailing: Switch.adaptive(
-                      value: isDark,
-                      onChanged: (v) => ref.read(themeModeProvider.notifier).state = v ? ThemeMode.dark : ThemeMode.light,
-                      activeColor: primary,
+                    Expanded(
+                      child: Center(
+                        child: Text('Settings', style: TextStyle(color: primary, fontSize: 22, fontWeight: FontWeight.w800)),
+                      ),
                     ),
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTile(context,
-                    leading: Icons.notifications,
-                    title: 'Notifications',
-                    subtitle: 'Mentions, likes & follows',
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => const NotificationSettingsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTile(context,
-                    leading: Icons.lock,
-                    title: 'Privacy',
-                    subtitle: 'Account privacy & security',
-                    trailing: const Icon(Icons.chevron_right),
-                    onTap: () {
-                      Navigator.of(context).push(
-                        MaterialPageRoute(
-                          builder: (context) => PrivacySettingsScreen(),
-                        ),
-                      );
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  _buildTile(
-                    context,
-                    leading: Icons.logout,
-                    title: 'Logout',
-                    subtitle: 'Sign out of this device',
-                    iconBgColor: Colors.redAccent,
-                    onTap: handleLogout,
-                  ),
-                ],
+                    IconButton(
+                      icon: Icon(Icons.settings, color: primary),
+                      onPressed: () {},
+                    ),
+                  ],
+                ),
               ),
-            ),
-            const SizedBox(height: 12),
-            const Expanded(child: SizedBox()),
-          ],
+              const Divider(height: 1),
+              const SizedBox(height: 18),
+              Padding(
+                padding: const EdgeInsets.symmetric(horizontal: 16.0),
+                child: Column(
+                  children: [
+                    _buildTile(
+                      context,
+                      leading: Icons.dark_mode,
+                      title: 'Dark Mode',
+                      subtitle: 'Switch theme',
+                      trailing: Switch.adaptive(
+                        value: isDark,
+                        onChanged: (v) => ref.read(themeModeProvider.notifier).state = v ? ThemeMode.dark : ThemeMode.light,
+                        activeColor: primary,
+                      ),
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTile(
+                      context,
+                      leading: Icons.notifications,
+                      title: 'Notifications',
+                      subtitle: 'Mentions, likes & follows',
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => const NotificationSettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTile(
+                      context,
+                      leading: Icons.lock,
+                      title: 'Privacy',
+                      subtitle: 'Account privacy & security',
+                      trailing: const Icon(Icons.chevron_right),
+                      onTap: () {
+                        Navigator.of(context).push(
+                          MaterialPageRoute(
+                            builder: (context) => PrivacySettingsScreen(),
+                          ),
+                        );
+                      },
+                    ),
+                    const SizedBox(height: 12),
+                    _buildTile(
+                      context,
+                      leading: Icons.logout,
+                      title: 'Logout',
+                      subtitle: 'Sign out of this device',
+                      iconBgColor: Colors.redAccent,
+                      onTap: handleLogout,
+                    ),
+                  ],
+                ),
+              ),
+              const SizedBox(height: 12),
+              const Expanded(child: SizedBox()),
+            ],
+          ),
         ),
       ),
     );
