@@ -11,7 +11,7 @@ import 'screens/signup/signup_screen.dart';
 import 'screens/main_app.dart';
 import 'screens/calls/incoming_call_screen.dart';
 import 'screens/calls/calling_loader_screen.dart';
-import 'screens/calls/call_screen.dart';
+import 'screens/call_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 
@@ -116,11 +116,12 @@ class MyApp extends ConsumerWidget {
             _popIfCallShown();
             try {
               print('[MyApp] 📞 About to push CallScreen');
+              final channelName = callPayload['channelName'] as String? ?? 'unknown';
               final otherUserId = (callPayload['fromUserId'] ?? callPayload['toUserId']) as int? ?? 0;
               final isVideo = callPayload['isVideo'] as bool? ?? true;
-              print('[MyApp] 📞 otherUserId=$otherUserId, isVideo=$isVideo');
+              print('[MyApp] 📞 channelName=$channelName, otherUserId=$otherUserId, isVideo=$isVideo');
               nav.push(MaterialPageRoute(
-                builder: (_) => CallScreen(userId: otherUserId, video: isVideo),
+                builder: (_) => CallScreen(channelName: channelName, otherUserId: otherUserId, isVideo: isVideo),
                 settings: const RouteSettings(name: 'in_call'),
                 fullscreenDialog: true,
               ));
