@@ -14,7 +14,11 @@ class CallScreen extends StatefulWidget {
   final int otherUserId;
   final bool isVideo;
 
-  const CallScreen({super.key, required this.channelName, required this.otherUserId, this.isVideo = true});
+  const CallScreen(
+      {super.key,
+      required this.channelName,
+      required this.otherUserId,
+      this.isVideo = true});
 
   @override
   State<CallScreen> createState() => _CallScreenState();
@@ -131,14 +135,19 @@ class _CallScreenState extends State<CallScreen> {
   void _startCallerFlow() {
     // Send CALL_INVITE
     try {
-      CallSignalingService().sendCallInvite(fromUserId: _myUserId, toUserId: _calleeId, channelName: widget.channelName, isVideo: widget.isVideo);
+      CallSignalingService().sendCallInvite(
+          fromUserId: _myUserId,
+          toUserId: _calleeId,
+          channelName: widget.channelName,
+          isVideo: widget.isVideo);
     } catch (e) {
       print('[CallScreen] failed to send invite: $e');
     }
 
     // Listen for accept/reject
     _acceptSub = CallSignalingService().onAccept.listen((payload) async {
-      print('[CallScreen] onAccept received payload=$payload channel=${widget.channelName}');
+      print(
+          '[CallScreen] onAccept received payload=$payload channel=${widget.channelName}');
       try {
         final ch = payload['channelName'] as String? ?? '';
         if (ch == widget.channelName) {
@@ -150,7 +159,8 @@ class _CallScreenState extends State<CallScreen> {
     });
 
     _rejectSub = CallSignalingService().onReject.listen((payload) {
-      print('[CallScreen] onReject received payload=$payload channel=${widget.channelName}');
+      print(
+          '[CallScreen] onReject received payload=$payload channel=${widget.channelName}');
       try {
         final ch = payload['channelName'] as String? ?? '';
         if (ch == widget.channelName) {
@@ -166,7 +176,22 @@ class _CallScreenState extends State<CallScreen> {
     Future.doWhile(() async {
       if (_callTimer == null || !_callTimer!.isRunning) return false;
       await Future.delayed(const Duration(seconds: 1));
-      _callDuration.value = _callTimer!.elapsed;
+
+      // Only update if widget is still mounted and ValueNotifier not disposed
+      if (mounted && !_callDuration.hasListeners) {
+        // Widget is disposed, stop the timer
+        _callTimer?.stop();
+        return false;
+      }
+
+      if (mounted) {
+        try {
+          _callDuration.value = _callTimer!.elapsed;
+        } catch (e) {
+          // ValueNotifier was disposed
+          return false;
+        }
+      }
       return true;
     });
   }
@@ -174,7 +199,10 @@ class _CallScreenState extends State<CallScreen> {
   Future<void> _endCall() async {
     _callTimer?.stop();
     try {
-      CallSignalingService().sendCallEnd(fromUserId: _myUserId, toUserId: widget.otherUserId, channelName: widget.channelName);
+      CallSignalingService().sendCallEnd(
+          fromUserId: _myUserId,
+          toUserId: widget.otherUserId,
+          channelName: widget.channelName);
     } catch (_) {}
 
     // Update global state only; UI will react to CallStateManager changes.
@@ -243,18 +271,21 @@ class _CallScreenState extends State<CallScreen> {
   @override
   Widget build(BuildContext context) {
     return Scaffold(
-        appBar: AppBar(
-          title: const Text('Call'),
-          actions: [
+      appBar: AppBar(
+        title: const Text('Call'),
+        actions: [
           ValueListenableBuilder<Duration>(
             valueListenable: _callDuration,
             builder: (context, duration, _) {
-              final min = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-              final sec = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+              final min =
+                  duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+              final sec =
+                  duration.inSeconds.remainder(60).toString().padLeft(2, '0');
               return Center(
                 child: Padding(
                   padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('$min:$sec', style: const TextStyle(fontWeight: FontWeight.bold)),
+                  child: Text('$min:$sec',
+                      style: const TextStyle(fontWeight: FontWeight.bold)),
                 ),
               );
             },
@@ -262,7 +293,9 @@ class _CallScreenState extends State<CallScreen> {
         ],
       ),
       body: _errorMsg != null
-          ? Center(child: Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
+          ? Center(
+              child:
+                  Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
           : _joined
               ? Column(
                   children: [
@@ -270,16 +303,19 @@ class _CallScreenState extends State<CallScreen> {
                       child: widget.isVideo
                           ? Stack(
                               children: [
-                                if (_remoteUid != 0 && _agoraService?.engine != null)
+                                if (_remoteUid != 0 &&
+                                    _agoraService?.engine != null)
                                   AgoraVideoView(
                                     controller: VideoViewController.remote(
                                       rtcEngine: _agoraService!.engine!,
                                       canvas: VideoCanvas(uid: _remoteUid),
-                                      connection: RtcConnection(channelId: widget.channelName),
+                                      connection: RtcConnection(
+                                          channelId: widget.channelName),
                                     ),
                                   )
                                 else
-                                  const Center(child: Text('Waiting for remote...')),
+                                  const Center(
+                                      child: Text('Waiting for remote...')),
                                 Align(
                                   alignment: Alignment.topLeft,
                                   child: SizedBox(
@@ -301,7 +337,10 @@ class _CallScreenState extends State<CallScreen> {
                                 ),
                               ],
                             )
-                          : Center(child: Text(widget.isVideo ? 'Video Call' : 'Audio Call') ),
+                          : Center(
+                              child: Text(widget.isVideo
+                                  ? 'Video Call'
+                                  : 'Audio Call')),
                     ),
                     Padding(
                       padding: const EdgeInsets.all(16.0),
@@ -309,19 +348,27 @@ class _CallScreenState extends State<CallScreen> {
                         mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                         children: [
                           IconButton(
-                            icon: Icon(_muted ? Icons.mic_off : Icons.mic, color: _muted ? Colors.red : Colors.green),
+                            icon: Icon(_muted ? Icons.mic_off : Icons.mic,
+                                color: _muted ? Colors.red : Colors.green),
                             onPressed: _toggleMute,
                             tooltip: _muted ? 'Unmute' : 'Mute',
                           ),
                           if (widget.isVideo)
                             IconButton(
-                              icon: Icon(_videoOff ? Icons.videocam_off : Icons.videocam, color: _videoOff ? Colors.red : Colors.green),
+                              icon: Icon(
+                                  _videoOff
+                                      ? Icons.videocam_off
+                                      : Icons.videocam,
+                                  color: _videoOff ? Colors.red : Colors.green),
                               onPressed: _toggleVideo,
-                              tooltip: _videoOff ? 'Turn Video On' : 'Turn Video Off',
+                              tooltip: _videoOff
+                                  ? 'Turn Video On'
+                                  : 'Turn Video Off',
                             ),
                           if (widget.isVideo)
                             IconButton(
-                              icon: const Icon(Icons.cameraswitch, color: Colors.blue),
+                              icon: const Icon(Icons.cameraswitch,
+                                  color: Colors.blue),
                               onPressed: _switchCamera,
                               tooltip: 'Switch Camera',
                             ),
