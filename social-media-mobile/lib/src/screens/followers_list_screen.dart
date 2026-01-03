@@ -17,7 +17,8 @@ class FollowersListScreen extends ConsumerStatefulWidget {
   });
 
   @override
-  ConsumerState<FollowersListScreen> createState() => _FollowersListScreenState();
+  ConsumerState<FollowersListScreen> createState() =>
+      _FollowersListScreenState();
 }
 
 class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
@@ -111,13 +112,19 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
     }
   }
 
+  void _handleBack() {
+    // Check if this screen was opened via Navigator.push (regular navigation)
+    // If not, assume it's a modal and close it via app state
+    if (Navigator.canPop(context)) {
+      Navigator.pop(context);
+    } else {
+      ref.read(appStateProvider.notifier).closeModal();
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-
-    void _handleBack() {
-      ref.read(appStateProvider.notifier).closeModal();
-    }
 
     return PopScope(
       canPop: false,
@@ -221,7 +228,8 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                         userProfile['profilePictureUrl'] as String?;
                     final isFollowing =
                         userProfile['isFollowing'] as bool? ?? false;
-                    final isPrivate = userProfile['isPrivate'] as bool? ?? false;
+                    final isPrivate =
+                        userProfile['isPrivate'] as bool? ?? false;
                     final loadedCurrentUserId = currentUserId;
                     final isOwnProfile = loadedCurrentUserId == userId;
                     return Padding(
@@ -270,14 +278,12 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                             const SizedBox(width: 12),
                             Expanded(
                               child: Column(
-                                crossAxisAlignment:
-                                    CrossAxisAlignment.start,
+                                crossAxisAlignment: CrossAxisAlignment.start,
                                 children: [
                                   Text(
                                     fullName,
                                     style: theme.textTheme.titleMedium
-                                        ?.copyWith(
-                                            fontWeight: FontWeight.w700),
+                                        ?.copyWith(fontWeight: FontWeight.w700),
                                     maxLines: 1,
                                     overflow: TextOverflow.ellipsis,
                                   ),
@@ -303,8 +309,8 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                                     return FutureBuilder<bool>(
                                       future: shouldCheckBackend
                                           ? ApiService.hasFollowRequest(userId)
-                                          : Future.value(_requestedIds
-                                              .contains(userId)),
+                                          : Future.value(
+                                              _requestedIds.contains(userId)),
                                       builder: (context, pendingSnap) {
                                         final isRequested =
                                             pendingSnap.data == true ||
@@ -319,8 +325,7 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                                                   isPrivate: isPrivate),
                                           style: ElevatedButton.styleFrom(
                                             backgroundColor: isFollowing
-                                                ? theme
-                                                    .scaffoldBackgroundColor
+                                                ? theme.scaffoldBackgroundColor
                                                 : theme.colorScheme.primary,
                                             foregroundColor: isFollowing
                                                 ? theme.colorScheme.primary
@@ -330,8 +335,8 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                                                     color: theme
                                                         .colorScheme.primary)
                                                 : BorderSide.none,
-                                            padding: const EdgeInsets
-                                                .symmetric(vertical: 8),
+                                            padding: const EdgeInsets.symmetric(
+                                                vertical: 8),
                                           ),
                                           child: Text(
                                             isFollowing
