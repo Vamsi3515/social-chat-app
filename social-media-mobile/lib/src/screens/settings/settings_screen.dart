@@ -24,6 +24,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
     
     Future<void> handleLogout() async {
       final messenger = ScaffoldMessenger.of(context);
+      final appNotifier = ref.read(appStateProvider.notifier);
       try {
         await ApiService.logout();
         // Clear all cached state to prevent cross-user data leaks
@@ -35,10 +36,10 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         messenger.showSnackBar(SnackBar(content: Text('Logout error, session cleared: $e')));
       } finally {
         // Close the settings modal first, then redirect to get-started screen
-        ref.read(appStateProvider.notifier).closeModal();
+        appNotifier.closeModal();
         // Give a brief delay to allow modal to close before redirecting
         await Future.delayed(const Duration(milliseconds: 300));
-        ref.read(appStateProvider.notifier).goToGetStarted();
+        appNotifier.goToGetStarted();
       }
     }
 
