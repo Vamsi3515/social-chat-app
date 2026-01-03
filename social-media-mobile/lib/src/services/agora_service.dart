@@ -83,11 +83,10 @@ class AgoraService {
       options: channelOptions,
     );
 
-    // Configure audio routing and ensure audio is not muted
-    await _engine!.setEnableSpeakerphone(true); // Use speaker for audio output
+    // Ensure audio streams are properly configured
+    await _engine!.muteLocalAudioStream(false); // Unmute microphone input
     await _engine!
-        .muteLocalAudioStream(false); // Ensure mic is enabled for input
-    await _engine!.muteAllRemoteAudioStreams(false); // Enable receiving audio
+        .muteAllRemoteAudioStreams(false); // Enable receiving remote audio
   }
 
   Future<void> leaveChannel() async {
