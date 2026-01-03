@@ -15,6 +15,9 @@ class CallSignalingService {
   final StreamController<Map<String, dynamic>> _acceptController = StreamController.broadcast();
   final StreamController<Map<String, dynamic>> _rejectController = StreamController.broadcast();
   final StreamController<Map<String, dynamic>> _endController = StreamController.broadcast();
+  
+  // Cache userId to avoid async calls in the notification handler
+  int? _cachedUserId;
 
   Stream<Map<String, dynamic>> get onAccept => _acceptController.stream;
   Stream<Map<String, dynamic>> get onReject => _rejectController.stream;
@@ -22,6 +25,10 @@ class CallSignalingService {
 
   CallSignalingService._internal() {
     print('\n\n===== [CallSignalingService] ===== CONSTRUCTOR CALLED =====');
+    
+    // Cache the current user ID for use in the notification handler
+    _initializeUserId();
+    
     // Subscribe to websocket notifications and update CallStateManager only.
     void notificationHandler(Map<String, dynamic> notif) {
       print('[CallSignalingService] 📥 notificationHandler CALLED');
@@ -35,12 +42,9 @@ class CallSignalingService {
 
         // Filter: Ignore messages from self (avoid echo/loops)
         final senderUserId = payload['fromUserId'] as int?;
-        if (senderUserId != null) {
-          final myUserId = await ApiService.getUserId();
-          if (senderUserId == myUserId && myUserId != null && myUserId > 0) {
-            print('[CallSignalingService] ⚠️ IGNORED: Message from self (userId=$senderUserId). Avoiding echo.');
-            return;
-          }
+        if (senderUserId != null && _cachedUserId != null && senderUserId == _cachedUserId) {
+          print('[CallSignalingService] ⚠️ IGNORED: Message from self (userId=$senderUserId). Avoiding echo.');
+          return;
         }
 
         if (type == 'CALL_INVITE') {
@@ -97,6 +101,16 @@ class CallSignalingService {
       print('[CallSignalingService] ❌ Stack trace: $st');
     }
     print('[CallSignalingService] ===== CONSTRUCTOR COMPLETE =====\n');
+  }
+  
+  // Initialize userId asynchronously
+  Future<void> _initializeUserId() async {
+    try {
+      _cachedUserId = await ApiService.getUserId();
+      print('[CallSignalingService] 📌 Cached userId=$_cachedUserId');
+    } catch (e) {
+      print('[CallSignalingService] ⚠️ Could not cache userId: $e');
+    }
   }
 
   // Keep send helpers that forward to websocket transport. They do NOT update state.
