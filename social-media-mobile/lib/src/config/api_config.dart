@@ -1,6 +1,6 @@
 class ApiConfig {
-  static const String baseUrl = 'http://192.168.0.242:8080/api';
-  static const String wsUrl = 'http://192.168.0.242:8082/ws';
+  static const String baseUrl = 'http://192.168.137.1:8080/api';
+  static const String wsUrl = 'http://192.168.137.1:8082/ws';
   // AWS Deployment - Updated to use deployed backend services
   // static const String baseUrl = 'http://3.215.183.220:8080/api';
   // WebSocket bypasses API Gateway and connects directly to social-service on port 8082

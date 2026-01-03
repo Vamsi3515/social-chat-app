@@ -205,16 +205,17 @@ class ChatWebSocketService {
       print('[WS] SUBSCRIBE_ERROR /topic/presence error=$e');
     }
 
-    // Subscribe to notifications queue on every connection (whether listeners exist now or not).
-    // This ensures messages are always received, even if listeners register after connect.
+    // Subscribe to calls topic on every connection (whether listeners exist now or not).
+    // Uses topic-based pub/sub which is more reliable than user queues.
     try {
       if (!_notificationQueueSubscribed) {
-        print('[WS] 🔄 SUBSCRIBING to /user/queue/notifications');
+        final callTopic = '/topic/calls.$_currentUserId';
+        print('[WS] 🔄 SUBSCRIBING to $callTopic');
         _stompClient.subscribe(
-          destination: '/user/queue/notifications',
+          destination: callTopic,
           callback: (frame) {
             print('\n\n===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====');
-            print('[WS] 🔔 CALLBACK FIRED for /user/queue/notifications');
+            print('[WS] 🔔 CALLBACK FIRED for $callTopic');
             print('[WS] 🔔 Frame body length=${frame.body?.length ?? 0}');
             print('[WS] 🔔 Current listeners count=${_notificationListeners.length}');
             print('[WS] 🔔 isConnected=$_isConnected');
@@ -250,10 +251,10 @@ class ChatWebSocketService {
           },
         );
         _notificationQueueSubscribed = true;
-        print('[WS] ✅ SUBSCRIBED /user/queue/notifications (on connect)');
+        print('[WS] ✅ SUBSCRIBED $callTopic (on connect)');
       }
     } catch (e) {
-      print('[WS] ❌ SUBSCRIBE_ERROR /user/queue/notifications on connect error=$e');
+      print('[WS] ❌ SUBSCRIBE_ERROR on connect error=$e');
     }
 
     // mark ready: connection established and primary subscriptions attempted
