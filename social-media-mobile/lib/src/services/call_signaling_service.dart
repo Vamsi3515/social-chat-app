@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import '../services/chat_websocket_service.dart';
+import '../services/api_service.dart';
 import '../state/call_state_manager.dart';
 
 class CallSignalingService {
@@ -31,6 +32,16 @@ class CallSignalingService {
         final cm = CallStateManager();
         print('[CallSignalingService] 📥 type=$type payload=$payload');
         print('[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
+
+        // Filter: Ignore messages from self (avoid echo/loops)
+        final senderUserId = payload['fromUserId'] as int?;
+        if (senderUserId != null) {
+          final myUserId = await ApiService.getUserId();
+          if (senderUserId == myUserId && myUserId != null && myUserId > 0) {
+            print('[CallSignalingService] ⚠️ IGNORED: Message from self (userId=$senderUserId). Avoiding echo.');
+            return;
+          }
+        }
 
         if (type == 'CALL_INVITE') {
           print('[CallSignalingService] 📨 CALL_INVITE handler branch');
