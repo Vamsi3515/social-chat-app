@@ -79,14 +79,14 @@ public class CallSignalingController {
             response.put("type", eventType);
             response.put("payload", payload);
 
-            String destination = "/user/" + recipientUserId + "/queue/notifications";
+            // Use topic-based pub/sub for more reliable delivery (not user queues)
+            String destination = "/topic/calls." + recipientUserId;
             logInfo("handleCallSignal", 
                 String.format("Forwarding to %s", destination),
                 response);
 
-            messagingTemplate.convertAndSendToUser(
-                recipientUserId.toString(),
-                "/queue/notifications",
+            messagingTemplate.convertAndSend(
+                destination,
                 response
             );
 
