@@ -56,23 +56,26 @@ class AgoraService {
   }) async {
     if (_engine == null) await initialize();
 
+    // Enable audio for all calls (video AND audio-only)
+    await _engine!.enableAudio();
+
     if (isVideo) {
       await _engine!.enableVideo();
       await _engine!.startPreview();
       await _engine!.muteLocalVideoStream(false);
     } else {
-      // Audio-only call
-      await _engine!.disableVideo(); // Disable video for audio-only calls
-      await _engine!.enableAudio();
-      await _engine!
-          .muteLocalAudioStream(false); // Unmute audio so we can transmit
+      // Audio-only call - disable video
+      await _engine!.disableVideo();
     }
+
+    // Ensure audio is not muted for transmission
+    await _engine!.muteLocalAudioStream(false);
 
     // Configure channel options
     final channelOptions = ChannelMediaOptions(
       autoSubscribeAudio: true,
       autoSubscribeVideo: isVideo,
-      publishMicrophoneTrack: !isVideo || true, // Always publish audio
+      publishMicrophoneTrack: true, // Always publish audio
       publishCameraTrack: isVideo,
     );
 
