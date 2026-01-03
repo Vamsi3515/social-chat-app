@@ -80,7 +80,8 @@ class CallStateManager extends ChangeNotifier {
 
   Future<void> _initAgoraForPayload(Map<String, dynamic>? payload) async {
     try {
-      print('[CallStateManager] 🎥 _initAgoraForPayload CALLED payload=$payload');
+      final initStartTime = DateTime.now();
+      print('[CallStateManager] 🎥 _initAgoraForPayload CALLED at ${initStartTime.toIso8601String()} payload=$payload');
       if (payload == null) {
         print('[CallStateManager] ❌ payload is null, cannot init Agora');
         return;
@@ -135,10 +136,17 @@ class CallStateManager extends ChangeNotifier {
       });
 
       print('[CallStateManager] 🎥 Joining Agora channel: $channel with token');
+      final joinStartTime = DateTime.now();
       await _agoraService!.joinChannel(token: token, channelName: channel, uid: uid, isVideo: isVideo);
+      final joinEndTime = DateTime.now();
+      final joinDuration = joinEndTime.difference(joinStartTime);
       _agoraJoined = true;
-      print('[CallStateManager] ✅ Joined Agora channel successfully');
+      print('[CallStateManager] ✅ Joined Agora channel successfully in ${joinDuration.inMilliseconds}ms');
       notifyListeners();
+
+      final initEndTime = DateTime.now();
+      final totalDuration = initEndTime.difference(initStartTime);
+      print('[CallStateManager] ✅ Total Agora init time: ${totalDuration.inMilliseconds}ms');
 
       // Log call started via CallApi if desired by other parts of app.
       try {

@@ -56,15 +56,21 @@ class AgoraService {
   }) async {
     if (_engine == null) await initialize();
 
+    print(
+        '[AgoraService] 🎵 joinChannel START: channel=$channelName isVideo=$isVideo uid=$uid');
+
     // Enable audio for all calls (video AND audio-only)
+    print('[AgoraService] 🎵 enableAudio() called');
     await _engine!.enableAudio();
 
     if (isVideo) {
+      print('[AgoraService] 🎥 enableVideo() called');
       await _engine!.enableVideo();
       await _engine!.startPreview();
       await _engine!.muteLocalVideoStream(false);
     } else {
       // Audio-only call - disable video
+      print('[AgoraService] 🎵 disableVideo() called (audio-only call)');
       await _engine!.disableVideo();
     }
 
@@ -74,8 +80,12 @@ class AgoraService {
       autoSubscribeVideo: isVideo,
       publishMicrophoneTrack: true, // Always publish audio
       publishCameraTrack: isVideo,
+      clientRoleType: ClientRoleType
+          .clientRoleBroadcaster, // Ensure can both send and receive
     );
 
+    print(
+        '[AgoraService] 🎵 About to call joinChannel with token, channelId=$channelName');
     await _engine!.joinChannel(
       token: token,
       channelId: channelName,
@@ -83,10 +93,32 @@ class AgoraService {
       options: channelOptions,
     );
 
-    // Ensure audio streams are properly configured
+    print(
+        '[AgoraService] 🎵 joinChannel completed, waiting 150ms for channel join callback...');
+    // Wait longer to ensure channel join callback has definitely fired
+    await Future.delayed(Duration(milliseconds: 150));
+
+    print(
+        '[AgoraService] 🎵 Setting audio route mode to default (allow routing)');
+    try {
+      // Set audio route to default - allows automatic routing (speaker when video, earpiece when audio-only)
+      await _engine!.setDefaultAudioRouteToSpeakerphone(false);
+      print('[AgoraService] ✅ Audio route set to allow routing');
+    } catch (e) {
+      print('[AgoraService] ⚠️ setDefaultAudioRouteToSpeakerphone error: $e');
+    }
+
+    print(
+        '[AgoraService] 🎵 muteLocalAudioStream(false) - unmuting microphone');
     await _engine!.muteLocalAudioStream(false); // Unmute microphone input
+
+    print(
+        '[AgoraService] 🎵 muteAllRemoteAudioStreams(false) - enabling remote audio');
     await _engine!
         .muteAllRemoteAudioStreams(false); // Enable receiving remote audio
+
+    print(
+        '[AgoraService] ✅ joinChannel COMPLETE: audio unmuted, remote audio enabled');
   }
 
   Future<void> leaveChannel() async {
