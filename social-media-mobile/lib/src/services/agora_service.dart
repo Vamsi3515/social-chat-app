@@ -38,6 +38,17 @@ class AgoraService {
     _engine = createAgoraRtcEngine();
     await _engine!.initialize(RtcEngineContext(appId: appId));
 
+    // Configure audio profile for communication (calls)
+    print('[AgoraService] 🎵 Setting audio profile to communicationDefault');
+    try {
+      await _engine!.setAudioProfile(
+        AudioProfile.communicationDefault,
+      );
+      print('[AgoraService] ✅ Audio profile set to communicationDefault');
+    } catch (e) {
+      print('[AgoraService] ⚠️ setAudioProfile error: $e');
+    }
+
     _engine!.registerEventHandler(RtcEngineEventHandler(
       onUserJoined: (connection, remoteUid, elapsed) {
         _remoteUidController.add(remoteUid);
@@ -94,9 +105,19 @@ class AgoraService {
     );
 
     print(
-        '[AgoraService] 🎵 joinChannel completed, waiting 150ms for channel join callback...');
-    // Wait longer to ensure channel join callback has definitely fired
-    await Future.delayed(Duration(milliseconds: 150));
+        '[AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...');
+    // Wait significantly longer to ensure channel join callback has definitely fired
+    // and audio track is fully initialized
+    await Future.delayed(Duration(milliseconds: 200));
+
+    print('[AgoraService] 🎵 Enabling audio focus for this app');
+    try {
+      // Try to set audio mode to communication/phone for better audio handling
+      await _engine!.setAudioScenario(AudioScenario.chatroom);
+      print('[AgoraService] ✅ Audio scenario set to chatroom');
+    } catch (e) {
+      print('[AgoraService] ⚠️ setAudioScenario error: $e');
+    }
 
     print(
         '[AgoraService] 🎵 Setting audio route mode to default (allow routing)');
@@ -111,6 +132,9 @@ class AgoraService {
     print(
         '[AgoraService] 🎵 muteLocalAudioStream(false) - unmuting microphone');
     await _engine!.muteLocalAudioStream(false); // Unmute microphone input
+
+    print('[AgoraService] 🎵 Waiting 100ms for mute to take effect...');
+    await Future.delayed(Duration(milliseconds: 100));
 
     print(
         '[AgoraService] 🎵 muteAllRemoteAudioStreams(false) - enabling remote audio');
