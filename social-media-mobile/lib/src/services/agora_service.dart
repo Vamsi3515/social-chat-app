@@ -38,17 +38,6 @@ class AgoraService {
     _engine = createAgoraRtcEngine();
     await _engine!.initialize(RtcEngineContext(appId: appId));
 
-    // Configure audio profile for communication (calls)
-    print('[AgoraService] 🎵 Setting audio profile to communicationDefault');
-    try {
-      await _engine!.setAudioProfile(
-        AudioProfile.communicationDefault,
-      );
-      print('[AgoraService] ✅ Audio profile set to communicationDefault');
-    } catch (e) {
-      print('[AgoraService] ⚠️ setAudioProfile error: $e');
-    }
-
     _engine!.registerEventHandler(RtcEngineEventHandler(
       onUserJoined: (connection, remoteUid, elapsed) {
         _remoteUidController.add(remoteUid);
@@ -109,15 +98,6 @@ class AgoraService {
     // Wait significantly longer to ensure channel join callback has definitely fired
     // and audio track is fully initialized
     await Future.delayed(Duration(milliseconds: 200));
-
-    print('[AgoraService] 🎵 Enabling audio focus for this app');
-    try {
-      // Try to set audio mode to communication/phone for better audio handling
-      await _engine!.setAudioScenario(AudioScenario.chatroom);
-      print('[AgoraService] ✅ Audio scenario set to chatroom');
-    } catch (e) {
-      print('[AgoraService] ⚠️ setAudioScenario error: $e');
-    }
 
     print(
         '[AgoraService] 🎵 Setting audio route mode to default (allow routing)');
