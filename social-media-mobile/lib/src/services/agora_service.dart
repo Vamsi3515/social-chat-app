@@ -38,6 +38,19 @@ class AgoraService {
     _engine = createAgoraRtcEngine();
     await _engine!.initialize(RtcEngineContext(appId: appId));
 
+    // ✅ FIX 1: Set proper Communication Profile
+    try {
+      await _engine!
+          .setChannelProfile(ChannelProfileType.channelProfileCommunication);
+      await _engine!.setAudioProfile(
+        profile: AudioProfileType.audioProfileDefault,
+        scenario: AudioScenarioType.audioScenarioGameStreaming,
+      );
+      print('[AgoraService] ✅ Audio profile set to communication');
+    } catch (e) {
+      print('[AgoraService] ⚠️ Audio profile error: $e');
+    }
+
     _engine!.registerEventHandler(RtcEngineEventHandler(
       onUserJoined: (connection, remoteUid, elapsed) {
         _remoteUidController.add(remoteUid);
@@ -58,6 +71,14 @@ class AgoraService {
 
     print(
         '[AgoraService] 🎵 joinChannel START: channel=$channelName isVideo=$isVideo uid=$uid');
+
+    // ✅ FIX 2: Enable Speakerphone immediately (MUST be true, not false!)
+    try {
+      await _engine!.setEnableSpeakerphone(true);
+      print('[AgoraService] ✅ Speakerphone ENABLED');
+    } catch (e) {
+      print('[AgoraService] ⚠️ setEnableSpeakerphone error: $e');
+    }
 
     // Enable audio for all calls (video AND audio-only)
     print('[AgoraService] 🎵 enableAudio() called');
@@ -100,11 +121,12 @@ class AgoraService {
     await Future.delayed(Duration(milliseconds: 200));
 
     print(
-        '[AgoraService] 🎵 Setting audio route mode to default (allow routing)');
+        '[AgoraService] 🎵 Setting audio route to SPEAKERPHONE (not earpiece)');
     try {
-      // Set audio route to default - allows automatic routing (speaker when video, earpiece when audio-only)
-      await _engine!.setDefaultAudioRouteToSpeakerphone(false);
-      print('[AgoraService] ✅ Audio route set to allow routing');
+      // ✅ FIX 3: MUST BE TRUE (speaker) not false (earpiece which is silent!)
+      await _engine!.setDefaultAudioRouteToSpeakerphone(true);
+      print(
+          '[AgoraService] ✅ Audio route FORCED to Speakerphone - AUDIO WILL BE AUDIBLE');
     } catch (e) {
       print('[AgoraService] ⚠️ setDefaultAudioRouteToSpeakerphone error: $e');
     }
