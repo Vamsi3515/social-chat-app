@@ -120,6 +120,38 @@ class AgoraService {
     // and audio track is fully initialized
     await Future.delayed(Duration(milliseconds: 200));
 
+    // 🔊 FORCE AUDIO ENABLE + UNMUTE (MANDATORY - THIS IS THE FIX!)
+    print('[AgoraService] 🔊 FORCE UNMUTING AUDIO - EXPLICITLY');
+    try {
+      // Re-enable audio (in case it was disabled anywhere)
+      await _engine!.enableAudio();
+      print('[AgoraService] ✅ Audio re-enabled');
+
+      // Force speakerphone
+      await _engine!.setEnableSpeakerphone(true);
+      print('[AgoraService] ✅ Speakerphone forced ON');
+
+      // UNMUTE MICROPHONE (this is critical!)
+      await _engine!.muteLocalAudioStream(false);
+      print('[AgoraService] ✅ Microphone UNMUTED');
+
+      // UNMUTE REMOTE AUDIO (this is critical!)
+      await _engine!.muteAllRemoteAudioStreams(false);
+      print('[AgoraService] ✅ Remote audio UNMUTED');
+
+      // Set proper audio profile for communication
+      await _engine!.setAudioProfile(
+        AudioProfileType.audioProfileSpeechStandard,
+        AudioScenarioType.audioScenarioCommunication,
+      );
+      print('[AgoraService] ✅ Audio profile set to SPEECH (not music/game)');
+
+      print('[AgoraService] 🔊🔊🔊 AUDIO EXPLICITLY UNMUTED - SHOULD HEAR AUDIO NOW 🔊🔊🔊');
+    } catch (e) {
+      print('[AgoraService] ❌ Audio unmute error: $e');
+      print('[AgoraService] ⚠️ Stack trace: ${StackTrace.current}');
+    }
+
     print(
         '[AgoraService] 🎵 Setting audio route to SPEAKERPHONE (not earpiece)');
     try {
