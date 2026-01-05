@@ -78,7 +78,7 @@ class AgoraService {
     print(
         '[AgoraService] 🎵 joinChannel START: channel=$channelName isVideo=$isVideo uid=$uid');
 
-    // Enable audio for all calls (video AND audio-only)
+    // Enable audio for all calls
     print('[AgoraService] 🎵 enableAudio() called');
     await _engine!.enableAudio();
 
@@ -88,7 +88,6 @@ class AgoraService {
       await _engine!.startPreview();
       await _engine!.muteLocalVideoStream(false);
     } else {
-      // Audio-only call - disable video
       print('[AgoraService] 🎵 disableVideo() called (audio-only call)');
       await _engine!.disableVideo();
     }
@@ -97,10 +96,9 @@ class AgoraService {
     final channelOptions = ChannelMediaOptions(
       autoSubscribeAudio: true,
       autoSubscribeVideo: isVideo,
-      publishMicrophoneTrack: true, // Always publish audio
+      publishMicrophoneTrack: true,
       publishCameraTrack: isVideo,
-      clientRoleType: ClientRoleType
-          .clientRoleBroadcaster, // Ensure can both send and receive
+      clientRoleType: ClientRoleType.clientRoleBroadcaster,
     );
 
     print(
@@ -112,67 +110,16 @@ class AgoraService {
       options: channelOptions,
     );
 
-    print(
-        '[AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...');
-    // Wait to ensure channel join callback has fired and audio track is initialized
-    await Future.delayed(Duration(milliseconds: 200));
-
-    // ✅ FIX 3: MINIMAL AUDIO ROUTING (DO NOT use setEnableSpeakerphone - it causes -3 errors)
-    print('[AgoraService] 🔊 Initializing audio (minimal correct approach)');
+    print('[AgoraService] 🎵 joinChannel completed');
+    
+    // ✅ MINIMAL FIX: Only enable local audio once (let Agora handle everything else)
+    // DO NOT: setAudioProfile, adjustVolumes, setDefaultAudioRoute, etc.
+    // These cause Android AudioPolicy to mute the output
     try {
-      // 1. Enable audio subsystem
-      await _engine!.enableAudio();
-
-      // 2. Communication mode (MANDATORY - already set in initialize, but ensure here)
-      await _engine!.setAudioProfile(
-        profile: AudioProfileType.audioProfileSpeechStandard,
-        scenario: AudioScenarioType.audioScenarioDefault,
-      );
-
-      // 3. DO NOT touch setEnableSpeakerphone - Agora manages routing internally
-      // This causes -3 errors and destabilizes audio
-      await _engine!.setDefaultAudioRouteToSpeakerphone(true);
-
-      // 4. Explicit unmute (once)
-      await _engine!.muteLocalAudioStream(false);
-      await _engine!.muteAllRemoteAudioStreams(false);
-
-      print('[AgoraService] ✅ Audio initialized correctly');
-    } catch (e) {
-      print('[AgoraService] ❌ Audio init error: $e');
-    }
-
-    // 🔥 CRITICAL: LOCK AUDIO FOCUS FOR CALLS (ROOT CAUSE FIX!)
-    // Android mutes mic if app does NOT own audio focus
-    print('[AgoraService] 🔥 LOCKING AUDIO FOR COMMUNICATION');
-    try {
-      // Explicitly enable local audio (different from mute)
       await _engine!.enableLocalAudio(true);
-      print('[AgoraService] ✅ Local audio explicitly enabled');
-
-      // Force communication mode AGAIN after focus is locked
-      await _engine!.setAudioProfile(
-        profile: AudioProfileType.audioProfileSpeechStandard,
-        scenario: AudioScenarioType.audioScenarioDefault,
-      );
-      print('[AgoraService] ✅ Audio profile set to COMMUNICATION mode');
-
-      // Set volumes explicitly (Android default may be 0)
-      await _engine!.adjustRecordingSignalVolume(100);
-      print('[AgoraService] ✅ Recording signal volume set to 100');
-      
-      await _engine!.adjustPlaybackSignalVolume(100);
-      print('[AgoraService] ✅ Playback signal volume set to 100');
-
-      // Route to speaker AFTER audio is enabled
-      await Future.delayed(const Duration(milliseconds: 300));
-      await _engine!.setDefaultAudioRouteToSpeakerphone(true);
-      print('[AgoraService] ✅ Audio route forced to SPEAKER');
-
-      print('[AgoraService] 🔊🔊🔊 AUDIO LOCKED + VOLUMES SET TO 100 - AUDIO SHOULD WORK NOW 🔊🔊🔊');
+      print('[AgoraService] ✅ Local audio enabled - AUDIO SHOULD WORK NOW');
     } catch (e) {
-      print('[AgoraService] ❌ Audio focus error: $e');
-      print('[AgoraService] ⚠️ Stack trace: ${StackTrace.current}');
+      print('[AgoraService] ❌ enableLocalAudio error: $e');
     }
   }
 
