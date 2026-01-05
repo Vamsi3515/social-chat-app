@@ -43,8 +43,8 @@ class AgoraService {
       await _engine!
           .setChannelProfile(ChannelProfileType.channelProfileCommunication);
       await _engine!.setAudioProfile(
-        profile: AudioProfileType.audioProfileDefault,
-        scenario: AudioScenarioType.audioScenarioGameStreaming,
+        profile: AudioProfileType.audioProfileSpeechStandard,
+        scenario: AudioScenarioType.audioScenarioDefault,
       );
       print('[AgoraService] ✅ Audio profile set to communication');
     } catch (e) {
@@ -141,8 +141,8 @@ class AgoraService {
 
       // Set proper audio profile for communication
       await _engine!.setAudioProfile(
-        AudioProfileType.audioProfileSpeechStandard,
-        AudioScenarioType.audioScenarioCommunication,
+        profile: AudioProfileType.audioProfileSpeechStandard,
+        scenario: AudioScenarioType.audioScenarioDefault,
       );
       print('[AgoraService] ✅ Audio profile set to SPEECH (not music/game)');
 
