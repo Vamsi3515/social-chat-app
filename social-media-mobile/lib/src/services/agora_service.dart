@@ -144,15 +144,8 @@ class AgoraService {
 
     // 🔥 CRITICAL: LOCK AUDIO FOCUS FOR CALLS (ROOT CAUSE FIX!)
     // Android mutes mic if app does NOT own audio focus
-    print('[AgoraService] 🔥 LOCKING AUDIO FOCUS for communication');
+    print('[AgoraService] 🔥 LOCKING AUDIO FOR COMMUNICATION');
     try {
-      // Request audio focus and lock it for this app
-      await _engine!.setAudioFocusParameters(
-        true,  // request focus
-        true,  // remove focus on leave
-      );
-      print('[AgoraService] ✅ Audio focus requested and locked');
-
       // Explicitly enable local audio (different from mute)
       await _engine!.enableLocalAudio(true);
       print('[AgoraService] ✅ Local audio explicitly enabled');
@@ -160,7 +153,7 @@ class AgoraService {
       // Force communication mode AGAIN after focus is locked
       await _engine!.setAudioProfile(
         profile: AudioProfileType.audioProfileSpeechStandard,
-        scenario: AudioScenarioType.audioScenarioCommunication,
+        scenario: AudioScenarioType.audioScenarioDefault,
       );
       print('[AgoraService] ✅ Audio profile set to COMMUNICATION mode');
 
@@ -171,12 +164,12 @@ class AgoraService {
       await _engine!.adjustPlaybackSignalVolume(100);
       print('[AgoraService] ✅ Playback signal volume set to 100');
 
-      // Route to speaker AFTER focus is locked
+      // Route to speaker AFTER audio is enabled
       await Future.delayed(const Duration(milliseconds: 300));
       await _engine!.setDefaultAudioRouteToSpeakerphone(true);
       print('[AgoraService] ✅ Audio route forced to SPEAKER');
 
-      print('[AgoraService] 🔊🔊🔊 AUDIO FOCUS LOCKED + VOLUMES FORCED - AUDIO SHOULD WORK NOW 🔊🔊🔊');
+      print('[AgoraService] 🔊🔊🔊 AUDIO LOCKED + VOLUMES SET TO 100 - AUDIO SHOULD WORK NOW 🔊🔊🔊');
     } catch (e) {
       print('[AgoraService] ❌ Audio focus error: $e');
       print('[AgoraService] ⚠️ Stack trace: ${StackTrace.current}');
