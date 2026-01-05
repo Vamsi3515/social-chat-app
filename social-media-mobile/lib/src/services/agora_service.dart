@@ -14,6 +14,10 @@ class AgoraService {
       StreamController.broadcast();
   Stream<int> get onRemoteUid => _remoteUidController.stream;
 
+    final StreamController<bool> _remoteVideoMutedController =
+      StreamController.broadcast();
+    Stream<bool> get onRemoteVideoMuted => _remoteVideoMutedController.stream;
+
   Future<void> initialize() async {
     if (_engine != null) return;
 
@@ -40,6 +44,19 @@ class AgoraService {
         onUserOffline: (connection, remoteUid, reason) {
           print('[AgoraService] onUserOffline uid=$remoteUid reason=$reason');
           _remoteUidController.add(0);
+        },
+        onRemoteVideoStateChanged: (
+          connection,
+          remoteUid,
+          RemoteVideoState state,
+          RemoteVideoStateReason reason,
+          int elapsed,
+        ) {
+          final muted = state == RemoteVideoState.remoteVideoStateStopped ||
+              reason == RemoteVideoStateReason.remoteVideoStateReasonLocalMuted ||
+              reason == RemoteVideoStateReason.remoteVideoStateReasonRemoteMuted;
+          print('[AgoraService] onRemoteVideoStateChanged uid=$remoteUid state=$state reason=$reason muted=$muted');
+          _remoteVideoMutedController.add(muted);
         },
         onError: (err, msg) {
           print('[AgoraService] onError code=$err msg=$msg');
@@ -96,6 +113,7 @@ class AgoraService {
   Future<void> dispose() async {
     await leaveChannel();
     await _remoteUidController.close();
+    await _remoteVideoMutedController.close();
     if (_engine != null) {
       await _engine!.release();
       _engine = null;

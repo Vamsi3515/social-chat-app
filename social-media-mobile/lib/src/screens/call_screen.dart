@@ -30,6 +30,7 @@ class _CallScreenState extends State<CallScreen> {
   bool _joined = false;
   bool _muted = false;
   bool _videoOff = false;
+  bool _remoteVideoMuted = false;
   bool _speakerOn = true;
   bool _switchingCamera = false;
   String? _errorMsg;
@@ -85,6 +86,9 @@ class _CallScreenState extends State<CallScreen> {
           _agoraService!.onRemoteUid.listen((remoteUid) {
             setState(() => _remoteUid = remoteUid);
           });
+          _agoraService!.onRemoteVideoMuted.listen((muted) {
+            setState(() => _remoteVideoMuted = muted);
+          });
           setState(() {
             _joined = cm.isAgoraJoined;
             _errorMsg = null;
@@ -103,6 +107,9 @@ class _CallScreenState extends State<CallScreen> {
         _agoraService = cm.agoraService;
         _agoraService!.onRemoteUid.listen((remoteUid) {
           setState(() => _remoteUid = remoteUid);
+        });
+        _agoraService!.onRemoteVideoMuted.listen((muted) {
+          setState(() => _remoteVideoMuted = muted);
         });
         _joined = cm.isAgoraJoined;
         _callTimer = Stopwatch()..start();
@@ -244,6 +251,8 @@ class _CallScreenState extends State<CallScreen> {
     if (_agoraService?.engine != null) {
       setState(() => _videoOff = !_videoOff);
       await _agoraService!.engine!.muteLocalVideoStream(_videoOff);
+      // When local video is muted, also stop publishing the camera track so the remote sees it as off.
+      await _agoraService!.engine!.enableLocalVideo(!_videoOff);
     }
   }
 
@@ -311,6 +320,16 @@ class _CallScreenState extends State<CallScreen> {
                                       canvas: VideoCanvas(uid: _remoteUid),
                                       connection: RtcConnection(
                                           channelId: widget.channelName),
+                                    ),
+                                  )
+                                else if (_remoteVideoMuted)
+                                  Container(
+                                    color: Colors.black,
+                                    child: const Center(
+                                      child: Text(
+                                        'Remote video off',
+                                        style: TextStyle(color: Colors.white70),
+                                      ),
                                     ),
                                   )
                                 else
