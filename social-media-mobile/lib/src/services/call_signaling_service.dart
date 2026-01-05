@@ -129,6 +129,15 @@ class CallSignalingService {
       required String channelName,
       required bool isVideo}) {
     print('[CallSignalingService] 📤 sendCallInvite CALLED');
+    
+    // ✅ FIX 4: PREVENT DOUBLE CALL_INVITE (critical for audio stability)
+    final cm = CallStateManager();
+    if (cm.currentState != CallState.idle &&
+        cm.currentState != CallState.outgoingCalling) {
+      print('[CallSignalingService] ❌ BLOCKED duplicate CALL_INVITE - state=${cm.currentState}');
+      return;
+    }
+    
     print(
         '[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
     final payload = {
