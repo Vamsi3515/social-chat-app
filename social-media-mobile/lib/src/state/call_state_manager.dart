@@ -57,8 +57,7 @@ class CallStateManager extends ChangeNotifier {
 
   void setInCall(Map<String, dynamic>? payload) {
     _update(CallState.inCall, payload);
-    // Start Agora lifecycle asynchronously; callers don't need to await.
-    _initAgoraForPayload(payload);
+    _initAgoraForPayload(payload); // async fire-and-forget
   }
 
   void endCall() {
@@ -88,7 +87,7 @@ class CallStateManager extends ChangeNotifier {
       }
 
       final channel = payload['channelName'] as String? ?? payload['channel'] as String?;
-      final isVideo = payload['isVideo'] as bool? ?? true;
+      final isVideo = payload['isVideo'] as bool? ?? false; // default to audio calls
       print('[CallStateManager] 🎥 channel=$channel isVideo=$isVideo');
 
       if (channel == null || channel.isEmpty) {
@@ -96,7 +95,7 @@ class CallStateManager extends ChangeNotifier {
         return;
       }
 
-      // Request permissions first (camera + mic when needed)
+      // Request permissions (mic only for audio by default)
       print('[CallStateManager] 🎥 Requesting permissions: isVideo=$isVideo');
       final permissions = isVideo ? [Permission.camera, Permission.microphone] : [Permission.microphone];
       for (final p in permissions) {
