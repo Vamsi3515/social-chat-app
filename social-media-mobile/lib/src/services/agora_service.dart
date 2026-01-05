@@ -61,6 +61,15 @@ class AgoraService {
     await _engine!.enableAudio();
     if (isVideo) {
       await _engine!.enableVideo();
+      await _engine!.setClientRole(role: ClientRoleType.clientRoleBroadcaster);
+      await _engine!.setVideoEncoderConfiguration(
+        const VideoEncoderConfiguration(
+          dimensions: VideoDimensions(width: 640, height: 360),
+          frameRate: 15,
+          bitrate: 0,
+        ),
+      );
+      await _engine!.startPreview();
     } else {
       await _engine!.disableVideo();
     }
@@ -72,6 +81,9 @@ class AgoraService {
       options: ChannelMediaOptions(
         autoSubscribeAudio: true,
         autoSubscribeVideo: isVideo,
+        publishCameraTrack: isVideo,
+        publishMicrophoneTrack: true,
+        clientRoleType: ClientRoleType.clientRoleBroadcaster,
       ),
     );
   }
