@@ -1,408 +1,206 @@
-I/flutter (27199): [ChatDetailScreen] initialized currentUserId=6; chatStore set
-I/flutter (27199): [ChatDetailScreen] post-init markMessagesRead for other=7 currentUser=6
-I/flutter (27199): Response Status: 200
-I/flutter (27199): Response Body: {"userId":7,"username":"test.b","fullName":"testB","email":"test.b@gmail.com","bio":null,"profilePictureUrl":null,"coverPhotoUrl":null,"location":null,"website":null,"dateOfBirth":null,"isPrivate":false,"isVerified":false,"showReadReceipts":true,"showActivityStatus":true,"createdAt":"2026-01-03T22:16:18","updatedAt":"2026-01-05T10:36:38","followersCount":1,"followingCount":1,"postsCount":0,"isFollowing":true,"isFollowedBy":true}
-I/flutter (27199): Profile fetched: testB
-I/flutter (27199): isPrivate: false
-I/flutter (27199): isFollowing: true
-I/flutter (27199): [ChatScreen] 📞 _startCall CLICKED video=false toUserId=7 myUserId=6
-I/flutter (27199): [ChatScreen] 📞 channel=chat_6_7 callerId=6
-I/flutter (27199): [ChatScreen] 📞 current state=CallState.idle
-I/flutter (27199): [ChatScreen] 📞 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [ChatScreen] 📞 calling cm.setOutgoingCall()
-I/flutter (27199): [CallStateManager] 📞 setOutgoingCall CALLED payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [CallStateManager] 🔄 _update CALLED: prev=CallState.idle -> newState=CallState.outgoingCalling
-I/flutter (27199): [CallStateManager] 🔄 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [CallStateManager] 🔄 state change CallState.idle -> CallState.outgoingCalling
-I/flutter (27199): [CallStateManager] 🔄 notifyListeners() called
-I/flutter (27199): [ChatScreen] 📞 calling CallSignalingService().sendCallInvite()
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
-I/flutter (27199): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter (27199): [CallSignalingService] 📤 fromUserId=6 toUserId=7 channelName=chat_6_7 isVideo=false
-I/flutter (27199): [CallSignalingService] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}        
-I/flutter (27199): [CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()
-I/flutter (27199): [WS] 📤 sendCallSignal CALLED type=CALL_INVITE
-I/flutter (27199): [WS] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [WS] 📤 _isConnected=true
-I/flutter (27199): [WS] 📤 sending to /app/call.signal body={type: CALL_INVITE, payload: {fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}}
-I/flutter (27199): [WS] ✅ CALL_OUT sent type=CALL_INVITE
-I/flutter (27199): [CallSignalingService] ✅ sendCallInvite COMPLETED
-I/flutter (27199): [ChatScreen] ✅ sendCallInvite sent successfully
-I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.outgoingCalling
-I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.outgoingCalling
-I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
-I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.outgoingCalling
-I/flutter (27199): [MyApp] ✅ payload keys=[fromUserId, toUserId, channelName, isVideo]
-I/flutter (27199): [MyApp] ===== 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen =====
-I/flutter (27199): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter (27199): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter (27199): [MyApp] 📞 About to push CallingLoaderScreen
-I/flutter (27199): [MyApp] ✅ CallingLoaderScreen PUSHED successfully
-I/flutter (27199): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter (27199): ===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====
-I/flutter (27199): [WS] 🔔 CALLBACK FIRED for /topic/calls.6
-I/flutter (27199): [WS] 🔔 Frame body length=124
-I/flutter (27199): [WS] 🔔 Current listeners count=1
-I/flutter (27199): [WS] 🔔 isConnected=true
-I/flutter (27199): [WS] 📨 RAW WS MESSAGE: {"payload":{"isVideo":false,"channelName":"chat_6_7","type":"CALL_ACCEPT","toUserId":6,"fromUserId":7},"type":"CALL_ACCEPT"}
-I/flutter (27199): [WS] NOTIFICATION_IN raw={"payload":{"isVideo":false,"channelName":"chat_6_7","type":"CALL_ACCEPT","toUserId":6,"fromUserId":7},"type":"CALL_ACCEPT"}
-I/flutter (27199): [WS] 📦 DECODED DATA: {payload: {isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}, type: CALL_ACCEPT}
-I/flutter (27199): [WS] 📦 DATA RUNTIME TYPE: _Map<String, dynamic>
-I/flutter (27199): [WS] 📦 data type check: IS MAP | type=CALL_ACCEPT
-I/flutter (27199): [WS] ✅ Data is Map, calling 1 listeners
-I/flutter (27199): [WS] 🔄 Calling listener[0] of 1
-I/flutter (27199): [CallSignalingService] 📥 notificationHandler CALLED
-I/flutter (27199): [CallSignalingService] 📥 notif={payload: {isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}, type: CALL_ACCEPT}
-I/flutter (27199): [CallSignalingService] 📥 type=CALL_ACCEPT payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [CallSignalingService] 📨 NOTIFICATION RECEIVED type=CALL_ACCEPT currentState=CallState.outgoingCalling      
-I/flutter (27199): [CallSignalingService] 📞 CALL_ACCEPT handler branch | currentState=CallState.outgoingCalling
-I/flutter (27199): [CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall
-I/flutter (27199): [CallStateManager] 🔄 _update CALLED: prev=CallState.outgoingCalling -> newState=CallState.inCall
-I/flutter (27199): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [CallStateManager] 🔄 state change CallState.outgoingCalling -> CallState.inCall
-I/flutter (27199): [CallStateManager] 🔄 notifyListeners() called
-I/flutter (27199): [CallStateManager] 🎥 _initAgoraForPayload CALLED at 2026-01-05T11:24:35.115484 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [CallStateManager] 🎥 channel=chat_6_7 isVideo=false
-I/flutter (27199): [CallStateManager] 🎥 Requesting permissions: isVideo=false
-I/flutter (27199): [CallStateManager] 🎥 Checking permission: Permission.microphone
-I/flutter (27199): [CallSignalingService] ✅ setInCall completed
-I/flutter (27199): [WS] ✅ Listener[0] executed successfully
-I/flutter (27199): [CallStateManager] ✅ permission granted: Permission.microphone
-I/flutter (27199): [CallStateManager] 🎥 Generated Agora UID: 75146
-I/flutter (27199): [CallStateManager] 🎥 Fetching Agora token for channel=chat_6_7 uid=75146
-I/flutter (27199): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+V/MediaPlayer(27199): cleanDrmObj: mDrmObj=null mDrmSessionId=null
 I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.inCall
 I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
 I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
 I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
 I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.inCall
-I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_7_6, type: CALL_INVITE, toUserId: 6, fromUserId: 7}
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
 I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.inCall
 I/flutter (27199): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]
 I/flutter (27199): [MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====
 I/flutter (27199): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
 I/flutter (27199): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
 I/flutter (27199): [MyApp] 📞 About to push CallScreen
-I/flutter (27199): [MyApp] 📞 channelName=chat_6_7, otherUserId=7, isVideo=false
+I/flutter (27199): [MyApp] 📞 channelName=chat_7_6, otherUserId=7, isVideo=false
 I/flutter (27199): [MyApp] ✅ CallScreen PUSHED successfully
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
-I/flutter (27199): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter (27199): [CallSignalingService] 📤 fromUserId=6 toUserId=7 channelName=chat_6_7 isVideo=false
-I/flutter (27199): [CallSignalingService] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}        
-I/flutter (27199): [CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()
-I/flutter (27199): [WS] 📤 sendCallSignal CALLED type=CALL_INVITE
-I/flutter (27199): [WS] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [WS] 📤 _isConnected=true
-I/flutter (27199): [WS] 📤 sending to /app/call.signal body={type: CALL_INVITE, payload: {fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}}
-I/flutter (27199): [WS] ✅ CALL_OUT sent type=CALL_INVITE
-I/flutter (27199): [CallSignalingService] ✅ sendCallInvite COMPLETED
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
+I/flutter (27199): [CallStateManager] ✅ permission granted: Permission.microphone
+I/flutter (27199): [CallStateManager] 🎥 Generated Agora UID: 83137
+I/flutter (27199): [CallStateManager] 🎥 Fetching Agora token for channel=chat_7_6 uid=83137
+I/flutter (27199): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
 I/flutter (27199): [CallSignalingService] ✅ getInstance called
 I/flutter (27199): [CallStateManager] 🎥 Got token: appId=b7a780435e494cdf8c4d6e4bc59be7ab token length=87
 I/flutter (27199): [CallStateManager] 🎥 Creating AgoraService instance
 I/flutter (27199): [CallStateManager] 🎥 Initializing AgoraService
-I/spdlog  (27199): [2026-01-05 11:24:36.099][27199][I][iris_logger.cc:157] reset logger to /agora-iris.log
-I/spdlog  (27199): [2026-01-05 11:24:36.099][27199][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libAgoraRtcWrapper.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes3.dex): ok
-I/spdlog  (27199): [2026-01-05 11:24:36.134][27199][I][iris_logger.cc:157] reset logger to /storage/emulated/0/Android/data/com.example.social_chat_app/files/agora-iris.log
-I/spdlog  (27199): [2026-01-05 11:24:36.135][27199][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libaosl.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora-ffmpeg.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora-fdkaac.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora-soundtouch.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora-rtc-sdk.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_ai_echo_cancellation_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_ai_echo_cancellation_ll_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_ai_noise_suppression_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_ai_noise_suppression_ll_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_audio_beauty_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_clear_vision_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_content_inspect_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_face_capture_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_face_detection_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_lip_sync_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_screen_capture_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_segmentation_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_spatial_audio_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_video_av1_decoder_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_video_av1_encoder_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_video_decoder_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_video_encoder_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-D/nativeloader(27199): Load /data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!/lib/arm64-v8a/libagora_video_quality_analyzer_extension.so using class loader ns clns-4 (caller=/data/app/~~LF4QX7HSV5jubuBc2b2BLw==/com.example.social_chat_app-ZvA9sUCJgiYeLy2MjAyydQ==/base.apk!classes18.dex): ok
-I/spdlog  (27199): [2026-01-05 11:24:36.371][27199][I][iris_jni_rtc.cc:116] loaded extensions: agora_ai_echo_cancellation_extension,agora_ai_echo_cancellation_ll_extension,agora_ai_noise_suppression_extension,agora_ai_noise_suppression_ll_extension,agora_audio_beauty_extension,agora_clear_vision_extension,agora_content_inspect_extension,agora_face_capture_extension,agora_face_detection_extension,agora_lip_sync_extension,agora_screen_capture_extension,agora_segmentation_extension,agora_spatial_audio_extension,agora_video_av1_decoder_extension,agora_video_av1_encoder_extension,agora_video_decoder_extension,agora_video_encoder_extension,agora_video_quality_analyzer_extension,
-I/spdlog  (27199): [2026-01-05 11:24:36.584][29567][I][iris_rtc_api_engine.cc:436] api name RtcEngine_initialize_0320339 params "{"context":{"appId":"b7a***************7ab"}}"
-I/spdlog  (27199): [2026-01-05 11:24:36.593][29567][I][iris_logger.cc:157] reset logger to /storage/emulated/0/Android/data/com.example.social_chat_app/files/agora-iris.log
-I/spdlog  (27199): [2026-01-05 11:24:36.593][29567][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
+I/spdlog  (27199): [2026-01-05 11:43:04.130][11431][I][iris_rtc_api_engine.cc:436] api name RtcEngine_initialize_0320339 params "{"context":{"appId":"b7a***************7ab"}}"
 D/CommonUtility(27199): registerSystemEventListener: io.agora.utils2.internal.RtcSystemEventListener
-D/CompatibilityChangeReporter(27199): Compat change id reported: 147600208; UID 10542; state: ENABLED
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
 I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
 D/CommonUtility(27199): onNetworkChange: io.agora.utils2.internal.RtcSystemEventListener
-D/RtcSystemEventListener(27199): onNetworkChange:
+D/RtcSystemEventListener(27199): onNetworkChange: 
 I/AudioManager(27199): In isSpeakerphoneOn() calling application: com.example.social_chat_app
 I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-W/VideoCapabilities(27199): Unsupported mime image/vnd.android.heic
-I/spdlog  (27199): [2026-01-05 11:24:36.917][29567][I][iris_rtc_rendering_impl.cc:64] initialize rendering
-I/spdlog  (27199): [2026-01-05 11:24:36.928][29567][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 12970367463323826968
-I/spdlog  (27199): [2026-01-05 11:24:36.928][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_initialize_0320339 result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:24:36.931][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAppType params "{"appType":4}"
-I/spdlog  (27199): [2026-01-05 11:24:36.932][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAppType result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:24:36.954][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setChannelProfile_a78fa4f params "{"profile":0}"
-I/spdlog  (27199): [2026-01-05 11:24:36.957][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setChannelProfile_a78fa4f result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:24:36.968][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  (27199): [2026-01-05 11:24:36.968][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.572][11431][I][iris_rtc_rendering_impl.cc:64] initialize rendering
+I/spdlog  (27199): [2026-01-05 11:43:04.577][11431][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 12970367465705922072
+I/spdlog  (27199): [2026-01-05 11:43:04.577][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_initialize_0320339 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.579][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAppType params "{"appType":4}"
+I/spdlog  (27199): [2026-01-05 11:43:04.579][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAppType result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.580][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setChannelProfile_a78fa4f params "{"profile":0}"
+I/spdlog  (27199): [2026-01-05 11:43:04.583][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setChannelProfile_a78fa4f result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.584][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
+I/spdlog  (27199): [2026-01-05 11:43:04.585][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
 I/flutter (27199): [AgoraService] ✅ Audio profile set to communication
 I/flutter (27199): [CallStateManager] ✅ AgoraService initialized successfully
-I/flutter (27199): [CallStateManager] 🎥 Joining Agora channel: chat_6_7 with token
-I/flutter (27199): [AgoraService] 🎵 joinChannel START: channel=chat_6_7 isVideo=false uid=75146
-I/spdlog  (27199): [2026-01-05 11:24:36.988][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_registerEventHandler_5fc0465 params "{}"
-I/spdlog  (27199): [2026-01-05 11:24:36.989][29567][I][iris_rtc_api_engine.cc:490] api name RtcEngine_registerEventHandler_5fc0465 extened params "{"event":12970367465706527232}"
-I/spdlog  (27199): [2026-01-05 11:24:36.989][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_registerEventHandler_5fc0465 result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:24:36.989][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setEnableSpeakerphone_5039d15 params "{"speakerOn":true}"
-I/spdlog  (27199): [2026-01-05 11:24:36.990][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setEnableSpeakerphone_5039d15 result 0 outdata {"result":-3}
-I/flutter (27199): [AgoraService] ! setEnableSpeakerphone error: AgoraRtcException(-3, null)
+I/flutter (27199): [CallStateManager] 🎥 Joining Agora channel: chat_7_6 with token
+I/flutter (27199): [AgoraService] 🎵 joinChannel START: channel=chat_7_6 isVideo=false uid=83137
 I/flutter (27199): [AgoraService] 🎵 enableAudio() called
-I/spdlog  (27199): [2026-01-05 11:24:36.996][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"   
-I/spdlog  (27199): [2026-01-05 11:24:36.996][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.589][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_registerEventHandler_5fc0465 params "{}"
+I/spdlog  (27199): [2026-01-05 11:43:04.589][11431][I][iris_rtc_api_engine.cc:490] api name RtcEngine_registerEventHandler_5fc0465 extened params "{"event":12970367465706964320}"
+I/spdlog  (27199): [2026-01-05 11:43:04.589][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_registerEventHandler_5fc0465 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.590][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"   
+I/spdlog  (27199): [2026-01-05 11:43:04.590][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
 I/flutter (27199): [AgoraService] 🎵 disableVideo() called (audio-only call)
-I/spdlog  (27199): [2026-01-05 11:24:36.999][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_disableVideo params "{}"  
-I/spdlog  (27199): [2026-01-05 11:24:37.000][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_disableVideo result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] 🎵 About to call joinChannel with token, channelId=chat_6_7
-I/spdlog  (27199): [2026-01-05 11:24:37.011][29567][I][iris_rtc_api_engine.cc:436] api name RtcEngine_joinChannel_cdbb747 params "{"token":"b7a7***************MKy4","channelId":"chat_6_7","uid":75146,"options":{"publishCameraTrack":false,"publishMicrophoneTrack":true,"autoSubscribeAudio":true,"autoSubscribeVideo":false,"clientRoleType":1}}"
+I/spdlog  (27199): [2026-01-05 11:43:04.594][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_disableVideo params "{}"
+I/spdlog  (27199): [2026-01-05 11:43:04.596][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_disableVideo result 0 outdata {"result":0}
+I/flutter (27199): [AgoraService] 🎵 About to call joinChannel with token, channelId=chat_7_6
+I/spdlog  (27199): [2026-01-05 11:43:04.598][11431][I][iris_rtc_api_engine.cc:436] api name RtcEngine_joinChannel_cdbb747 params "{"token":"b7a7***************8S1c","channelId":"chat_7_6","uid":83137,"options":{"publishCameraTrack":false,"publishMicrophoneTrack":true,"autoSubscribeAudio":true,"autoSubscribeVideo":false,"clientRoleType":1}}"
 I/AudioManager(27199): In isSpeakerphoneOn() calling application: com.example.social_chat_app
-I/spdlog  (27199): [2026-01-05 11:24:37.012][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_joinChannel_cdbb747 result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...
 I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
+I/spdlog  (27199): [2026-01-05 11:43:04.604][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_joinChannel_cdbb747 result 0 outdata {"result":0}
 I/AudioManager(27199): In setSpeakerphoneOn() false calling application: com.example.social_chat_app
 I/AudioManager(27199): In isSpeakerphoneOn() calling application: com.example.social_chat_app
+I/flutter (27199): [AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...
 I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-W/LTWP.1  (27199): type=1400 audit(0.0:637015): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+I/AudioManager(27199): In isSpeakerphoneOn() calling application: com.example.social_chat_app
+I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
 D/social_chat_app(27199): PlayerBase::PlayerBase()
 D/social_chat_app(27199): TrackPlayerBase::TrackPlayerBase()
-W/libc    (27199): Access denied finding property "ro.vendor.audio.dolby.dax.support"
 I/libOpenSLES(27199): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x1 based on channel count of 1)
-D/AudioTrack(27199): set(sessionId=1080449), mcallback is 1
-D/AudioTrack(27199): set(): streamType 0, sampleRate 16000, format 0x1, channelMask 0x1, frameCount 0, flags #104, notificationFrames -2, sessionId 1080449, transferType 0, uid -1, pid -1
+W/LTWP.2  (27199): type=1400 audit(0.0:640979): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+W/LTWP.2  (27199): type=1400 audit(0.0:640980): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+W/LTWP.2  (27199): type=1400 audit(0.0:640981): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+D/AudioTrack(27199): set(sessionId=1080649), mcallback is 1
+D/AudioTrack(27199): set(): streamType 0, sampleRate 16000, format 0x1, channelMask 0x1, frameCount 0, flags #104, notificationFrames -2, sessionId 1080649, transferType 0, uid -1, pid -1
 W/libc    (27199): Access denied finding property "vendor.audio.freeze.uid.enable"
 W/libc    (27199): Access denied finding property "ro.vendor.audio.dolby.4ch.support"
 W/libc    (27199): Access denied finding property "ro.vendor.audio.multichannel.5point1"
-W/LTWP.1  (27199): type=1400 audit(0.0:637016): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
-W/LTWP.1  (27199): type=1400 audit(0.0:637017): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
-W/LTWP.1  (27199): type=1400 audit(0.0:637018): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
-W/LTWP.1  (27199): type=1400 audit(0.0:637019): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
-W/libc    (27199): Access denied finding property "vendor.audio.LL.coeff"
-W/libc    (27199): Access denied finding property "vendor.audio.rxvol.mode"
 W/libc    (27199): Access denied finding property "vendor.audio.lowpower"
+W/LTWP.2  (27199): type=1400 audit(0.0:640982): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/flutter (27199): [AgoraService] 🔊 FORCE UNMUTING AUDIO - EXPLICITLY
-I/spdlog  (27199): [2026-01-05 11:24:37.216][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"
-I/spdlog  (27199): [2026-01-05 11:24:37.216][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] ✅ Audio re-enabled
-I/spdlog  (27199): [2026-01-05 11:24:37.219][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setEnableSpeakerphone_5039d15 params "{"speakerOn":true}"
-I/spdlog  (27199): [2026-01-05 11:24:37.220][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setEnableSpeakerphone_5039d15 result 0 outdata {"result":-3}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/flutter (27199): [AgoraService] ❌ Audio unmute error: AgoraRtcException(-3, null)
-I/flutter (27199): [AgoraService] ! Stack trace: #0      AgoraService.joinChannel (package:social_chat_app/src/services/agora_service.dart:152:58)
-I/flutter (27199): <asynchronous suspension>
-I/flutter (27199): #1      CallStateManager._initAgoraForPayload (package:social_chat_app/src/state/call_state_manager.dart:140:7)
-I/flutter (27199): <asynchronous suspension>
-I/flutter (27199): [AgoraService] 🎵 Setting audio route to SPEAKERPHONE (not earpiece)
-I/spdlog  (27199): [2026-01-05 11:24:37.239][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
-I/spdlog  (27199): [2026-01-05 11:24:37.239][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] ✅ Audio route FORCED to Speakerphone - AUDIO WILL BE AUDIBLE
-I/flutter (27199): [AgoraService] 🎵 muteLocalAudioStream(false) - unmuting microphone
-I/spdlog  (27199): [2026-01-05 11:24:37.245][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteLocalAudioStream_5039d15 params "{"mute":false}"
-I/spdlog  (27199): [2026-01-05 11:24:37.246][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteLocalAudioStream_5039d15 result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] 🎵 Waiting 100ms for mute to take effect...
+W/LTWP.2  (27199): type=1400 audit(0.0:640983): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+W/LTWP.2  (27199): type=1400 audit(0.0:640984): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
+W/LTWP.2  (27199): type=1400 audit(0.0:640985): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
 W/libc    (27199): Access denied finding property "vendor.audio.cpu.sched"
 W/libc    (27199): Access denied finding property "vendor.audio.rt.mode"
 W/libc    (27199): Access denied finding property "vendor.audio.caretaker.at"
-D/AudioTrack(27199): start(2664): prior state:STATE_STOPPED
-I/social_chat_app(27199): hiddenapi: Accessing hidden method Landroid/media/AudioManager;->getDevicesForStream(I)I (runtime_flags=0, domain=platform, api=unsupported) from Lio/agora/base/internal/voiceengine/WebRtcAudioManager; (domain=app, TargetSdkVersion=36) using reflection: allowed
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/BpBinder(27199): PerfMonitor binderTransact :  time=268ms interface=android.media.IAudioService code=43
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-W/libOpenSLES(27199): Conversion from OpenSL ES positional channel mask 0x4 to Android mask 0 loses channels
-I/libOpenSLES(27199): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x10 based on channel count of 1)
-D/AudioRecord(27199): set(): inputSource 7, sampleRate 16000, format 0x1, channelMask 0x10, frameCount 0, notificationFrames 0, sessionId 0, transferType 1, flags 0, attributionSource AttributionSourceState{pid: 27199, uid: 10542, packageName: (null), attributionTag: (null), token: , renouncedPermissions: (null), next: []}uid 10542, pid 27199, isIsolated 0
-I/AudioManager(27199): In startBluetoothSco() calling application: com.example.social_chat_app
-W/libc    (27199): Access denied finding property "ro.vendor.audio.app.multiscenes.optim"
-I/flutter (27199): [AgoraService] 🎵 muteAllRemoteAudioStreams(false) - enabling remote audio
-I/spdlog  (27199): [2026-01-05 11:24:37.360][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 params "{"mute":false}"
-I/spdlog  (27199): [2026-01-05 11:24:37.366][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 result 0 outdata {"result":0}
-I/flutter (27199): [AgoraService] ✅ joinChannel COMPLETE: audio unmuted, remote audio enabled
-I/flutter (27199): [CallStateManager] ✅ Joined Agora channel successfully in 392ms
-I/flutter (27199): [CallStateManager] ✅ Total Agora init time: 2278ms
+D/AudioTrack(27199): start(2693): prior state:STATE_STOPPED
+I/flutter (27199): [AgoraService] 🔊 Initializing audio (minimal correct approach)
+I/spdlog  (27199): [2026-01-05 11:43:04.811][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"   
+I/spdlog  (27199): [2026-01-05 11:43:04.812][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.813][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
+I/spdlog  (27199): [2026-01-05 11:43:04.813][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.814][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
+I/spdlog  (27199): [2026-01-05 11:43:04.814][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.815][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteLocalAudioStream_5039d15 params "{"mute":false}"
+I/spdlog  (27199): [2026-01-05 11:43:04.816][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteLocalAudioStream_5039d15 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:04.816][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 params "{"mute":false}"
+I/spdlog  (27199): [2026-01-05 11:43:04.817][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 result 0 outdata {"result":0}
+I/flutter (27199): [AgoraService] ✅ Audio initialized correctly
+I/flutter (27199): [CallStateManager] ✅ Joined Agora channel successfully in 231ms
+I/flutter (27199): [CallStateManager] ✅ Total Agora init time: 1731ms
 I/flutter (27199): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
 I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.inCall
 I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
 I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+W/BpBinder(27199): PerfMonitor binderTransact :  time=218ms interface=android.media.IAudioService code=43
+W/libOpenSLES(27199): Conversion from OpenSL ES positional channel mask 0x4 to Android mask 0 loses channels
+I/libOpenSLES(27199): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x10 based on channel count of 1)
+D/AudioRecord(27199): set(): inputSource 7, sampleRate 16000, format 0x1, channelMask 0x10, frameCount 0, notificationFrames 0, sessionId 0, transferType 1, flags 0, attributionSource AttributionSourceState{pid: 27199, uid: 10542, packageName: (null), attributionTag: (null), token: , renouncedPermissions: (null), next: []}uid 10542, pid 27199, isIsolated 0
+W/LTWP.0  (27199): type=1400 audit(0.0:640986): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.example.social_chat_app
 I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
+W/libc    (27199): Access denied finding property "ro.vendor.audio.app.multiscenes.optim"
 I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.inCall
-I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_7_6, type: CALL_INVITE, toUserId: 6, fromUserId: 7}
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
 I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.inCall
 I/flutter (27199): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]
 I/flutter (27199): [MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====
 I/flutter (27199): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
 I/flutter (27199): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
 I/flutter (27199): [MyApp] 📞 About to push CallScreen
-I/flutter (27199): [MyApp] 📞 channelName=chat_6_7, otherUserId=7, isVideo=false
+I/flutter (27199): [MyApp] 📞 channelName=chat_7_6, otherUserId=7, isVideo=false
 I/flutter (27199): [MyApp] ✅ CallScreen PUSHED successfully
 I/flutter (27199): [CallSignalingService] ✅ getInstance called
-W/BpBinder(27199): PerfMonitor binderTransact :  time=244ms interface=android.media.IAudioFlingerService code=2
+W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+W/BpBinder(27199): PerfMonitor binderTransact :  time=252ms interface=android.media.IAudioFlingerService code=2
 W/libc    (27199): Access denied finding property "ro.vendor.audio.zerodata.upload"
-D/AudioRecord(27199): start(2667): sync event 0 trigger session 0, mSessionID=1080457
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
-I/flutter (27199): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter (27199): [CallSignalingService] 📤 fromUserId=6 toUserId=7 channelName=chat_6_7 isVideo=false
-I/flutter (27199): [CallSignalingService] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}        
-I/flutter (27199): [CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()
-I/flutter (27199): [WS] 📤 sendCallSignal CALLED type=CALL_INVITE
-I/flutter (27199): [WS] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter (27199): [WS] 📤 _isConnected=true
-I/flutter (27199): [WS] 📤 sending to /app/call.signal body={type: CALL_INVITE, payload: {fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}}
-I/flutter (27199): [WS] ✅ CALL_OUT sent type=CALL_INVITE
-I/flutter (27199): [CallSignalingService] ✅ sendCallInvite COMPLETED
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
-I/flutter (27199): [CallSignalingService] ✅ getInstance called
+D/AudioRecord(27199): start(2696): sync event 0 trigger session 0, mSessionID=1080657
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 1s(f:0 m:1003 s:0 k:1003 cm:1003 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/BpBinder(27199): PerfMonitor binderTransact :  time=850ms interface=android.media.IAudioPolicyService code=43
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 2s(f:0 m:2003 s:0 k:2003 cm:2003 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/BpBinder(27199): PerfMonitor binderTransact :  time=266ms interface=android.media.IAudioPolicyService code=47
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-D/AudioTrack(27199): [audioTrackData][mute] 3s(f:0 m:3000 s:0 k:3000 cm:3000 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 4s(f:0 m:4004 s:0 k:4004 cm:4004 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 5s(f:0 m:5008 s:0 k:5008 cm:5008 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/BpBinder(27199): PerfMonitor binderTransact :  time=805ms interface=android.media.IAudioPolicyService code=43
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioRecord(27199): [audioRecordData][mute] 1s(f:3525 m:1192 s:255) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/AudioManager(27199): In stopBluetoothSco() calling application: com.example.social_chat_app
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In startBluetoothSco() calling application: com.example.social_chat_app
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 6s(f:0 m:6068 s:0 k:6068 cm:6068 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/BpBinder(27199): PerfMonitor binderTransact :  time=1076ms interface=android.media.IAudioPolicyService code=43
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/Looper  (27199): PerfMonitor longMsg : seq=21 plan=11:24:43.106 late=1ms wall=1089ms h=android.media.AudioPortEventHandler$1 w=2 procState=-1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 7s(f:0 m:7000 s:0 k:7000 cm:7000 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioRecord(27199): [audioRecordData][fine] 5s(f:5011 m:1404 s:422) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-D/AudioTrack(27199): [audioTrackData][mute] 8s(f:0 m:8001 s:0 k:8001 cm:8001 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-W/BpBinder(27199): PerfMonitor binderTransact :  time=229ms interface=android.media.IAudioPolicyService code=47
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-D/AudioTrack(27199): [audioTrackData][mute] 9s(f:0 m:9006 s:0 k:9006 cm:9006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 10s(f:0 m:10006 s:0 k:10006 cm:10006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 11s(f:0 m:11005 s:0 k:11005 cm:11005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 12s(f:0 m:12006 s:0 k:12006 cm:12006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 13s(f:0 m:13005 s:0 k:13005 cm:13005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioRecord(27199): [audioRecordData][fine] 10s(f:10013 m:1463 s:1625) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 14s(f:0 m:14005 s:0 k:14005 cm:14005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 15s(f:0 m:15006 s:0 k:15006 cm:15006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 16s(f:0 m:16006 s:0 k:16006 cm:16006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 17s(f:0 m:17005 s:0 k:17005 cm:17005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 18s(f:0 m:18005 s:0 k:18005 cm:18005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioRecord(27199): [audioRecordData][fine] 15s(f:15013 m:1463 s:1726) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 19s(f:0 m:19005 s:0 k:19005 cm:19005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 20s(f:0 m:20006 s:0 k:20006 cm:20006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 21s(f:0 m:21006 s:0 k:21006 cm:21006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 22s(f:0 m:22005 s:0 k:22005 cm:22005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 23s(f:0 m:23005 s:0 k:23005 cm:23005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioRecord(27199): [audioRecordData][fine] 20s(f:20001 m:1463 s:1736) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 24s(f:0 m:24005 s:0 k:24005 cm:24005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 25s(f:0 m:25006 s:0 k:25006 cm:25006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 26s(f:0 m:26005 s:0 k:26005 cm:26005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 27s(f:0 m:27006 s:0 k:27006 cm:27006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 28s(f:0 m:28006 s:0 k:28006 cm:28006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioRecord(27199): [audioRecordData][fine] 25s(f:25011 m:1467 s:1923) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 29s(f:0 m:29006 s:0 k:29006 cm:29006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 30s(f:0 m:30006 s:0 k:30006 cm:30006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 31s(f:0 m:31006 s:0 k:31006 cm:31006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 32s(f:0 m:32005 s:0 k:32005 cm:32005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 33s(f:0 m:33005 s:0 k:33005 cm:33005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioRecord(27199): [audioRecordData][fine] 30s(f:30008 m:1467 s:1947) : pid 27199 uid 10542 sessionId 1080457 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 34s(f:0 m:34005 s:0 k:34005 cm:34005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 35s(f:0 m:35006 s:0 k:35006 cm:35006 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 36s(f:0 m:36005 s:0 k:36005 cm:36005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
-D/AudioTrack(27199): [audioTrackData][mute] 37s(f:0 m:37005 s:0 k:37005 cm:37005 cs:0) : pid 27199 uid 10542 sessionId 1080449 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 1s(f:0 m:1004 s:0 k:1004 cm:1004 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 2s(f:0 m:2006 s:0 k:2006 cm:2006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 3s(f:0 m:3005 s:0 k:3005 cm:3005 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 4s(f:0 m:4004 s:0 k:4004 cm:4004 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 5s(f:0 m:5004 s:0 k:5004 cm:5004 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 6s(f:0 m:6006 s:0 k:6006 cm:6006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][mute] 1s(f:4738 m:1003 s:339) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 7s(f:0 m:7006 s:0 k:7006 cm:7006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][fine] 5s(f:5001 m:1607 s:357) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 8s(f:0 m:8003 s:0 k:8003 cm:8003 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 9s(f:0 m:9005 s:0 k:9005 cm:9005 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][mute] 2s(f:6704 m:2004 s:653) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 10s(f:0 m:10007 s:0 k:10007 cm:10007 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 11s(f:0 m:11004 s:0 k:11004 cm:11004 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][mute] 3s(f:7348 m:3003 s:748) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 12s(f:0 m:12005 s:0 k:12005 cm:12005 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][mute] 4s(f:7348 m:4006 s:748) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 13s(f:0 m:13006 s:0 k:13006 cm:13006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 14s(f:0 m:14006 s:0 k:14006 cm:14006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 15s(f:0 m:15005 s:0 k:15005 cm:15005 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][mute] 5s(f:9533 m:5012 s:836) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 16s(f:0 m:16006 s:0 k:16006 cm:16006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 17s(f:0 m:17006 s:0 k:17006 cm:17006 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
+D/AudioRecord(27199): [audioRecordData][fine] 10s(f:10011 m:5690 s:961) : pid 27199 uid 10542 sessionId 1080657 sr 16000 ch 1 fmt 1
+D/AudioTrack(27199): [audioTrackData][mute] 18s(f:0 m:18004 s:0 k:18004 cm:18004 cs:0) : pid 27199 uid 10542 sessionId 1080649 sr 16000 ch 1 fmt 1
 I/flutter (27199): ===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====
 I/flutter (27199): [WS] 🔔 CALLBACK FIRED for /topic/calls.6
 I/flutter (27199): [WS] 🔔 Frame body length=102
 I/flutter (27199): [WS] 🔔 Current listeners count=1
 I/flutter (27199): [WS] 🔔 isConnected=true
-I/flutter (27199): [WS] 📨 RAW WS MESSAGE: {"payload":{"channelName":"chat_6_7","type":"CALL_END","toUserId":6,"fromUserId":7},"type":"CALL_END"}
-I/flutter (27199): [WS] NOTIFICATION_IN raw={"payload":{"channelName":"chat_6_7","type":"CALL_END","toUserId":6,"fromUserId":7},"type":"CALL_END"}
-I/flutter (27199): [WS] 📦 DECODED DATA: {payload: {channelName: chat_6_7, type: CALL_END, toUserId: 6, fromUserId: 7}, type: CALL_END}
+I/flutter (27199): [WS] 📨 RAW WS MESSAGE: {"payload":{"channelName":"chat_7_6","type":"CALL_END","toUserId":6,"fromUserId":7},"type":"CALL_END"}
+I/flutter (27199): [WS] NOTIFICATION_IN raw={"payload":{"channelName":"chat_7_6","type":"CALL_END","toUserId":6,"fromUserId":7},"type":"CALL_END"}
+I/flutter (27199): [WS] 📦 DECODED DATA: {payload: {channelName: chat_7_6, type: CALL_END, toUserId: 6, fromUserId: 7}, type: CALL_END}
 I/flutter (27199): [WS] 📦 DATA RUNTIME TYPE: _Map<String, dynamic>
 I/flutter (27199): [WS] 📦 data type check: IS MAP | type=CALL_END
 I/flutter (27199): [WS] ✅ Data is Map, calling 1 listeners
 I/flutter (27199): [WS] 🔄 Calling listener[0] of 1
 I/flutter (27199): [CallSignalingService] 📥 notificationHandler CALLED
-I/flutter (27199): [CallSignalingService] 📥 notif={payload: {channelName: chat_6_7, type: CALL_END, toUserId: 6, fromUserId: 7}, type: CALL_END}
-I/flutter (27199): [CallSignalingService] 📥 type=CALL_END payload={channelName: chat_6_7, type: CALL_END, toUserId: 6, fromUserId: 7}
+I/flutter (27199): [CallSignalingService] 📥 notif={payload: {channelName: chat_7_6, type: CALL_END, toUserId: 6, fromUserId: 7}, type: CALL_END}
+I/flutter (27199): [CallSignalingService] 📥 type=CALL_END payload={channelName: chat_7_6, type: CALL_END, toUserId: 6, fromUserId: 7}
 I/flutter (27199): [CallSignalingService] 📨 NOTIFICATION RECEIVED type=CALL_END currentState=CallState.inCall
 I/flutter (27199): [CallSignalingService] 📵 CALL_REJECT or CALL_END handler branch
 I/flutter (27199): [CallStateManager] 📵 endCall() - transitioning to ended state
 I/flutter (27199): [CallStateManager] 🔄 _update CALLED: prev=CallState.inCall -> newState=CallState.ended
-I/flutter (27199): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
+I/flutter (27199): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_7_6, type: CALL_INVITE, toUserId: 6, fromUserId: 7}
 I/flutter (27199): [CallStateManager] 🔄 state change CallState.inCall -> CallState.ended
 I/flutter (27199): [CallStateManager] 🔄 notifyListeners() called
-I/spdlog  (27199): [2026-01-05 11:25:15.190][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
 I/flutter (27199): [WS] ✅ Listener[0] executed successfully
-D/social_chat_app(27199): PlayerBase::stop() from IPlayer
-D/AudioTrack(27199): stop(sessionID=1080449)
-D/AudioTrack(27199): stop(2664): prior state:STATE_ACTIVE
-D/AudioTrack(27199): stop(2664): called with 588804 frames delivered
+I/spdlog  (27199): [2026-01-05 11:43:23.067][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
 I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
+D/social_chat_app(27199): PlayerBase::stop() from IPlayer
+D/AudioTrack(27199): stop(sessionID=1080649)
+D/AudioTrack(27199): stop(2693): prior state:STATE_ACTIVE
+D/AudioTrack(27199): stop(2693): called with 289600 frames delivered
+D/AudioRecord(27199): stop mSessionID=1080657
+D/AudioRecord(27199): stop(2696): mActive:1
+I/spdlog  (27199): [2026-01-05 11:43:23.091][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.092][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
+I/spdlog  (27199): [2026-01-05 11:43:23.092][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.093][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
+I/spdlog  (27199): [2026-01-05 11:43:23.095][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.096][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
+I/spdlog  (27199): [2026-01-05 11:43:23.096][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
 I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.ended
 I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
 I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-D/AudioRecord(27199): stop mSessionID=1080457
-D/AudioRecord(27199): stop(2667): mActive:1
-I/spdlog  (27199): [2026-01-05 11:25:15.219][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
 I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
 I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.ended
-I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_7_6, type: CALL_INVITE, toUserId: 6, fromUserId: 7}
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
 I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.ended
 I/flutter (27199): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]
 I/flutter (27199): [MyApp] ===== 📵 STATE: ended -> DISMISSING call screens =====
@@ -411,59 +209,55 @@ I/flutter (27199): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
 I/flutter (27199): [MyApp] 📵 Calling callManager.reset()
 I/flutter (27199): [CallStateManager] 🔄 reset() - returning to idle state
 I/flutter (27199): [MyApp] ✅ callManager.reset() completed
-I/spdlog  (27199): [2026-01-05 11:25:15.241][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  (27199): [2026-01-05 11:25:15.244][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.249][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (27199): [2026-01-05 11:25:15.249][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.250][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (27199): [2026-01-05 11:25:15.250][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.251][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  (27199): [2026-01-05 11:25:15.253][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.253][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  (27199): [2026-01-05 11:25:15.254][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.255][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (27199): [2026-01-05 11:25:15.255][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.255][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (27199): [2026-01-05 11:25:15.255][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.126][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
+I/spdlog  (27199): [2026-01-05 11:43:23.128][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.130][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_unregisterEventHandler_5fc0465 params ""
+I/spdlog  (27199): [2026-01-05 11:43:23.130][11431][I][iris_rtc_api_engine.cc:490] api name RtcEngine_unregisterEventHandler_5fc0465 extened params "{"event":12970367465706964320}"
+I/spdlog  (27199): [2026-01-05 11:43:23.130][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_unregisterEventHandler_5fc0465 result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.130][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
+I/spdlog  (27199): [2026-01-05 11:43:23.131][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.132][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_release params "{"sync":false}"
+I/spdlog  (27199): [2026-01-05 11:43:23.132][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_release result 0 outdata {"result":0}
 I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
 I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
 I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
 I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
 I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.idle
 I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
 I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.idle
 I/flutter (27199): [MyApp] ✅ payload keys=[]
 I/flutter (27199): [MyApp] ! callState=CallState.idle (no action needed)
-I/spdlog  (27199): [2026-01-05 11:25:15.295][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_unregisterEventHandler_5fc0465 params ""
-I/spdlog  (27199): [2026-01-05 11:25:15.295][29567][I][iris_rtc_api_engine.cc:490] api name RtcEngine_unregisterEventHandler_5fc0465 extened params "{"event":12970367465706527232}"
-I/spdlog  (27199): [2026-01-05 11:25:15.295][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_unregisterEventHandler_5fc0465 result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.300][29567][I][iris_rtc_api_engine.cc:438] api name RtcEngine_release params "{"sync":false}"
-I/spdlog  (27199): [2026-01-05 11:25:15.300][29567][I][iris_rtc_api_engine.cc:504] api name RtcEngine_release result 0 outdata {"result":0}
-I/spdlog  (27199): [2026-01-05 11:25:15.304][29567][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 0
-W/BpBinder(27199): PerfMonitor binderTransact :  time=204ms interface=android.media.IAudioService code=58
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In isBluetoothScoOn() calling application: com.example.social_chat_app
-I/AudioManager(27199): In stopBluetoothSco() calling application: com.example.social_chat_app
-W/BpBinder(27199): PerfMonitor binderTransact :  time=214ms interface=android.media.IAudioRecord code=2
-D/AudioRecord(27199): stop mSessionID=1080457
-D/AudioRecord(27199): stop(2667): mActive:0
-D/AudioRecord(27199): stop mSessionID=1080457
-D/AudioRecord(27199): stop(2667): mActive:0
-D/AudioTrack(27199): stop(sessionID=1080449)
-D/AudioTrack(27199): stop(2664): prior state:STATE_FLUSHED
-D/AudioTrack(27199): ~AudioTrack(sessionID=1080449)
-D/social_chat_app(27199): reportAudiotrackParameters, playbackTime is 37, clientName is com.example.social_chat_app, usage is AUDIO_USAGE_VOICE_COMMUNICATION, flags is AUDIO_OUTPUT_FLAG_NONE, channelMask is 1, format is AUDIO_FORMAT_PCM_16_BIT, sampleRate is 16000
+I/spdlog  (27199): [2026-01-05 11:43:23.180][11431][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
+I/spdlog  (27199): [2026-01-05 11:43:23.182][11431][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
+I/spdlog  (27199): [2026-01-05 11:43:23.183][11431][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 0  
+I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
+I/flutter (27199): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
+I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
+I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
+I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.idle
+I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload=null
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.idle
+I/flutter (27199): [MyApp] ✅ payload keys=[]
+I/flutter (27199): [MyApp] ! callState=CallState.idle (no action needed)
+D/AudioRecord(27199): stop mSessionID=1080657
+D/AudioRecord(27199): stop(2696): mActive:0
+D/AudioRecord(27199): stop mSessionID=1080657
+D/AudioRecord(27199): stop(2696): mActive:0
+D/AudioTrack(27199): stop(sessionID=1080649)
+D/AudioTrack(27199): stop(2693): prior state:STATE_FLUSHED
+D/AudioTrack(27199): ~AudioTrack(sessionID=1080649)
+D/social_chat_app(27199): reportAudiotrackParameters, playbackTime is 18, clientName is com.example.social_chat_app, usage is AUDIO_USAGE_VOICE_COMMUNICATION, flags is AUDIO_OUTPUT_FLAG_NONE, channelMask is 1, format is AUDIO_FORMAT_PCM_16_BIT, sampleRate is 16000
 D/social_chat_app(27199): send_audiotrack_parameter_to_xlog
 V/xlog_client(27199):  xlog_send  msg_id: 20
 V/xlog_client(27199):  xlog_send
 E/xlog_client(27199): xlog_open: Error in open xlog
 E/xlog_client(27199): xlog open fail
-D/AudioTrack(27199): stop(sessionID=1080449)
-D/AudioTrack(27199): stop(2664): prior state:STATE_FLUSHED
+D/AudioTrack(27199): stop(sessionID=1080649)
+D/AudioTrack(27199): stop(2693): prior state:STATE_FLUSHED
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
+W/BpBinder(27199): PerfMonitor binderTransact :  time=201ms interface=android.media.IAudioPolicyService code=47
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
 W/AidlConversion(27199): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
 I/flutter (27199): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
@@ -472,7 +266,9 @@ I/flutter (27199): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watc
 I/flutter (27199): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
 I/flutter (27199): [MyApp] 🔔 CallStateManager callState=CallState.idle
 I/flutter (27199): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#aa960(tickers: tracking 2 tickers)
+I/flutter (27199): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#a89c5(tickers: tracking 2 tickers)
 I/flutter (27199): [MyApp] ✅ nav is valid, callState=CallState.idle
 I/flutter (27199): [MyApp] ✅ payload keys=[]
 I/flutter (27199): [MyApp] ! callState=CallState.idle (no action needed)
+
+
