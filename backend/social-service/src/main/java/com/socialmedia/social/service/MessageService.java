@@ -52,7 +52,19 @@ public class MessageService {
             response.setSenderProfilePictureUrl(sender.getProfilePictureUrl());
         }
         
-        // Send to recipient via WebSocket - use convertAndSendToUser for direct queue
+        // Send MESSAGE_RECEIVED confirmation to SENDER so client can replace optimistic message
+        try {
+            messagingTemplate.convertAndSendToUser(
+                senderId.toString(),
+                "/queue/messages",
+                response
+            );
+            System.out.println("[MessageService] MESSAGE_RECEIVED confirmation sent to sender /user/" + senderId + "/queue/messages");
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error sending confirmation to sender: " + e.getMessage());
+        }
+        
+        // Send message to RECIPIENT via WebSocket
         try {
             messagingTemplate.convertAndSendToUser(
                 request.getReceiverId().toString(),

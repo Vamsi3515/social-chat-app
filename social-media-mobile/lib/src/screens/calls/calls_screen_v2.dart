@@ -35,17 +35,14 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
   @override
   void initState() {
     super.initState();
+    // Initialize the future immediately
+    _futureCallHistory = CallApi.fetchCallHistory();
     _loadInitialData();
     _listenForCallUpdates();
   }
 
   void _loadInitialData() async {
     _myUserId = await ApiService.getUserId();
-    if (mounted) {
-      setState(() {
-        _futureCallHistory = CallApi.fetchCallHistory();
-      });
-    }
   }
 
   /// Listen for new or updated calls via WebSocket

@@ -10,7 +10,10 @@ import java.time.LocalDateTime;
 
 @Entity
 @Table(name = "notifications",
-    indexes = {@Index(name = "idx_recipient_id", columnList = "recipient_id")}
+    indexes = {
+        @Index(name = "idx_user_read", columnList = "user_id, is_read"),
+        @Index(name = "idx_created_at", columnList = "created_at")
+    }
 )
 @Data
 @NoArgsConstructor
@@ -20,22 +23,22 @@ public class Notification {
     @GeneratedValue(strategy = GenerationType.IDENTITY)
     private Long id;
 
-    @Column(name = "recipient_id", nullable = false)
-    private Long recipientId;
+    @Column(name = "user_id", nullable = false)
+    private Long userId; // recipient of the notification
 
     @Column(name = "type", nullable = false)
-    private String type; // e.g., LIKE, COMMENT, FOLLOW
+    private String type; // LIKE, COMMENT, FOLLOW, MESSAGE, etc
 
     @Column(name = "actor_id")
-    private Long actorId; // user who caused the notification
+    private Long actorId; // user who triggered the notification
 
     @Column(name = "target_id")
-    private Long targetId; // e.g., postId or commentId
+    private Long targetId; // Post/Comment ID the notification is about
 
-    @Column(name = "body", length = 1024)
-    private String body;
+    @Column(name = "content", length = 1024)
+    private String content;
 
-    @Column(name = "is_read")
+    @Column(name = "is_read", nullable = false)
     private Boolean isRead = false;
 
     @CreationTimestamp

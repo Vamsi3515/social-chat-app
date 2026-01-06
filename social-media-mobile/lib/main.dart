@@ -6,6 +6,7 @@ import 'src/services/chat_websocket_service.dart';
 import 'src/services/api_service.dart';
 import 'src/services/call_signaling_service.dart';
 import 'src/services/call_overlay_manager.dart';
+import 'src/services/notification_service.dart';
 import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
 
@@ -63,6 +64,14 @@ Future<void> main() async {
         print('[MAIN] 🔌 Connecting WebSocket for user=$userId...');
         await ChatWebSocketService().connect(token, userId);
         print('[MAIN] ✅ WebSocket CONNECTED');
+        
+        // Initialize notification service to listen to real-time notifications
+        try {
+          NotificationService().initialize();
+          print('[MAIN] ✅ NotificationService initialized - real-time notifications active');
+        } catch (e) {
+          print('[MAIN] ⚠️ NotificationService init error: $e');
+        }
       } catch (e) {
         print('[MAIN] ⚠️ WebSocket connection failed: $e');
       }
@@ -89,6 +98,7 @@ Future<void> main() async {
       providers: [
         provider.ChangeNotifierProvider.value(value: chatStore),
         provider.ChangeNotifierProvider.value(value: CallStateManager()),
+        provider.ChangeNotifierProvider.value(value: NotificationService()),
       ],
       child: const ProviderScope(child: MyApp()),
     ),

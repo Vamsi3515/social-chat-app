@@ -10,7 +10,7 @@ public class NotificationResponse {
     private String actorFullName;
     private String actorProfilePictureUrl;
     private Long targetId;
-    private String body;
+    private String content;
     private Boolean isRead;
     private LocalDateTime createdAt;
 
@@ -28,8 +28,8 @@ public class NotificationResponse {
     public void setActorProfilePictureUrl(String actorProfilePictureUrl) { this.actorProfilePictureUrl = actorProfilePictureUrl; }
     public Long getTargetId() { return targetId; }
     public void setTargetId(Long targetId) { this.targetId = targetId; }
-    public String getBody() { return body; }
-    public void setBody(String body) { this.body = body; }
+    public String getContent() { return content; }
+    public void setContent(String content) { this.content = content; }
     public Boolean getIsRead() { return isRead; }
     public void setIsRead(Boolean isRead) { this.isRead = isRead; }
     public LocalDateTime getCreatedAt() { return createdAt; }

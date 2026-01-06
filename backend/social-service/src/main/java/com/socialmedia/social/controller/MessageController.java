@@ -111,6 +111,16 @@ public class MessageController {
             @Payload MessageRequest request,
             SimpMessageHeaderAccessor headerAccessor) {
         try {
+            // Debug: Print incoming request
+            System.out.println("\n[MessageController] ===== WEBSOCKET MESSAGE RECEIVED =====");
+            if (request != null) {
+                System.out.println("[MessageController] Request receiverId: " + request.getReceiverId());
+                System.out.println("[MessageController] Request content: " + request.getContent());
+                System.out.println("[MessageController] Request clientMessageId: " + request.getClientMessageId());
+            } else {
+                System.out.println("[MessageController] Request is NULL!");
+            }
+            
             Object userIdObj = headerAccessor.getSessionAttributes().get("userId");
             Long userId = null;
             
@@ -119,13 +129,21 @@ public class MessageController {
             }
             
             if (userId != null) {
-                System.out.println("[MessageController] WebSocket message from user " + userId + " to " + request.getReceiverId());
-                messageService.sendMessage(request, userId);
+                System.out.println("[MessageController] Sender userId: " + userId);
+                System.out.println("[MessageController] Receiver userId (from request): " + (request != null ? request.getReceiverId() : "null"));
+                
+                if (request != null && request.getReceiverId() != null) {
+                    messageService.sendMessage(request, userId);
+                    System.out.println("[MessageController] ✅ Message sent to service");
+                } else {
+                    System.out.println("[MessageController] ❌ ERROR: receiverId is null in request!");
+                }
             } else {
-                System.out.println("[MessageController] WebSocket message received but userId not found in session");
+                System.out.println("[MessageController] ❌ ERROR: userId not found in session");
             }
+            System.out.println("[MessageController] ===== END WEBSOCKET MESSAGE =====\n");
         } catch (Exception e) {
-            System.out.println("[MessageController] Error in WebSocket send: " + e.getMessage());
+            System.out.println("[MessageController] ❌ Error in WebSocket send: " + e.getMessage());
             e.printStackTrace();
         }
     }

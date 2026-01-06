@@ -148,11 +148,21 @@ class ChatStore extends ChangeNotifier {
     if (existingIndex >= 0) {
       // Replace existing message (reconciliation)
       messages[existingIndex] = incoming;
-      print('[CHATSTORE] reconcile message otherUserId=$otherUserId clientId=${incoming.clientMessageId} id=${incoming.id}');
+      final senderLabel = (incoming.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
+      print('[$senderLabel] [ChatStore] 🔄 RECONCILE message');
+      print('[$senderLabel] [ChatStore]  ├─ otherUser: $otherUserId');
+      print('[$senderLabel] [ChatStore]  ├─ clientId: ${incoming.clientMessageId}');
+      print('[$senderLabel] [ChatStore]  ├─ serverId: ${incoming.id}');
+      print('[$senderLabel] [ChatStore]  └─ status: ${incoming.status} (updated ⏱ → ✓)');
     } else {
       // Insert new message only if not present
       messages.add(incoming);
-      print('[CHATSTORE] insert incoming otherUserId=$otherUserId clientId=${incoming.clientMessageId} id=${incoming.id}');
+      final senderLabel = (incoming.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
+      print('[$senderLabel] [ChatStore] ✅ INSERT new message');
+      print('[$senderLabel] [ChatStore]  ├─ otherUser: $otherUserId');
+      print('[$senderLabel] [ChatStore]  ├─ clientId: ${incoming.clientMessageId}');
+      print('[$senderLabel] [ChatStore]  ├─ serverId: ${incoming.id}');
+      print('[$senderLabel] [ChatStore]  └─ status: ${incoming.status}');
     }
 
     // After any modification, sort by createdAt ascending
@@ -162,11 +172,13 @@ class ChatStore extends ChangeNotifier {
     // for calling `markMessagesRead` when the conversation becomes visible.
 
     notifyListeners();
+    final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
+    print('[$senderLabel] [ChatStore] 📢 notifyListeners() called (UI will rebuild)');
     // Debug: report unread count for this conversation for current user
     try {
       final uc = (_currentUserId != null && _currentUserId != 0) ? _currentUserId! : null;
       final ucount = unreadCountForConversation(otherUserId, uc);
-      print('[CHATSTORE] after insert otherUser=$otherUserId unread=$ucount currentUser=$_currentUserId');
+      print('[$senderLabel] [ChatStore] 📊 Unread count for user=$otherUserId: $ucount');
     } catch (_) {}
   }
 

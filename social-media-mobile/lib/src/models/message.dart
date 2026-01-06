@@ -60,20 +60,37 @@ class Message {
   }
 
   factory Message.fromJson(Map<String, dynamic> json) {
+    // Debug logging
+    print('[MESSAGE] 📨 Parsing message JSON: id=${json['id']}, clientMessageId=${json['clientMessageId']}, senderId=${json['senderId']}');
+
+    // Determine message status
+    MessageStatus status = MessageStatus.sent;
+    
+    // If client message ID is present and server ID is 0, it's still sending (optimistic)
+    final serverId = json['id'] as int? ?? 0;
+    final clientId = (json['messageId'] ?? json['clientMessageId'])?.toString();
+    
+    if (serverId == 0 && clientId != null) {
+      status = MessageStatus.sending;
+      print('[MESSAGE] 📤 Status: SENDING (optimistic)');
+    } else if (json['isRead'] == true) {
+      status = MessageStatus.read;
+      print('[MESSAGE] 📖 Status: READ');
+    } else {
+      status = MessageStatus.sent;
+      print('[MESSAGE] ✅ Status: SENT');
+    }
+
     return Message(
-      id: json['id'] as int? ?? 0,
-      clientMessageId: (json['messageId'] ?? json['clientMessageId'])?.toString(),
+      id: serverId,
+      clientMessageId: clientId,
       senderId: json['senderId'] as int? ?? 0,
       senderName: json['senderName'] as String? ?? 'Unknown',
       senderProfilePic: json['senderProfilePictureUrl'] as String?,
       recipientId: (json['receiverId'] as int?) ?? (json['recipientId'] as int?) ?? 0,
       content: json['content'] as String? ?? '',
       mediaUrl: json['mediaUrl'] as String?,
-      status: (json['status'] != null)
-          ? (json['status'] == 'sending'
-              ? MessageStatus.sending
-              : (json['status'] == 'read' ? MessageStatus.read : MessageStatus.sent))
-          : ((json['id'] as int? ?? 0) == 0 ? MessageStatus.sending : MessageStatus.sent),
+      status: status,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
           : DateTime.now().toUtc(),
@@ -82,6 +99,24 @@ class Message {
           ? DateTime.parse(json['readAt'] as String)
           : (json['read_at'] != null ? DateTime.parse(json['read_at'] as String) : null),
     );
+  }
+
+  /// Convert message to JSON for sending to server
+  Map<String, dynamic> toJson() {
+    return {
+      'id': id,
+      'clientMessageId': clientMessageId,
+      'senderId': senderId,
+      'senderName': senderName,
+      'senderProfilePictureUrl': senderProfilePic,
+      'receiverId': recipientId,
+      'content': content,
+      'mediaUrl': mediaUrl,
+      'status': status.toString().split('.').last,
+      'createdAt': createdAt.toIso8601String(),
+      'isRead': isRead,
+      'readAt': readAt?.toIso8601String(),
+    };
   }
 
   String get timeAgo {

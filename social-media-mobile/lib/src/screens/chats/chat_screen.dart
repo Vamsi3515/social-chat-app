@@ -241,33 +241,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     _messageController.clear();
 
     try {
-      // DO NOT check global websocket connection here. Sending is gated by per-chat subscription.
-
-      final chatId = widget.conversation.userId; // using other user's id as chatId
-      final clientMessageId = '${_currentUserId}_${DateTime.now().millisecondsSinceEpoch}';
-
-      // Always attempt send; do not block based on websocket connection state.
-
-      // Create optimistic message and add to stream (UI updates from stream only)
-      final optimistic = Message(
-        id: 0,
-        clientMessageId: clientMessageId,
-        senderId: _currentUserId,
-        senderName: '',
-        senderProfilePic: null,
-        recipientId: widget.conversation.userId,
-        content: messageText,
-        mediaUrl: null,
-        createdAt: DateTime.now().toUtc(),
-        isRead: false,
+      print('\n\n🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴');
+      print('[SENDER] [Chat] 📤 SENDING MESSAGE');
+      print('[SENDER] [Chat]  ├─ To userId: ${widget.conversation.userId}');
+      print('[SENDER] [Chat]  ├─ From userId: $_currentUserId');
+      print('[SENDER] [Chat]  ├─ Text: "$messageText"');
+      print('[SENDER] [Chat]  ├─ WebSocket connected: ${_webSocketService.isConnected}');
+      print('[SENDER] [Chat]  └─ ChatStore: ${_webSocketService.chatStore != null ? "✅ initialized" : "❌ NULL"}');
+      print('🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴\n');
+      
+      // Send message via new WebSocket service with optimistic updates
+      final clientMessageId = _webSocketService.sendChatMessage(
+        widget.conversation.userId,
+        messageText,
       );
-
-      _webSocketService.addOptimisticMessage(chatId, optimistic);
-
-      // Send MESSAGE_SEND; when server broadcasts MESSAGE_RECEIVED the stream will deliver it and replace optimistic
-      await _webSocketService.sendChatMessage(chatId, widget.conversation.userId, messageText, clientMessageId, DateTime.now().toUtc());
-      print('[Chat] MESSAGE_SEND sent clientId=$clientMessageId');
+      print('[SENDER] [Chat] ✅ Message queued: clientId=$clientMessageId');
+      print('🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴\n');
     } catch (e) {
+      print('[Chat] ❌ Send failed: $e\n');
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
           content: Text('Failed to send message: $e'),

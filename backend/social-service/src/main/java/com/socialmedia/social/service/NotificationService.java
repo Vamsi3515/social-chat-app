@@ -23,7 +23,7 @@ public class NotificationService {
     public void deleteNotification(Long notificationId, Long userId) {
         Notification n = notificationRepository.findById(notificationId)
             .orElseThrow(() -> new RuntimeException("Notification not found"));
-        if (!n.getRecipientId().equals(userId)) {
+        if (!n.getUserId().equals(userId)) {
             throw new RuntimeException("Unauthorized to delete this notification");
         }
         notificationRepository.delete(n);
@@ -34,13 +34,13 @@ public class NotificationService {
     private final UserProfileService userProfileService;
 
     @Transactional
-    public NotificationResponse createNotification(Long recipientId, String type, Long actorId, Long targetId, String body) {
+    public NotificationResponse createNotification(Long userId, String type, Long actorId, Long targetId, String content) {
         Notification n = new Notification();
-        n.setRecipientId(recipientId);
+        n.setUserId(userId);
         n.setType(type);
         n.setActorId(actorId);
         n.setTargetId(targetId);
-        n.setBody(body);
+        n.setContent(content);
         n.setIsRead(false);
 
         Notification saved = notificationRepository.save(n);
@@ -48,14 +48,14 @@ public class NotificationService {
         NotificationResponse resp = mapToResponse(saved);
 
         // publish to user-specific STOMP destination
-        messagingTemplate.convertAndSendToUser(recipientId.toString(), "/queue/notifications", resp);
+        messagingTemplate.convertAndSendToUser(userId.toString(), "/queue/notifications", resp);
 
         return resp;
     }
 
     @Transactional(readOnly = true)
-    public Page<NotificationResponse> getNotifications(Long recipientId, Pageable pageable) {
-        Page<Notification> page = notificationRepository.findByRecipientIdOrderByCreatedAtDesc(recipientId, pageable);
+    public Page<NotificationResponse> getNotifications(Long userId, Pageable pageable) {
+        Page<Notification> page = notificationRepository.findByUserIdOrderByCreatedAtDesc(userId, pageable);
         List<NotificationResponse> list = page.getContent().stream().map(this::mapToResponse).collect(Collectors.toList());
         return new PageImpl<>(list, pageable, page.getTotalElements());
     }
@@ -68,7 +68,7 @@ public class NotificationService {
         // enrich with actor profile info if available
         if (n.getActorId() != null) {
             try {
-                var profiles = userProfileService.getUserProfilesByIds(java.util.List.of(n.getActorId()), n.getRecipientId());
+                var profiles = userProfileService.getUserProfilesByIds(java.util.List.of(n.getActorId()), n.getUserId());
                 if (profiles != null && !profiles.isEmpty()) {
                     UserSearchResult p = profiles.get(0);
                     r.setActorUsername(p.getUsername());
@@ -81,7 +81,7 @@ public class NotificationService {
             }
         }
         r.setTargetId(n.getTargetId());
-        r.setBody(n.getBody());
+        r.setContent(n.getContent());
         r.setIsRead(n.getIsRead());
         r.setCreatedAt(n.getCreatedAt());
         return r;

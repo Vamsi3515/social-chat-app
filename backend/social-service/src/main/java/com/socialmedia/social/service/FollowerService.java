@@ -39,8 +39,8 @@ public class FollowerService {
 
         // notify the followed user
         if (!followingId.equals(followerId)) {
-            String body = "started following you";
-            notificationService.createNotification(followingId, "FOLLOW", followerId, followingId, body);
+            String content = "started following you";
+            notificationService.createNotification(followingId, "FOLLOW", followerId, followingId, content);
         }
     }
     
