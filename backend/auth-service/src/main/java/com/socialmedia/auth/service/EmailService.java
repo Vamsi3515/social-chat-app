@@ -236,4 +236,41 @@ public class EmailService {
             log.error("Failed to send comment notification to: {}", toEmail, e);
         }
     }
+    
+    @Async
+    public void sendOtpEmail(String toEmail, String otp) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping OTP email to {}", toEmail);
+            return;
+        }
+        try {
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(toEmail);
+            message.setSubject("Your Email Verification Code - Social Chat App");
+            
+            message.setText(String.format("""
+                Hi,
+                
+                Your email verification code is:
+                
+                %s
+                
+                This code will expire in 10 minutes.
+                
+                If you didn't request this code, please ignore this email or contact support if you have concerns.
+                
+                Do not share this code with anyone.
+                
+                Best regards,
+                Social Chat Team
+                """, otp));
+            
+            mailSender.send(message);
+            log.info("OTP email sent to: {}", toEmail);
+            
+        } catch (Exception e) {
+            log.error("Failed to send OTP email to: {}", toEmail, e);
+        }
+    }
 }

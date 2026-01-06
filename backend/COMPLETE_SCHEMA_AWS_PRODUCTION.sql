@@ -82,6 +82,26 @@ CREATE TABLE IF NOT EXISTS password_reset_token (
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
 -- ============================================
+-- OTP VERIFICATION (Added Jan 6, 2026)
+-- ============================================
+
+-- OTP Verifications table for email verification during signup
+CREATE TABLE IF NOT EXISTS otp_verifications (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    email VARCHAR(255) NOT NULL UNIQUE,
+    otp VARCHAR(4) NOT NULL COMMENT '4-digit OTP code (0000-9999)',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    expires_at DATETIME NOT NULL COMMENT 'OTP expiry time (10 minutes from creation)',
+    is_used BOOLEAN NOT NULL DEFAULT FALSE COMMENT 'Whether OTP has been verified and used',
+    attempts INT NOT NULL DEFAULT 0 COMMENT 'Number of resend attempts (max 5)',
+    
+    INDEX idx_email (email),
+    INDEX idx_expires_at (expires_at),
+    INDEX idx_is_used (is_used),
+    UNIQUE KEY uk_email_unused (email, is_used)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Stores OTP codes for email verification during signup process';
+
+-- ============================================
 -- SOCIAL PROFILE EXTENSIONS
 -- ============================================
 
@@ -554,6 +574,39 @@ BEGIN
     LIMIT p_limit OFFSET p_offset;
 END//
 
+-- Cleanup expired OTP records (Added Jan 6, 2026)
+CREATE PROCEDURE sp_cleanup_expired_otps()
+BEGIN
+    DECLARE affected_rows INT;
+    
+    DELETE FROM otp_verifications
+    WHERE expires_at < NOW() 
+    AND is_used = TRUE;
+    
+    SET affected_rows = ROW_COUNT();
+    SELECT CONCAT('Cleaned up ', affected_rows, ' expired OTP records') AS cleanup_status;
+END//
+
+-- Check OTP status for an email (Added Jan 6, 2026)
+CREATE PROCEDURE sp_check_otp_status(IN p_email VARCHAR(255))
+BEGIN
+    SELECT 
+        id,
+        email,
+        is_used,
+        attempts,
+        CASE 
+            WHEN NOW() > expires_at THEN 'EXPIRED'
+            WHEN is_used = TRUE THEN 'USED'
+            ELSE 'VALID'
+        END AS otp_status,
+        TIMESTAMPDIFF(MINUTE, NOW(), expires_at) AS minutes_remaining
+    FROM otp_verifications
+    WHERE email = p_email
+    ORDER BY created_at DESC
+    LIMIT 1;
+END//
+
 DELIMITER ;
 
 -- ============================================
@@ -567,7 +620,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) ENGINE=InnoDB;
 
 INSERT INTO schema_version (version, description) VALUES 
-('2.0.1', 'Production schema with signup fixes - Added is_private & is_verified to users table - Jan 6, 2026')
+('2.0.2', 'Production schema with OTP verification - Added otp_verifications table for email verification - Jan 6, 2026')
 ON DUPLICATE KEY UPDATE version=version;
 
 -- ============================================
@@ -604,10 +657,11 @@ SECURITY RECOMMENDATIONS:
 -- MIGRATION SUMMARY (Jan 6, 2026 - Updated)
 -- ============================================
 /*
-TABLES CREATED: 19
+TABLES CREATED: 20
 - users (with is_private, is_verified, is_online, last_seen_at)
 - user_roles
 - password_reset_token
+- otp_verifications (NEW - Email OTP verification)
 - user_profile_extensions (with show_read_receipts, show_activity_status)
 - posts
 - post_images
@@ -619,7 +673,7 @@ TABLES CREATED: 19
 - follow_requests
 - blocked_users
 - messages (with media_url, client_message_id, read_at)
-- chat_deletions (NEW - WhatsApp fix)
+- chat_deletions (WhatsApp fix)
 - notifications
 - call_logs
 - schema_version
@@ -632,11 +686,14 @@ VIEWS CREATED: 3
 TRIGGERS CREATED: 8
 - Automatic counter updates for likes, comments, shares, saves
 
-PROCEDURES CREATED: 1
+PROCEDURES CREATED: 3
 - sp_get_user_feed
+- sp_cleanup_expired_otps (NEW)
+- sp_check_otp_status (NEW)
 
 KEY FEATURES:
 ✓ Complete social media platform schema
+✓ Email OTP verification for signup (is_verified field)
 ✓ Real-time chat with message history
 ✓ WhatsApp-like chat deletion (per-user)
 ✓ Online status tracking with is_online & last_seen_at
@@ -649,12 +706,15 @@ KEY FEATURES:
 ✓ Optimized indexes for performance
 ✓ Idempotent (safe to run multiple times)
 ✓ AWS RDS compatible
+✓ Automated OTP cleanup procedures
 
 LATEST CHANGES (Jan 6, 2026):
-- Added is_private & is_verified columns to users table
-- Added corresponding indexes for query optimization
-- Fixed signup flow to properly set privacy & verification defaults
-- Updated schema version to 2.0.1
+- Added otp_verifications table for email-based signup verification
+- 4-digit OTP codes with 10-minute validity
+- Resend attempt tracking (max 5 attempts)
+- Added OTP cleanup and status check stored procedures
+- All OTP records have proper indexes for performance
+- Updated schema version to 2.0.2
 */
 
 -- END OF SCHEMA

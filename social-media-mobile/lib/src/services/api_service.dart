@@ -443,6 +443,76 @@ class ApiService {
     }
   }
 
+  /// Send OTP to email for verification
+  static Future<Map<String, dynamic>> sendOtp({required String email}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/send-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'email': email}),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'Failed to send OTP';
+      if (response.statusCode == 400) {
+        fallback = 'Invalid email address';
+      } else if (response.statusCode == 429) {
+        fallback = 'Too many OTP requests. Please try again later';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
+  /// Verify OTP code
+  static Future<Map<String, dynamic>> verifyOtp({
+    required String email,
+    required String otp,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/verify-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'email': email,
+        'otp': otp,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'OTP verification failed';
+      if (response.statusCode == 400) {
+        fallback = 'Invalid or expired OTP';
+      } else if (response.statusCode == 404) {
+        fallback = 'OTP not found. Please request a new one';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      return {'success': false, 'message': message};
+    }
+  }
+
+  /// Resend OTP to email
+  static Future<Map<String, dynamic>> resendOtp({required String email}) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/resend-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'email': email}),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'Failed to resend OTP';
+      if (response.statusCode == 429) {
+        fallback = 'Too many requests. Please try again later';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
   static Future<Map<String, dynamic>> getMyProfile() async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');

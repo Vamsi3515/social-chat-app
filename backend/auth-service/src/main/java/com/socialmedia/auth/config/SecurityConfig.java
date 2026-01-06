@@ -28,7 +28,9 @@ public class SecurityConfig {
                 .authorizeHttpRequests(requests -> requests
                 .requestMatchers(
                         "/register", "/login", "/api/auth/register", "/api/auth/login",
-                        "/refresh", "/health", "/actuator/**",
+                        "/auth/send-otp", "/auth/verify-otp", "/auth/resend-otp",
+                        "/send-otp", "/verify-otp", "/resend-otp",
+                        "/error", "/refresh", "/health", "/actuator/**",
                         "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html"
                 ).permitAll()
                 .anyRequest().authenticated()

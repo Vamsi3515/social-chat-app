@@ -6,6 +6,7 @@ import '../../components/two_step_card.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
 import '../../state/app_state_manager.dart';
+import 'otp_screen.dart';
 
 class SignupScreen extends ConsumerStatefulWidget {
   const SignupScreen({super.key});
@@ -60,6 +61,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with SingleTickerPr
     final email = _emailCtrl.text.trim();
     final pass = _passwordCtrl.text;
     final snack = ScaffoldMessenger.of(context);
+    
     if (full.isEmpty || user.isEmpty || email.isEmpty || pass.isEmpty) {
       snack.showSnackBar(const SnackBar(content: Text('Please fill all fields')));
       return;
@@ -68,17 +70,52 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with SingleTickerPr
       snack.showSnackBar(const SnackBar(content: Text('Password must be at least 6 characters')));
       return;
     }
+    
     setState(() => _isLoading = true);
+    
     try {
-      await ApiService.register(user, email, pass, full);
-      snack.showSnackBar(const SnackBar(content: Text('Account created successfully')));
-      // Use AppStateManager instead of GoRouter
-      ref.read(appStateProvider.notifier).goToAuthenticated();
+      // Send OTP to email first
+      final otpResponse = await ApiService.sendOtp(email: email);
+      
+      if (otpResponse['success'] == true) {
+        snack.showSnackBar(
+          const SnackBar(content: Text('OTP sent to your email')),
+        );
+        
+        // Navigate to OTP verification screen
+        // Pass user data without creating account yet
+        if (mounted) {
+          Navigator.of(context).push(
+            MaterialPageRoute(
+              builder: (_) => OtpScreen(
+                email: email,
+                username: user,
+                fullName: full,
+                password: pass,
+              ),
+            ),
+          );
+        }
+      } else {
+        snack.showSnackBar(
+          SnackBar(
+            content: Text(
+              otpResponse['message'] ?? 'Failed to send OTP',
+            ),
+          ),
+        );
+      }
     } catch (e) {
       final msg = e.toString().replaceFirst('Exception: ', '');
-      snack.showSnackBar(SnackBar(content: Text(msg.isNotEmpty ? msg : 'Signup failed')));
+      snack.showSnackBar(
+        SnackBar(
+          content: Text(msg.isNotEmpty ? msg : 'Failed to send OTP'),
+        ),
+      );
     } finally {
-      setState(() => _isLoading = false);
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
