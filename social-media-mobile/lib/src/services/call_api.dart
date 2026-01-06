@@ -27,7 +27,7 @@ class CallApi {
     return null;
   }
 
-  // Log a call start or end. Example payload: {"callerId":1, "calleeId":2, "type":"video", "status":"started"}
+  // Log a call (initiated, rejected, ended, etc)
   static Future<bool> logCall(Map<String, dynamic> payload) async {
     final uri = Uri.parse(ApiConfig.callLogEndpoint);
     try {
@@ -67,4 +67,26 @@ class CallApi {
     }
     return [];
   }
+
+  // Update call status (rejected, ended, etc)
+  static Future<bool> updateCallStatus(int callId, String status, {int duration = 0}) async {
+    final uri = Uri.parse('${ApiConfig.callLogEndpoint}/$callId/status');
+    try {
+      final token = await ApiService.getToken();
+      final headers = {'Content-Type': 'application/json'};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final payload = {
+        'status': status,
+        'duration': duration,
+      };
+
+      final res = await http.put(uri, body: json.encode(payload), headers: headers);
+      if (res.statusCode == 200) return true;
+      print('[CallApi] updateCallStatus failed: ${res.statusCode} ${res.body}');
+      return false;
+    } catch (e) {
+      print('[CallApi] updateCallStatus exception: $e');
+      return false;
+    }  }
 }

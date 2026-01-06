@@ -33,6 +33,7 @@ class _CallScreenState extends State<CallScreen> {
   bool _remoteVideoMuted = false;
   bool _speakerOn = true;
   bool _switchingCamera = false;
+  bool _showLocalPrimary = false;
   String? _errorMsg;
   Stopwatch? _callTimer;
   late final ValueNotifier<Duration> _callDuration;
@@ -217,12 +218,6 @@ class _CallScreenState extends State<CallScreen> {
       CallStateManager().endCall();
     } catch (_) {}
 
-    // Log call ended
-    await CallApi.logCall({
-      'status': 'ended',
-      'channel': widget.channelName,
-    });
-
     // Subscriptions canceled; Agora cleanup is performed by CallStateManager.
     _acceptSub?.cancel();
     _rejectSub?.cancel();
@@ -261,6 +256,99 @@ class _CallScreenState extends State<CallScreen> {
       setState(() => _switchingCamera = true);
       await _agoraService!.engine!.switchCamera();
       setState(() => _switchingCamera = false);
+    }
+  }
+
+  void _togglePrimary() {
+    setState(() => _showLocalPrimary = !_showLocalPrimary);
+  }
+
+  Widget _buildPrimaryVideo() {
+    final isPrimaryLocal = _showLocalPrimary || _remoteUid == 0;
+    if (_agoraService?.engine == null) {
+      return const Center(child: Text('Initializing...'));
+    }
+
+    if (isPrimaryLocal) {
+      return AgoraVideoView(
+        controller: VideoViewController(
+          rtcEngine: _agoraService!.engine!,
+          canvas: const VideoCanvas(uid: 0),
+        ),
+      );
+    }
+
+    if (_remoteUid != 0) {
+      return AgoraVideoView(
+        controller: VideoViewController.remote(
+          rtcEngine: _agoraService!.engine!,
+          canvas: VideoCanvas(uid: _remoteUid),
+          connection: RtcConnection(channelId: widget.channelName),
+        ),
+      );
+    }
+
+    if (_remoteVideoMuted) {
+      return Container(
+        color: Colors.black,
+        child: const Center(
+          child: Text(
+            'Remote video off',
+            style: TextStyle(color: Colors.white70),
+          ),
+        ),
+      );
+    }
+
+    return const Center(child: Text('Waiting for remote...'));
+  }
+
+  Widget _buildSecondaryVideo() {
+    final isPrimaryLocal = _showLocalPrimary || _remoteUid == 0;
+    if (_agoraService?.engine == null) {
+      return Container(color: Colors.black12);
+    }
+
+    // Secondary shows the opposite of primary when possible
+    if (isPrimaryLocal) {
+      // Secondary should be remote view if available, otherwise placeholder
+      if (_remoteUid != 0) {
+        return AgoraVideoView(
+          controller: VideoViewController.remote(
+            rtcEngine: _agoraService!.engine!,
+            canvas: VideoCanvas(uid: _remoteUid),
+            connection: RtcConnection(channelId: widget.channelName),
+          ),
+        );
+      }
+      if (_remoteVideoMuted) {
+        return Container(
+          color: Colors.black,
+          child: const Center(
+            child: Text(
+              'Remote video off',
+              style: TextStyle(color: Colors.white70, fontSize: 12),
+            ),
+          ),
+        );
+      }
+      return Container(
+        color: Colors.black,
+        child: const Center(
+          child: Text(
+            'Waiting...',
+            style: TextStyle(color: Colors.white70, fontSize: 12),
+          ),
+        ),
+      );
+    } else {
+      // Primary is remote; secondary shows local preview
+      return AgoraVideoView(
+        controller: VideoViewController(
+          rtcEngine: _agoraService!.engine!,
+          canvas: const VideoCanvas(uid: 0),
+        ),
+      );
     }
   }
 
@@ -312,43 +400,20 @@ class _CallScreenState extends State<CallScreen> {
                       child: widget.isVideo
                           ? Stack(
                               children: [
-                                if (_remoteUid != 0 &&
-                                    _agoraService?.engine != null)
-                                  AgoraVideoView(
-                                    controller: VideoViewController.remote(
-                                      rtcEngine: _agoraService!.engine!,
-                                      canvas: VideoCanvas(uid: _remoteUid),
-                                      connection: RtcConnection(
-                                          channelId: widget.channelName),
-                                    ),
-                                  )
-                                else if (_remoteVideoMuted)
-                                  Container(
-                                    color: Colors.black,
-                                    child: const Center(
-                                      child: Text(
-                                        'Remote video off',
-                                        style: TextStyle(color: Colors.white70),
-                                      ),
-                                    ),
-                                  )
-                                else
-                                  const Center(
-                                      child: Text('Waiting for remote...')),
-                                Align(
-                                  alignment: Alignment.topLeft,
-                                  child: SizedBox(
-                                    width: 120,
-                                    height: 160,
-                                    child: GestureDetector(
-                                      onTap: _switchCamera,
-                                      child: AbsorbPointer(
-                                        absorbing: _switchingCamera,
-                                        child: AgoraVideoView(
-                                          controller: VideoViewController(
-                                            rtcEngine: _agoraService!.engine!,
-                                            canvas: const VideoCanvas(uid: 0),
-                                          ),
+                                Positioned.fill(child: _buildPrimaryVideo()),
+                                Positioned(
+                                  top: 12,
+                                  left: 12,
+                                  child: GestureDetector(
+                                    onTap: _togglePrimary,
+                                    child: AbsorbPointer(
+                                      absorbing: _switchingCamera,
+                                      child: SizedBox(
+                                        width: 120,
+                                        height: 160,
+                                        child: ClipRRect(
+                                          borderRadius: BorderRadius.circular(8),
+                                          child: _buildSecondaryVideo(),
                                         ),
                                       ),
                                     ),

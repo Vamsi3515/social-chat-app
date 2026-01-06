@@ -16,11 +16,12 @@ public class CallLog {
     private Long callerId;
     private Long calleeId;
     private String type; // audio|video
-    private String status; // started|ended
+    private String status; // initiated|accepted|rejected|ended|missed
     private String channel;
     private Long duration; // duration in seconds
     private String recordingUrl;
     private Instant createdAt = Instant.now();
+    private Instant updatedAt = Instant.now();
 
     public CallLog() {}
 
@@ -40,17 +41,25 @@ public class CallLog {
     public void setType(String type) { this.type = type; }
 
     public String getStatus() { return status; }
-    public void setStatus(String status) { this.status = status; }
+    public void setStatus(String status) { 
+        this.status = status; 
+        this.updatedAt = Instant.now();
+    }
 
     public String getChannel() { return channel; }
     public void setChannel(String channel) { this.channel = channel; }
 
     public Long getDuration() { return duration; }
-    public void setDuration(Long duration) { this.duration = duration; }
+    public void setDuration(Long duration) { 
+        this.duration = duration;
+        this.updatedAt = Instant.now();
+    }
 
     public String getRecordingUrl() { return recordingUrl; }
     public void setRecordingUrl(String recordingUrl) { this.recordingUrl = recordingUrl; }
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
-}
+
+    public Instant getUpdatedAt() { return updatedAt; }
+    public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }

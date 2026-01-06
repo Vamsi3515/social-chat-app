@@ -3,6 +3,7 @@ import 'package:permission_handler/permission_handler.dart';
 
 import '../services/agora_service.dart';
 import '../services/call_api.dart';
+import '../services/api_service.dart';
 
 /// Global call state enum
 enum CallState { idle, outgoingCalling, incomingRinging, inCall, ended }
@@ -112,6 +113,10 @@ class CallStateManager extends ChangeNotifier {
       _agoraUid = uid;
       print('[CallStateManager] 🎥 Generated Agora UID: $uid');
 
+      final myUserId = await ApiService.getUserId() ?? 0;
+      final callerId = (payload['fromUserId'] as int?) ?? myUserId;
+      final calleeId = (payload['toUserId'] as int?) ?? (payload['otherUserId'] as int?) ?? 0;
+
       print('[CallStateManager] 🎥 Fetching Agora token for channel=$channel uid=$uid');
       final tokenResp = await CallApi.fetchAgoraToken(channel, uid);
       if (tokenResp == null) {
@@ -146,16 +151,6 @@ class CallStateManager extends ChangeNotifier {
       final initEndTime = DateTime.now();
       final totalDuration = initEndTime.difference(initStartTime);
       print('[CallStateManager] ✅ Total Agora init time: ${totalDuration.inMilliseconds}ms');
-
-      // Log call started via CallApi if desired by other parts of app.
-      try {
-        await CallApi.logCall({
-          'calleeId': payload['toUserId'] ?? payload['otherUserId'] ?? payload['calleeId'],
-          'type': isVideo ? 'video' : 'audio',
-          'status': 'started',
-          'channel': channel,
-        });
-      } catch (_) {}
     } catch (e) {
       print('[CallStateManager] _initAgoraForPayload failed: $e');
     }

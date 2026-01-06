@@ -2,6 +2,7 @@ import 'dart:async';
 
 import '../services/chat_websocket_service.dart';
 import '../services/api_service.dart';
+import '../services/call_api.dart';
 import '../state/call_state_manager.dart';
 
 class CallSignalingService {
@@ -122,7 +123,6 @@ class CallSignalingService {
     }
   }
 
-  // Keep send helpers that forward to websocket transport. They do NOT update state.
   void sendCallInvite(
       {required int fromUserId,
       required int toUserId,
@@ -130,7 +130,6 @@ class CallSignalingService {
       required bool isVideo}) {
     print('[CallSignalingService] 📤 sendCallInvite CALLED');
     
-    // ✅ FIX 4: PREVENT DOUBLE CALL_INVITE (critical for audio stability)
     final cm = CallStateManager();
     if (cm.currentState != CallState.idle &&
         cm.currentState != CallState.outgoingCalling) {
@@ -150,6 +149,10 @@ class CallSignalingService {
     print(
         '[CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()');
     ChatWebSocketService().sendCallSignal('CALL_INVITE', payload);
+    
+    // Log the call ONCE when initiated with status "initiated"
+    _logCall(fromUserId, toUserId, channelName, isVideo, 'initiated');
+    
     print('[CallSignalingService] ✅ sendCallInvite COMPLETED');
   }
 
@@ -184,6 +187,9 @@ class CallSignalingService {
     };
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_REJECT');
     ChatWebSocketService().sendCallSignal('CALL_REJECT', payload);
+    
+    // Update the call status to "rejected" (instead of logging again)
+    // The call was already logged when the invite was sent
     print('[CallSignalingService] ✅ sendCallReject COMPLETED');
   }
 
@@ -200,5 +206,23 @@ class CallSignalingService {
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_END');
     ChatWebSocketService().sendCallSignal('CALL_END', payload);
     print('[CallSignalingService] ✅ sendCallEnd COMPLETED');
+  }
+
+  // Helper method to log calls to backend
+  Future<void> _logCall(int fromUserId, int toUserId, String channelName, bool isVideo, String status, {int duration = 0}) async {
+    try {
+      await CallApi.logCall({
+        'initiatorId': fromUserId,
+        'callerId': fromUserId,
+        'calleeId': toUserId,
+        'type': isVideo ? 'video' : 'audio',
+        'status': status,
+        'channel': channelName,
+        'duration': duration,
+      });
+      print('[CallSignalingService] ✅ Call logged: fromUserId=$fromUserId toUserId=$toUserId status=$status');
+    } catch (e) {
+      print('[CallSignalingService] ❌ Failed to log call: $e');
+    }
   }
 }

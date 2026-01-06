@@ -34,7 +34,7 @@ public class CallsController {
     }
 
     @PostMapping
-    @Operation(summary = "Log call start/stop. Requires authentication.")
+    @Operation(summary = "Log call start. Requires authentication.")
     public ResponseEntity<CallLog> logCall(@RequestAttribute("userId") Long userId, @RequestBody CallLog payload) {
         if (userId == null) return ResponseEntity.status(401).build();
         // Ensure the callerId matches authenticated user for security
@@ -44,18 +44,47 @@ public class CallsController {
             return ResponseEntity.status(403).build();
         }
         payload.setInitiatorId(userId);
-        // If status is 'ended' and duration field is missing, set default 0
-        if ("ended".equalsIgnoreCase(payload.getStatus()) && payload.getDuration() == null) {
-            payload.setDuration(0L);
+        // Set default status if not provided
+        if (payload.getStatus() == null || payload.getStatus().isEmpty()) {
+            payload.setStatus("initiated");
         }
         CallLog saved = callLogRepository.save(payload);
         return ResponseEntity.ok(saved);
     }
 
-    @GetMapping("/history")
-    @Operation(summary = "Get call history for the authenticated user. Returns both incoming and outgoing calls, most recent first.")
-    public ResponseEntity<?> getCallHistory(@RequestAttribute("userId") Long userId) {
+    @PutMapping("/{callId}/status")
+    @Operation(summary = "Update call status (rejected, accepted, ended, missed). Requires authentication.")
+    public ResponseEntity<CallLog> updateCallStatus(
+            @PathVariable Long callId,
+            @RequestAttribute("userId") Long userId,
+            @RequestBody Map<String, Object> updateRequest) {
         if (userId == null) return ResponseEntity.status(401).build();
-        return ResponseEntity.ok(callLogRepository.findCallLogsForUser(userId));
-    }
-}
+        
+        var callOptional = callLogRepository.findById(callId);
+        if (callOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        CallLog call = callOptional.get();
+        
+        // Only allow callers to update their own calls
+        if (!call.getCallerId().equals(userId) && !call.getCalleeId().equals(userId)) {
+            return ResponseEntity.status(403).build();
+        }
+        
+        // Update status
+        String newStatus = updateRequest.get("status") as String;
+        if (newStatus != null && !newStatus.isEmpty()) {
+            call.setStatus(newStatus);
+        }
+        
+        // Update duration if provided
+        Object durationObj = updateRequest.get("duration");
+        if (durationObj != null) {
+            if (durationObj instanceof Number) {
+                call.setDuration(((Number) durationObj).longValue());
+            }
+        }
+        
+        CallLog updated = callLogRepository.save(call);
+        return ResponseEntity.ok(updated);
