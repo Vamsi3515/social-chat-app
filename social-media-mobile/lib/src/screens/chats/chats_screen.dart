@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/material.dart';
 import '../../models/message.dart';
 import '../../services/api_service.dart';
+import '../../services/chat_websocket_service.dart';
 import 'package:provider/provider.dart';
 import '../../state/chat_store.dart';
 import 'chat_screen.dart';
@@ -28,14 +29,35 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   bool _isLoading = false;
   bool _selectionMode = false;
   final Set<int> _selectedUserIds = {};
+  late ChatWebSocketService _webSocketService;
 
   @override
   void initState() {
     super.initState();
+    _webSocketService = ChatWebSocketService();
     _conversationsFuture = _loadConversations();
     _initProfile();
     _searchController.addListener(_filterConversations);
-    // Invite handling moved to global CallOverlayManager
+    
+    // Listen for new conversation notifications
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _webSocketService.subscribeToNotifications(_handleNotification);
+    });
+  }
+
+  void _handleNotification(Map<String, dynamic> notification) {
+    final type = notification['type'] as String? ?? '';
+    
+    if (type == 'new_conversation') {
+      final userId = notification['userId'] as int? ?? 0;
+      if (userId > 0) {
+        print('[ChatsScreen] Received new conversation notification for user $userId');
+        // Refresh conversations to show the new chat
+        setState(() {
+          _conversationsFuture = _loadConversations();
+        });
+      }
+    }
   }
 
   Future<void> _initProfile() async {
@@ -123,6 +145,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     _searchController.dispose();
+    _webSocketService.unsubscribeFromNotifications(_handleNotification);
     super.dispose();
   }
 

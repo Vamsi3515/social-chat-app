@@ -16,4 +16,5 @@ public class MessageRequest {
     private String content;
     
     private String mediaUrl;
-}
+    
+    private String clientMessageId;}

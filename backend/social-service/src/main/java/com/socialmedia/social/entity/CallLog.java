@@ -22,6 +22,10 @@ public class CallLog {
     private String recordingUrl;
     private Instant createdAt = Instant.now();
     private Instant updatedAt = Instant.now();
+    
+    // Deletion flags - soft delete for specific users
+    private Boolean deletedForCaller = false;
+    private Boolean deletedForCallee = false;
 
     public CallLog() {}
 
@@ -63,3 +67,10 @@ public class CallLog {
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public Boolean getDeletedForCaller() { return deletedForCaller; }
+    public void setDeletedForCaller(Boolean deletedForCaller) { this.deletedForCaller = deletedForCaller; }
+
+    public Boolean getDeletedForCallee() { return deletedForCallee; }
+    public void setDeletedForCallee(Boolean deletedForCallee) { this.deletedForCallee = deletedForCallee; }
+}

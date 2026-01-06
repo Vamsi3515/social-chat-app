@@ -97,6 +97,15 @@ public class MessageController {
         return ResponseEntity.noContent().build();
     }
 
+    @PostMapping("/messages/conversation/{otherUserId}/restore")
+    @ResponseBody
+    public ResponseEntity<Void> restoreConversation(
+            @PathVariable Long otherUserId,
+            @RequestAttribute("userId") Long userId) {
+        messageService.restoreConversation(userId, otherUserId);
+        return ResponseEntity.ok().build();
+    }
+
     @MessageMapping("/chat.send")
     public void sendMessageViaWebSocket(
             @Payload MessageRequest request,

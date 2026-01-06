@@ -3,8 +3,10 @@ package com.socialmedia.social.service;
 import com.socialmedia.social.dto.ConversationResponse;
 import com.socialmedia.social.dto.MessageRequest;
 import com.socialmedia.social.dto.MessageResponse;
+import com.socialmedia.social.entity.ChatDeletion;
 import com.socialmedia.social.entity.Message;
 import com.socialmedia.social.entity.UserProfile;
+import com.socialmedia.social.repository.ChatDeletionRepository;
 import com.socialmedia.social.repository.MessageRepository;
 import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
@@ -25,6 +27,7 @@ public class MessageService {
 
     private final MessageRepository messageRepository;
     private final UserProfileRepository userProfileRepository;
+    private final ChatDeletionRepository chatDeletionRepository;
     private final SimpMessagingTemplate messagingTemplate;
 
     @Transactional
@@ -34,6 +37,7 @@ public class MessageService {
         message.setReceiverId(request.getReceiverId());
         message.setContent(request.getContent());
         message.setMediaUrl(request.getMediaUrl());
+        message.setClientMessageId(request.getClientMessageId());
         
         // Get sender details for the response
         UserProfile sender = userProfileRepository.findByUserId(senderId).orElse(null);
@@ -59,6 +63,32 @@ public class MessageService {
         } catch (Exception e) {
             System.out.println("[MessageService] Error sending via WebSocket: " + e.getMessage());
             e.printStackTrace();
+        }
+
+        // Send a new conversation notification if this is the first message
+        try {
+            // Check if recipient has deleted this conversation, if so restore it
+            if (chatDeletionRepository.hasUserDeletedConversation(request.getReceiverId(), senderId)) {
+                restoreConversation(request.getReceiverId(), senderId);
+                System.out.println("[MessageService] Auto-restored conversation for recipient " + request.getReceiverId());
+            }
+            
+            // Send notification about new/existing conversation
+            java.util.Map<String, Object> conversationNotification = new java.util.HashMap<>();
+            conversationNotification.put("type", "new_conversation");
+            conversationNotification.put("userId", senderId);
+            conversationNotification.put("username", sender != null ? sender.getUsername() : "Unknown");
+            conversationNotification.put("profilePictureUrl", sender != null ? sender.getProfilePictureUrl() : null);
+            conversationNotification.put("timestamp", java.time.LocalDateTime.now());
+            
+            messagingTemplate.convertAndSendToUser(
+                request.getReceiverId().toString(),
+                "/queue/notifications",
+                conversationNotification
+            );
+            System.out.println("[MessageService] New conversation notification sent to user " + request.getReceiverId());
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error sending conversation notification: " + e.getMessage());
         }
         
         return response;
@@ -157,6 +187,11 @@ public class MessageService {
         List<ConversationResponse> conversations = new ArrayList<>();
         
         for (Long partnerId : conversationPartners) {
+            // Check if this conversation has been deleted by the current user
+            if (chatDeletionRepository.hasUserDeletedConversation(userId, partnerId)) {
+                continue; // Skip this conversation
+            }
+            
             UserProfile partner = userProfileRepository.findByUserId(partnerId).orElse(null);
             if (partner == null) continue;
             
@@ -219,6 +254,31 @@ public class MessageService {
 
     @Transactional
     public void deleteConversation(Long userId, Long otherUserId) {
-        messageRepository.deleteConversationBetween(userId, otherUserId);
+        // Instead of deleting messages, create a chat deletion record
+        ChatDeletion deletion = new ChatDeletion();
+        deletion.setUserId(userId);
+        deletion.setOtherUserId(otherUserId);
+        
+        try {
+            chatDeletionRepository.save(deletion);
+            System.out.println("[MessageService] Conversation deleted for user " + userId + " with user " + otherUserId);
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error recording chat deletion: " + e.getMessage());
+            // Even if recording fails, don't fail the operation
+        }
+    }
+
+    @Transactional
+    public void restoreConversation(Long userId, Long otherUserId) {
+        // Remove the deletion record to restore the conversation
+        try {
+            java.util.Optional<ChatDeletion> deletion = chatDeletionRepository.findByUserIdAndOtherUserId(userId, otherUserId);
+            if (deletion.isPresent()) {
+                chatDeletionRepository.delete(deletion.get());
+                System.out.println("[MessageService] Conversation restored for user " + userId + " with user " + otherUserId);
+            }
+        } catch (Exception e) {
+            System.out.println("[MessageService] Error restoring conversation: " + e.getMessage());
+        }
     }
 }

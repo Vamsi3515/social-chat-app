@@ -300,6 +300,38 @@ class ChatWebSocketService {
 
       // Handle typing events and control frames that may arrive on the user queue
       final type = (data is Map<String, dynamic>) ? (data['type'] as String? ?? '') : '';
+      
+      // Handle new conversation notifications
+      if (type == 'new_conversation') {
+        try {
+          final userIdDynamic = data['userId'];
+          final userId = (userIdDynamic is int) ? userIdDynamic : int.tryParse(userIdDynamic?.toString() ?? '0') ?? 0;
+          final username = data['username'] as String? ?? 'Unknown';
+          final profilePictureUrl = data['profilePictureUrl'] as String?;
+          
+          print('[NEW_CONV] notification from userId=$userId username=$username');
+          
+          // Notify all listeners about the new conversation
+          for (var listener in _notificationListeners) {
+            try {
+              listener({
+                'type': 'new_conversation',
+                'userId': userId,
+                'username': username,
+                'profilePictureUrl': profilePictureUrl,
+                'timestamp': data['timestamp'] ?? DateTime.now().toUtc().toIso8601String(),
+              });
+            } catch (e) {
+              print('[NEW_CONV] listener error: $e');
+            }
+          }
+          return;
+        } catch (e, st) {
+          print('[NEW_CONV] parse_error: $e\n$st');
+          return;
+        }
+      }
+      
       // Handle MESSAGE_READ (read receipts) frames
       if (type == 'MESSAGE_READ') {
         try {

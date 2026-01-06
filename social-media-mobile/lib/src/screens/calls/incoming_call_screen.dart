@@ -3,6 +3,9 @@ import '../../services/call_signaling_service.dart';
 import '../../state/call_state_manager.dart';
 import '../../screens/call_screen.dart';
 import '../../services/api_service.dart';
+import '../../services/call_api.dart';
+import '../../services/chat_websocket_service.dart';
+import '../../models/call_history.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 
 class IncomingCallScreen extends StatefulWidget {
@@ -102,10 +105,56 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
                       final myId = _myUserId != 0
                           ? _myUserId
                           : await ApiService.getUserId();
+                      
+                      print('[IncomingCallScreen] ❌ Reject button pressed - rejecting call');
+                      
+                      // Send CALL_REJECT signal
                       CallSignalingService().sendCallReject(
                           fromUserId: myId ?? 0,
                           toUserId: fromUserId,
                           channelName: channel);
+                      
+                      // Update the call status in database
+                      try {
+                        print('[IncomingCallScreen] 📝 Fetching calls to find call ID for channel: $channel');
+                        final calls = await CallApi.fetchCallHistory();
+                        
+                        // Find the incoming call matching this channel (should have status "initiated" from caller)
+                        CallHistory? targetCall;
+                        for (final call in calls) {
+                          if (call.channel == channel && call.status.toLowerCase() == 'initiated') {
+                            targetCall = call;
+                            break;
+                          }
+                        }
+                        
+                        if (targetCall != null) {
+                          print('[IncomingCallScreen] ✅ Found call ID: ${targetCall.id} for channel: $channel');
+                          final success = await CallApi.updateCallStatus(targetCall.id, 'rejected', duration: 0);
+                          if (success) {
+                            print('[IncomingCallScreen] ✅ Call status updated to rejected');
+                            
+                            // Notify all listeners that call history changed
+                            print('[IncomingCallScreen] 📡 Broadcasting CALL_HISTORY_UPDATED notification');
+                            try {
+                              ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
+                                'type': 'CALL_STATUS_CHANGED',
+                                'callId': targetCall.id,
+                                'status': 'rejected',
+                              });
+                            } catch (e) {
+                              print('[IncomingCallScreen] ⚠️ Failed to broadcast: $e');
+                            }
+                          } else {
+                            print('[IncomingCallScreen] ❌ Failed to update call status');
+                          }
+                        } else {
+                          print('[IncomingCallScreen] ⚠️ Call not found in history for channel: $channel');
+                        }
+                      } catch (e) {
+                        print('[IncomingCallScreen] ⚠️ Error updating call status: $e');
+                      }
+                      
                       try {
                         CallStateManager().endCall();
                       } catch (_) {}

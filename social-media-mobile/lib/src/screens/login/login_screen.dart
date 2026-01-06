@@ -131,7 +131,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                       mainAxisSize: MainAxisSize.min,
                       children: <Widget>[
                         const SizedBox(height: 8),
-                        const AppLogo(size: 86),
+                        const AppLogo(size: 86, logoType: 'ico'),
                         const SizedBox(height: 12),
                         Text('SocialChat', style: Theme.of(context).textTheme.headlineSmall?.copyWith(color: AppColors.primary, fontWeight: FontWeight.w700)),
                         const SizedBox(height: 8),

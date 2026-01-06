@@ -299,6 +299,16 @@ class ChatStore extends ChangeNotifier {
     }
   }
 
+  /// Ensure a conversation exists for a user (called when new conversation notification arrives)
+  /// This creates an empty conversation if it doesn't exist, so it appears in the chat list
+  void ensureConversation(int otherUserId) {
+    if (!_messagesByUser.containsKey(otherUserId)) {
+      _messagesByUser[otherUserId] = [];
+      print('[CHATSTORE] ensureConversation created empty conversation with $otherUserId');
+      notifyListeners();
+    }
+  }
+
   /// Clear all state (for logout or testing)
   void clear() {
     _messagesByUser.clear();

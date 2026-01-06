@@ -840,6 +840,21 @@ extension _MediaWidgets on _ChatDetailScreenState {
       isVideo: isVideo,
     );
     print('[ChatScreen] ✅ sendCallInvite sent successfully');
+    
+    // Broadcast a notification that call history should be refreshed
+    // This allows the Calls tab to update automatically without manual refresh
+    print('[ChatScreen] 📡 Broadcasting call made notification via WebSocket');
+    try {
+      ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
+        'type': 'NEW_CALL_MADE',
+        'fromUserId': callerId,
+        'toUserId': toUserId,
+        'channel': channel,
+        'isVideo': isVideo,
+      });
+    } catch (e) {
+      print('[ChatScreen] ⚠️ Could not broadcast call history update: $e');
+    }
   }
 
   Widget _buildReadReceipt(Message msg) {

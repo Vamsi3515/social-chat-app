@@ -37,7 +37,7 @@ class _GetStartedScreenState extends ConsumerState<GetStartedScreen> {
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,
             children: <Widget>[
-              const AppLogo(size: 110),
+              const AppLogo(size: 110, logoType: 'ico'),
               const SizedBox(height: 28),
               Text(
                 'Welcome to Social Chat',

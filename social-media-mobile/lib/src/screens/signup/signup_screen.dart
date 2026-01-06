@@ -104,7 +104,7 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with SingleTickerPr
                       child: Column(
                         mainAxisSize: MainAxisSize.min,
                         children: <Widget>[
-                          const AppLogo(size: 92),
+                          const AppLogo(size: 92, logoType: 'ico'),
                           const SizedBox(height: 18),
                           Text(
                             'SocialChat',

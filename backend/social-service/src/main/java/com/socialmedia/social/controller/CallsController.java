@@ -73,7 +73,7 @@ public class CallsController {
         }
         
         // Update status
-        String newStatus = updateRequest.get("status") as String;
+        String newStatus = (String) updateRequest.get("status");
         if (newStatus != null && !newStatus.isEmpty()) {
             call.setStatus(newStatus);
         }
@@ -87,4 +87,39 @@ public class CallsController {
         }
         
         CallLog updated = callLogRepository.save(call);
-        return ResponseEntity.ok(updated);
+        return ResponseEntity.ok(updated);    }
+
+    @GetMapping("/history")
+    @Operation(summary = "Get call history for the authenticated user. Returns both incoming and outgoing calls, most recent first.")
+    public ResponseEntity<?> getCallHistory(@RequestAttribute("userId") Long userId) {
+        if (userId == null) return ResponseEntity.status(401).build();
+        return ResponseEntity.ok(callLogRepository.findCallLogsForUser(userId));
+    }
+
+    @DeleteMapping("/{callId}")
+    @Operation(summary = "Delete a call from history for the authenticated user (soft delete). Requires authentication.")
+    public ResponseEntity<?> deleteCall(
+            @PathVariable Long callId,
+            @RequestAttribute("userId") Long userId) {
+        if (userId == null) return ResponseEntity.status(401).build();
+        
+        var callOptional = callLogRepository.findById(callId);
+        if (callOptional.isEmpty()) {
+            return ResponseEntity.notFound().build();
+        }
+        
+        CallLog call = callOptional.get();
+        
+        // Only allow caller or callee to delete their own call history
+        if (call.getCallerId().equals(userId)) {
+            call.setDeletedForCaller(true);
+        } else if (call.getCalleeId().equals(userId)) {
+            call.setDeletedForCallee(true);
+        } else {
+            return ResponseEntity.status(403).build();
+        }
+        
+        CallLog updated = callLogRepository.save(call);
+        return ResponseEntity.ok(Map.of("message", "Call deleted successfully", "callId", callId));
+    }
+}

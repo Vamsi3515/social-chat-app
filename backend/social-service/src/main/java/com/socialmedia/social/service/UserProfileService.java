@@ -202,12 +202,6 @@ public class UserProfileService {
             System.out.println("Setting isPrivate to: " + request.getIsPrivate());
             profile.setIsPrivate(request.getIsPrivate());
         }
-        if (request.getShowReadReceipts() != null) {
-            profile.setShowReadReceipts(request.getShowReadReceipts());
-        }
-        if (request.getShowActivityStatus() != null) {
-            profile.setShowActivityStatus(request.getShowActivityStatus());
-        }
         
         UserProfile updatedProfile = userProfileRepository.save(profile);
         System.out.println("\n[PROFILE SAVED TO DATABASE]");
@@ -296,8 +290,6 @@ public class UserProfileService {
         response.setDateOfBirth(profile.getDateOfBirth());
         response.setIsPrivate(profile.getIsPrivate());
         response.setIsVerified(profile.getIsVerified());
-        response.setShowReadReceipts(profile.getShowReadReceipts());
-        response.setShowActivityStatus(profile.getShowActivityStatus());
         response.setCreatedAt(profile.getCreatedAt());
         response.setUpdatedAt(profile.getUpdatedAt());
         

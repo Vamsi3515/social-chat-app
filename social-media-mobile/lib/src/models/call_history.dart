@@ -38,8 +38,16 @@ class CallHistory {
       typeEnum = CallType.audio;
     }
 
+    // Parse ID - CRITICAL for multi-select deletion
+    final idValue = json['id'];
+    final id = idValue is int ? idValue : (idValue == null ? -1 : int.tryParse(idValue.toString()) ?? -1);
+    
+    if (id <= 0) {
+      print('[CallHistory] ⚠️ WARNING: Invalid ID found in response: $json');
+    }
+
     return CallHistory(
-      id: json['id'] as int? ?? 0,
+      id: id,
       initiatorId: json['initiatorId'] as int? ?? 0,
       callerId: json['callerId'] as int? ?? 0,
       calleeId: json['calleeId'] is int ? json['calleeId'] as int : (json['calleeId'] == null ? 0 : int.tryParse(json['calleeId'].toString()) ?? 0),

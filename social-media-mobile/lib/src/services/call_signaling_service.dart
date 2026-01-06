@@ -211,7 +211,9 @@ class CallSignalingService {
   // Helper method to log calls to backend
   Future<void> _logCall(int fromUserId, int toUserId, String channelName, bool isVideo, String status, {int duration = 0}) async {
     try {
-      await CallApi.logCall({
+      print('[CallSignalingService] 📝 _logCall STARTING: fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo status=$status');
+      
+      final payload = {
         'initiatorId': fromUserId,
         'callerId': fromUserId,
         'calleeId': toUserId,
@@ -219,8 +221,17 @@ class CallSignalingService {
         'status': status,
         'channel': channelName,
         'duration': duration,
-      });
-      print('[CallSignalingService] ✅ Call logged: fromUserId=$fromUserId toUserId=$toUserId status=$status');
+      };
+      
+      print('[CallSignalingService] 📝 Payload: $payload');
+      
+      final result = await CallApi.logCall(payload);
+      
+      if (result != null) {
+        print('[CallSignalingService] ✅ Call logged successfully: id=${result['id']} fromUserId=$fromUserId toUserId=$toUserId status=$status');
+      } else {
+        print('[CallSignalingService] ⚠️ Call logging returned null (network/backend error)');
+      }
     } catch (e) {
       print('[CallSignalingService] ❌ Failed to log call: $e');
     }
