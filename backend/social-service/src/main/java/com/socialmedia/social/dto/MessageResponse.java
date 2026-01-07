@@ -20,5 +20,6 @@ public class MessageResponse {
     private Boolean isRead;
     private LocalDateTime readAt;
     private LocalDateTime createdAt;
+    private String clientMessageId;  // ← Echo back client's optimistic ID for reconciliation
 }
 
