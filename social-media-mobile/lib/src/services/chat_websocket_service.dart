@@ -173,14 +173,20 @@ class ChatWebSocketService {
       return;
     }
 
+    print('[ChatWebSocketService] 📨 SUBSCRIBING to $topic...');
+    
     _stompClient.subscribe(
       destination: topic,
-      callback: _onMessageReceived,
+      callback: (frame) {
+        print('[ChatWebSocketService] 🔔 SUBSCRIPTION CALLBACK FIRED for $topic');
+        print('[ChatWebSocketService] Frame: ${frame.toString()}');
+        _onMessageReceived(frame);
+      },
       headers: {'id': 'sub-messages', 'ack': 'auto'},
     );
     
     _activeSubscriptions.add(topic);
-    print('[ChatWebSocketService] Subscribed to $topic');
+    print('[ChatWebSocketService] ✅ Subscribed to $topic');
   }
 
   /// Subscribe to typing indicators: /user/queue/typing

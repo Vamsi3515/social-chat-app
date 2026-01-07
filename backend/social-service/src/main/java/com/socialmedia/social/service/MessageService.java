@@ -244,6 +244,7 @@ public class MessageService {
         response.setIsRead(message.getIsRead());
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
+        response.setClientMessageId(message.getClientMessageId());  // ← Echo back client ID for reconciliation
         
         // Fetch sender details
         try {

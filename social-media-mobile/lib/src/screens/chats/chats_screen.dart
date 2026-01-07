@@ -39,10 +39,23 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
     _initProfile();
     _searchController.addListener(_filterConversations);
     
+    // Listen for ChatStore changes (new messages arriving)
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.addListener(_onChatStoreChanged);
+      } catch (_) {}
+    });
+    
     // Listen for new conversation notifications
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _webSocketService.subscribeToNotifications(_handleNotification);
     });
+  }
+
+  void _onChatStoreChanged() {
+    // When ChatStore changes (new message arrives), rebuild to show updated conversations
+    // This triggers the Consumer<ChatStore> to rebuild
   }
 
   void _handleNotification(Map<String, dynamic> notification) {
@@ -145,6 +158,10 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     _searchController.dispose();
+    try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      chatStore.removeListener(_onChatStoreChanged);
+    } catch (_) {}
     _webSocketService.unsubscribeFromNotifications(_handleNotification);
     super.dispose();
   }
@@ -219,96 +236,99 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
               ),
             ),
             Expanded(
-              child: FutureBuilder<List<Conversation>>(
-                future: _conversationsFuture,
-                builder: (context, snapshot) {
-                  if (snapshot.connectionState == ConnectionState.waiting) {
-                    return const Center(child: CircularProgressIndicator());
-                  }
+              child: Consumer<ChatStore>(
+                builder: (context, chatStore, _) {
+                  return FutureBuilder<List<Conversation>>(
+                    future: _conversationsFuture,
+                    builder: (context, snapshot) {
+                      if (snapshot.connectionState == ConnectionState.waiting) {
+                        return const Center(child: CircularProgressIndicator());
+                      }
 
-                  if (snapshot.hasError) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Text('Error: ${snapshot.error}'),
-                          const SizedBox(height: 16),
-                          ElevatedButton(
-                            onPressed: () {
-                              setState(() {
-                                _conversationsFuture = _loadConversations();
-                              });
-                            },
-                            child: const Text('Retry'),
+                      if (snapshot.hasError) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Text('Error: ${snapshot.error}'),
+                              const SizedBox(height: 16),
+                              ElevatedButton(
+                                onPressed: () {
+                                  setState(() {
+                                    _conversationsFuture = _loadConversations();
+                                  });
+                                },
+                                child: const Text('Retry'),
+                              ),
+                            ],
                           ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  if (_filteredConversations.isEmpty) {
-                    return Center(
-                      child: Column(
-                        mainAxisAlignment: MainAxisAlignment.center,
-                        children: [
-                          Icon(Icons.message, size: 64, color: Colors.grey[400]),
-                          const SizedBox(height: 16),
-                          Text(
-                            _searchController.text.isEmpty 
-                              ? 'No conversations yet'
-                              : 'No conversations found',
-                            style: TextStyle(color: Colors.grey[600], fontSize: 16),
-                          ),
-                        ],
-                      ),
-                    );
-                  }
-
-                  return ListView.builder(
-                    padding: const EdgeInsets.only(bottom: 90),
-                    itemCount: _filteredConversations.length,
-                    itemBuilder: (context, index) {
-                      final conv = _filteredConversations[index];
-                      // Use ChatStore for live values (unread, online, last message)
-                      return Consumer<ChatStore>(builder: (context, chatStore, child) {
-                        final otherId = conv.userId;
-                        final unread = chatStore.unreadCountForConversation(otherId);
-                        final online = chatStore.isUserOnline(otherId);
-                        final msgs = chatStore.messagesForUser(otherId);
-                        final lastMsg = msgs.isNotEmpty ? msgs.last : null;
-                        final lastPreview = lastMsg?.content ?? conv.lastMessagePreview;
-                        final timeAgo = lastMsg != null ? lastMsg.timeAgo : conv.timeAgo;
-
-                        return ConversationListItem(
-                          conversation: conv,
-                          selectionMode: _selectionMode,
-                          selected: _selectedUserIds.contains(conv.userId),
-                          unreadCount: unread,
-                          isOnline: online,
-                          lastMessagePreview: lastPreview,
-                          timeAgo: timeAgo,
-                          onTap: () {
-                            if (_selectionMode) {
-                              _toggleSelection(conv);
-                            } else {
-                              Navigator.push(
-                                context,
-                                MaterialPageRoute(
-                                  builder: (context) => ChatDetailScreen(
-                                    conversation: conv,
-                                  ),
-                                ),
-                              ).then((_) {
-                                // Refresh conversations after returning from chat
-                                setState(() {
-                                  _conversationsFuture = _loadConversations();
-                                });
-                              });
-                            }
-                          },
-                          onLongPress: () => _toggleSelection(conv),
                         );
-                      });
+                      }
+                      if (_filteredConversations.isEmpty) {
+                        return Center(
+                          child: Column(
+                            mainAxisAlignment: MainAxisAlignment.center,
+                            children: [
+                              Icon(Icons.message, size: 64, color: Colors.grey[400]),
+                              const SizedBox(height: 16),
+                              Text(
+                                _searchController.text.isEmpty 
+                                  ? 'No conversations yet'
+                                  : 'No conversations found',
+                                style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                              ),
+                            ],
+                          ),
+                        );
+                      }
+
+                      return ListView.builder(
+                        padding: const EdgeInsets.only(bottom: 90),
+                        itemCount: _filteredConversations.length,
+                        itemBuilder: (context, index) {
+                          final conv = _filteredConversations[index];
+                          // Use ChatStore for live values (unread, online, last message)
+                          return Consumer<ChatStore>(builder: (context, chatStore, child) {
+                            final otherId = conv.userId;
+                            final unread = chatStore.unreadCountForConversation(otherId);
+                            final online = chatStore.isUserOnline(otherId);
+                            final msgs = chatStore.messagesForUser(otherId);
+                            final lastMsg = msgs.isNotEmpty ? msgs.last : null;
+                            final lastPreview = lastMsg?.content ?? conv.lastMessagePreview;
+                            final timeAgo = lastMsg != null ? lastMsg.timeAgo : conv.timeAgo;
+
+                            return ConversationListItem(
+                              conversation: conv,
+                              selectionMode: _selectionMode,
+                              selected: _selectedUserIds.contains(conv.userId),
+                              unreadCount: unread,
+                              isOnline: online,
+                              lastMessagePreview: lastPreview,
+                              timeAgo: timeAgo,
+                              onTap: () {
+                                if (_selectionMode) {
+                                  _toggleSelection(conv);
+                                } else {
+                                  Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => ChatDetailScreen(
+                                        conversation: conv,
+                                      ),
+                                    ),
+                                  ).then((_) {
+                                    // Refresh conversations after returning from chat
+                                    setState(() {
+                                      _conversationsFuture = _loadConversations();
+                                    });
+                                  });
+                                }
+                              },
+                              onLongPress: () => _toggleSelection(conv),
+                            );
+                          });
+                        },
+                      );
                     },
                   );
                 },
