@@ -410,7 +410,7 @@ class ConversationListItem extends StatelessWidget {
                     width: 56,
                     height: 56,
                     decoration: BoxDecoration(
-                      color: selected ? Colors.green.withOpacity(0.2) : Colors.transparent,
+                      color: selected ? Colors.green.withValues(alpha: 0.2) : Colors.transparent,
                       shape: BoxShape.circle,
                       border: Border.all(color: selected ? Colors.green : Colors.grey.shade300),
                     ),

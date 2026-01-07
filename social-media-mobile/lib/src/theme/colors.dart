@@ -11,4 +11,6 @@ class AppColors {
   static const Color muted = Color(0xFF7A86A6);
   static const Color success = Color(0xFF00C48C);
   static const Color danger = Color(0xFFFF5252);
+  static const Color border = Color(0xFFE0E0E0);
+  static const Color inputBackground = Color(0xFFF5F5F5);
 }

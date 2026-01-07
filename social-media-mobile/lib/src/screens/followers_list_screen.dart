@@ -128,7 +128,7 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBack();
         }

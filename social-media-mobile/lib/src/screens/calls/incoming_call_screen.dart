@@ -43,9 +43,9 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> {
     final channel = payload['channelName'] as String? ?? '';
     final isVideo = payload['isVideo'] as bool? ?? true;
 
-    return Scaffold(
-      backgroundColor: Colors.black87,
-      body: SafeArea(
+    return Container(
+      color: Colors.black87,
+      child: SafeArea(
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

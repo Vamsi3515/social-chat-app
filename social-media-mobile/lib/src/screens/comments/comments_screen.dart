@@ -305,7 +305,7 @@ class _CommentTileState extends State<_CommentTile> {
                         Text(
                           widget.comment.timeAgo,
                           style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
+                            color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
                           ),
                         ),
                         const SizedBox(width: 16),
@@ -322,7 +322,7 @@ class _CommentTileState extends State<_CommentTile> {
                               Text(
                                 _likesCount > 0 ? _likesCount.toString() : 'Like',
                                 style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                                  color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                                 ),
                               ),
                             ],
@@ -334,7 +334,7 @@ class _CommentTileState extends State<_CommentTile> {
                           child: Text(
                             'Reply',
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                             ),
                           ),
                         ),
@@ -458,7 +458,7 @@ class _ReplyTileState extends State<_ReplyTile> {
                       widget.reply.timeAgo,
                       style: theme.textTheme.bodySmall?.copyWith(
                         fontSize: 11,
-                        color: theme.textTheme.bodySmall?.color?.withOpacity(0.6),
+                        color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.6),
                       ),
                     ),
                     const SizedBox(width: 12),
@@ -476,7 +476,7 @@ class _ReplyTileState extends State<_ReplyTile> {
                             _likesCount > 0 ? _likesCount.toString() : 'Like',
                             style: theme.textTheme.bodySmall?.copyWith(
                               fontSize: 11,
-                              color: theme.textTheme.bodySmall?.color?.withOpacity(0.7),
+                              color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
                             ),
                           ),
                         ],

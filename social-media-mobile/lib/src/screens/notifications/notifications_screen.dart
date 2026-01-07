@@ -158,7 +158,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBack();
         }

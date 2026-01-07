@@ -17,7 +17,7 @@ class SearchBox extends StatelessWidget {
         ),
         child: Row(
           children: [
-            Icon(Icons.search, color: theme.iconTheme.color?.withOpacity(0.7)),
+            Icon(Icons.search, color: theme.iconTheme.color?.withValues(alpha: 0.7)),
             const SizedBox(width: 8),
             Expanded(
               child: Text(hint, style: TextStyle(color: theme.textTheme.bodyMedium?.color)),

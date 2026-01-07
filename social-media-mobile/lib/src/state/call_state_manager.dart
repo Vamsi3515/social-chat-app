@@ -67,12 +67,6 @@ class CallStateManager extends ChangeNotifier {
     _update(CallState.ended, activeCallPayload);
     // Perform Agora cleanup asynchronously.
     _cleanupAgora();
-    
-    // Auto-transition from ended → idle after 500ms so UI goes back to main screens
-    Future.delayed(const Duration(milliseconds: 500), () {
-      print('[CallStateManager] 📵 Auto-resetting from ended → idle');
-      reset();
-    });
   }
 
   void reset() {

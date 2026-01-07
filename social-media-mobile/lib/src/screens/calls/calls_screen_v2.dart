@@ -1,13 +1,12 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
+import 'package:go_router/go_router.dart';
 import '../../models/call_history.dart';
 import '../../models/user_profile.dart';
 import '../../services/call_api.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../screens/call_screen.dart';
-import '../../state/call_state_manager.dart';
-import '../../services/call_signaling_service.dart';
 
 /// New simplified CallsScreen that displays call history like WhatsApp
 /// Status indicators:
@@ -27,15 +26,11 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
   final Map<int, UserProfile> _profileCache = {};
   int? _myUserId;
   StreamSubscription? _callUpdateSubscription;
-  
-  // Multi-select deletion state
-  bool _selectionMode = false;
-  Set<int> _selectedCallIds = {};
 
   @override
   void initState() {
     super.initState();
-    // Initialize the future immediately
+    // Initialize _futureCallHistory immediately (not waiting for getUserId)
     _futureCallHistory = CallApi.fetchCallHistory();
     _loadInitialData();
     _listenForCallUpdates();
@@ -56,7 +51,7 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
           final type = notification['type'] as String? ?? '';
           
           // When a call is updated (rejected, ended, etc), refresh the list
-          if (type == 'CALL_REJECT' || type == 'CALL_END' || type == 'CALL_ACCEPT' || type == 'CALL_HISTORY_UPDATED') {
+          if (type == 'CALL_REJECT' || type == 'CALL_END' || type == 'CALL_ACCEPT') {
             print('[CallsScreenV2] 🔄 Received $type, refreshing call history');
             if (mounted) {
               Future.delayed(const Duration(milliseconds: 500), () {
@@ -94,35 +89,15 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
 
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
-      appBar: _selectionMode 
-        ? AppBar(
-            title: Text('${_selectedCallIds.length} selected'),
-            backgroundColor: primary.withOpacity(0.1),
-            actions: [
-              if (_selectedCallIds.isNotEmpty)
-                IconButton(
-                  icon: const Icon(Icons.delete),
-                  tooltip: 'Delete selected calls',
-                  onPressed: _deleteSelectedCalls,
-                ),
-              IconButton(
-                icon: const Icon(Icons.close),
-                onPressed: _exitSelectionMode,
-              ),
-            ],
-          )
-        : null,
       body: SafeArea(
         child: Column(
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            if (!_selectionMode) ...[
-              Padding(
-                padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
-                child: Text('Calls', style: TextStyle(color: primary, fontSize: 26, fontWeight: FontWeight.w800)),
-              ),
-              const Divider(height: 1),
-            ],
+            Padding(
+              padding: const EdgeInsets.fromLTRB(18, 18, 18, 8),
+              child: Text('Calls', style: TextStyle(color: primary, fontSize: 26, fontWeight: FontWeight.w800)),
+            ),
+            const Divider(height: 1),
             Expanded(
               child: RefreshIndicator(
                 onRefresh: _refresh,
@@ -164,9 +139,6 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
                      (call.status.toLowerCase() == 'ended' && call.duration == 0);
     final isRejected = call.status.toLowerCase() == 'rejected';
 
-    // Debug logging
-    print('[CallsScreenV2] Call ID=${call.id} myUserId=$_myUserId callerId=${call.callerId} calleeId=${call.calleeId} status=${call.status} duration=${call.duration} isOutgoing=$isOutgoing isMissed=$isMissed isRejected=$isRejected');
-
     return FutureBuilder<UserProfile?>(
       future: _getUserProfile(otherUserId),
       builder: (context, profileSnap) {
@@ -194,7 +166,7 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
               const SizedBox(width: 6),
               Expanded(
                 child: Text(
-                  '${_formatTimeAgo(call.createdAt)}',
+                  '$statusText • ${_formatTimeAgo(call.createdAt)}',
                   overflow: TextOverflow.ellipsis,
                   maxLines: 1,
                   style: TextStyle(
@@ -204,30 +176,11 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
               ),
             ],
           ),
-          trailing: _selectionMode
-            ? Checkbox(
-                value: _selectedCallIds.contains(call.id),
-                onChanged: (_) => _toggleSelection(call.id),
-              )
-            : Row(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  IconButton(
-                    icon: const Icon(Icons.call, size: 20),
-                    color: theme.colorScheme.primary,
-                    tooltip: 'Audio call',
-                    onPressed: () => _startCall(context, otherUserId, false),
-                  ),
-                  IconButton(
-                    icon: const Icon(Icons.videocam, size: 20),
-                    color: theme.colorScheme.primary,
-                    tooltip: 'Video call',
-                    onPressed: () => _startCall(context, otherUserId, true),
-                  ),
-                ],
-              ),
-          onLongPress: () => _enterSelectionMode(call.id),
-          onTap: _selectionMode ? () => _toggleSelection(call.id) : null,
+          trailing: IconButton(
+            icon: Icon(Icons.call, color: theme.colorScheme.primary),
+            onPressed: () => _startCall(context, otherUserId, false),
+          ),
+          onTap: () {},
         );
       },
     );
@@ -248,23 +201,33 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
     ThemeData theme,
   ) {
     if (isOutgoing) {
-      // Outgoing call (I initiated it) - ALL are green (answered, rejected, unanswered)
+      // Outgoing call
       return (Icons.north_east, Colors.green);
     } else {
-      // Incoming call (They initiated it)
+      // Incoming call
       if (isMissed) {
-        // They called but I didn't answer - RED
-        return (Icons.south_west, Colors.red);
+        return (Icons.south_west, Colors.red); // Missed incoming call
+      } else if (isRejected) {
+        return (Icons.south_west, Colors.grey); // Rejected incoming call
       } else {
-        // They called and I answered or rejected - BLUE/Normal
-        return (Icons.south_west, const Color(0xFF2196F3)); // Material Blue
+        return (Icons.south_west, Colors.blue); // Answered incoming call
       }
     }
   }
 
   String _getStatusText(bool isOutgoing, bool isMissed, bool isRejected, CallHistory call) {
-    // Status text removed - status is indicated by arrow icons and colors
-    return '';
+    if (isOutgoing) {
+      return call.type == CallType.video ? 'Outgoing video call' : 'Outgoing audio call';
+    } else {
+      if (isMissed) {
+        return call.type == CallType.video ? 'Missed video call' : 'Missed audio call';
+      } else if (isRejected) {
+        return 'Rejected call';
+      } else {
+        final durationLabel = call.duration > 0 ? _formatDuration(Duration(seconds: call.duration)) : '';
+        return 'Incoming ${call.type == CallType.video ? 'video call' : 'audio call'} $durationLabel'.trim();
+      }
+    }
   }
 
   Future<UserProfile?> _getUserProfile(int? userId) async {
@@ -284,9 +247,6 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
 
   Future<void> _refresh() async {
     if (mounted) {
-      // Reload user ID in case it changed
-      _myUserId = await ApiService.getUserId();
-      
       setState(() {
         _futureCallHistory = CallApi.fetchCallHistory();
       });
@@ -294,47 +254,20 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
   }
 
   void _startCall(BuildContext context, int? userId, bool video) {
-    print('[CallsScreenV2] 📞 _startCall CLICKED video=$video toUserId=$userId myUserId=$_myUserId');
-    if (userId == null || _myUserId == null) {
-      print('[CallsScreenV2] ❌ userId or myUserId is null');
-      return;
-    }
-    
+    if (userId == null || _myUserId == null) return;
+
+    // Navigate to call screen
     final callerId = _myUserId!;
     final channel = 'chat_${callerId}_$userId';
-    print('[CallsScreenV2] 📞 channel=$channel callerId=$callerId');
 
-    final cm = CallStateManager();
-    print('[CallsScreenV2] 📞 current state=${cm.currentState}');
-    
-    // Only initiate an outgoing call if manager is currently idle.
-    if (cm.currentState != CallState.idle) {
-      print('[CallsScreenV2] ❌ NOT IN IDLE STATE, cannot start call');
-      return;
-    }
-
-    final payload = {
-      'fromUserId': callerId,
-      'toUserId': userId,
-      'channelName': channel,
-      'isVideo': video,
-    };
-    print('[CallsScreenV2] 📞 payload=$payload');
-
-    // Update state first, then send invite. Per rules: do NOT navigate or start Agora here.
-    print('[CallsScreenV2] 📞 calling cm.setOutgoingCall()');
-    cm.setOutgoingCall(payload);
-    print('[CallsScreenV2] 📞 calling CallSignalingService().sendCallInvite()');
-    CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
-    print('[CallsScreenV2] ✅ sendCallInvite sent successfully');
-    
-    // Refresh call history after call is logged (for sender to see their own call immediately)
-    Future.delayed(const Duration(milliseconds: 300), () {
-      if (mounted) {
-        print('[CallsScreenV2] 🔄 Refreshing call history after outgoing call');
-        _refresh();
-      }
-    });
+    context.push(
+      '/call',
+      extra: {
+        'otherUserId': userId,
+        'channelName': channel,
+        'isVideo': video,
+      },
+    );
   }
 
   String _getInitials(String name) {
@@ -367,75 +300,5 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
     if (h > 0) return '${h}h ${m}m';
     if (m > 0) return '${m}m ${s}s';
     return '${s}s';
-  }
-
-  // Multi-select deletion methods
-  void _enterSelectionMode(int callId) {
-    setState(() {
-      _selectionMode = true;
-      _selectedCallIds = {callId};
-    });
-  }
-
-  void _exitSelectionMode() {
-    setState(() {
-      _selectionMode = false;
-      _selectedCallIds.clear();
-    });
-  }
-
-  void _toggleSelection(int callId) {
-    setState(() {
-      if (_selectedCallIds.contains(callId)) {
-        _selectedCallIds.remove(callId);
-        if (_selectedCallIds.isEmpty) {
-          _selectionMode = false;
-        }
-      } else {
-        _selectedCallIds.add(callId);
-      }
-    });
-  }
-
-  Future<void> _deleteSelectedCalls() async {
-    print('[CallsScreenV2] 🗑️ DELETE: Selected IDs = $_selectedCallIds');
-    
-    final confirmed = await showDialog<bool>(
-      context: context,
-      builder: (context) => AlertDialog(
-        title: const Text('Delete calls?'),
-        content: Text('Delete ${_selectedCallIds.length} call(s) from your history?'),
-        actions: [
-          TextButton(onPressed: () => Navigator.pop(context, false), child: const Text('Cancel')),
-          TextButton(
-            onPressed: () => Navigator.pop(context, true),
-            child: const Text('Delete', style: TextStyle(color: Colors.red)),
-          ),
-        ],
-      ),
-    );
-
-    if (confirmed == true) {
-      print('[CallsScreenV2] 🗑️ Confirmed deletion of ${_selectedCallIds.length} calls');
-      
-      // Delete each selected call
-      for (final callId in _selectedCallIds) {
-        print('[CallsScreenV2] 🗑️ Deleting call ID: $callId');
-        final success = await CallApi.deleteCall(callId);
-        if (!success) {
-          if (mounted) {
-            ScaffoldMessenger.of(context).showSnackBar(
-              SnackBar(content: Text('Failed to delete call $callId')),
-            );
-          }
-        } else {
-          print('[CallsScreenV2] ✅ Successfully deleted call ID: $callId');
-        }
-      }
-
-      // Exit selection mode and refresh
-      _exitSelectionMode();
-      _refresh();
-    }
   }
 }

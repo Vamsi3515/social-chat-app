@@ -31,10 +31,13 @@ class _CustomAppShellState extends State<CustomAppShell> {
   Widget build(BuildContext context) {
     return Consumer<NavigationStateManager>(
       builder: (context, navState, _) {
-        return WillPopScope(
-          onWillPop: () async {
-            print('[AppShell] Back pressed, auth state: ${navState.authState}');
-            return _handleBackButton(navState);
+        return PopScope(
+          canPop: false,
+          onPopInvokedWithResult: (didPop, result) async {
+            if (!didPop) {
+              print('[AppShell] Back pressed, auth state: ${navState.authState}');
+              _handleBackButton(navState);
+            }
           },
           child: Scaffold(
             body: _buildScreenForCurrentState(navState),
@@ -52,14 +55,10 @@ class _CustomAppShellState extends State<CustomAppShell> {
         return const SplashScreen();
 
       case AuthState.login:
-        return LoginScreen(
-          onSignupTapped: () => navState.goToSignup(),
-        );
+        return const LoginScreen();
 
       case AuthState.signup:
-        return SignupScreen(
-          onLoginTapped: () => navState.goToLogin(),
-        );
+        return const SignupScreen();
 
       case AuthState.authenticated:
         return _buildMainApp(navState);

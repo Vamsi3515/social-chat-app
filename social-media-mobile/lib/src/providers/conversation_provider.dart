@@ -1,5 +1,5 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:social_app/src/models/message.dart';
+// import 'package:social_app/src/models/message.dart';
 import 'dart:async';
 
 /// State for managing a single conversation

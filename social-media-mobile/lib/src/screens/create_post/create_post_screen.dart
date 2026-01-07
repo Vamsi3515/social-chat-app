@@ -191,7 +191,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBack();
         }
@@ -312,7 +312,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                           children: [
                             Icon(Icons.cloud_upload,
                                 size: 36,
-                                color: theme.iconTheme.color?.withOpacity(0.5)),
+                                color: theme.iconTheme.color?.withValues(alpha: 0.5)),
                             const SizedBox(height: 8),
                             Text('Add photos or videos',
                                 style: TextStyle(

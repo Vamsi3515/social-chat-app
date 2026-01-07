@@ -1,12 +1,15 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:social_app/src/models/message.dart';
-import 'package:social_app/src/services/chat_service.dart';
 import 'dart:async';
 
+// TODO: Import local ChatService and Message models when available
+// import '../models/message.dart';
+// import '../services/chat_service.dart';
+
 /// Provider for ChatService singleton
-final chatServiceProvider = Provider<ChatService>((ref) {
-  return ChatService();
-});
+/// TODO: Implement ChatService
+// final chatServiceProvider = Provider<ChatService>((ref) {
+//   return ChatService();
+// });
 
 /// Initialize chat service with user details
 final chatInitializationProvider =

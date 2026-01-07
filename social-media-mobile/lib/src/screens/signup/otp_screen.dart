@@ -280,7 +280,7 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
                                     border: OutlineInputBorder(
                                       borderRadius: BorderRadius.circular(12),
                                       borderSide: BorderSide(
-                                        color: AppColors.muted.withOpacity(0.3),
+                                        color: AppColors.muted.withValues(alpha: 0.3),
                                         width: 2,
                                       ),
                                     ),

@@ -25,7 +25,7 @@ class CallAPI {
       };
 
       print('[CallAPI] >>>> Sending CALL_INVITE to user $toUserId');
-      await chatWs.sendCallSignal('CALL_INVITE', callPayload);
+      chatWs.sendCallSignal('CALL_INVITE', callPayload);
       print('[CallAPI] ✓ CALL_INVITE sent');
     } catch (e) {
       print('[CallAPI] ✗ Error sending CALL_INVITE: $e');
@@ -51,7 +51,7 @@ class CallAPI {
       };
 
       print('[CallAPI] >>>> Sending CALL_ACCEPT to user $toUserId with isVideo=$isVideo');
-      await chatWs.sendCallSignal('CALL_ACCEPT', payload);
+      chatWs.sendCallSignal('CALL_ACCEPT', payload);
       print('[CallAPI] ✓ CALL_ACCEPT sent');
     } catch (e) {
       print('[CallAPI] ✗ Error sending CALL_ACCEPT: $e');
@@ -75,7 +75,7 @@ class CallAPI {
       };
 
       print('[CallAPI] >>>> Sending CALL_REJECT to user $toUserId');
-      await chatWs.sendCallSignal('CALL_REJECT', payload);
+      chatWs.sendCallSignal('CALL_REJECT', payload);
       print('[CallAPI] ✓ CALL_REJECT sent');
     } catch (e) {
       print('[CallAPI] ✗ Error sending CALL_REJECT: $e');
@@ -99,7 +99,7 @@ class CallAPI {
       };
 
       print('[CallAPI] >>>> Sending CALL_END to user $toUserId');
-      await chatWs.sendCallSignal('CALL_END', payload);
+      chatWs.sendCallSignal('CALL_END', payload);
       print('[CallAPI] ✓ CALL_END sent');
     } catch (e) {
       print('[CallAPI] ✗ Error sending CALL_END: $e');

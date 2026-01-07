@@ -17,9 +17,9 @@ class CallingLoaderScreen extends StatelessWidget {
     final fromUserId = payload['fromUserId'] as int? ?? 0;
     final toUserId = payload['toUserId'] as int? ?? 0;
 
-    return Scaffold(
-      backgroundColor: Colors.black87,
-      body: SafeArea(
+    return Container(
+      color: Colors.black87,
+      child: SafeArea(
         child: Center(
           child: Column(
             mainAxisAlignment: MainAxisAlignment.center,

@@ -130,7 +130,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
 
     return PopScope(
       canPop: false,
-      onPopInvoked: (didPop) {
+      onPopInvokedWithResult: (didPop, result) {
         if (!didPop) {
           _handleBack();
         }
@@ -161,7 +161,7 @@ class _SearchScreenState extends ConsumerState<SearchScreen>
                             fillColor: theme.cardColor,
                             hintText: 'Search users...',
                             prefixIcon: Icon(Icons.search,
-                                color: theme.iconTheme.color?.withOpacity(0.8)),
+                                color: theme.iconTheme.color?.withValues(alpha: 0.8)),
                             contentPadding:
                                 const EdgeInsets.symmetric(vertical: 12),
                             border: OutlineInputBorder(

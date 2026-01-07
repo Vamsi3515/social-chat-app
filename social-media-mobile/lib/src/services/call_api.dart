@@ -28,28 +28,20 @@ class CallApi {
   }
 
   // Log a call (initiated, rejected, ended, etc)
-  static Future<Map<String, dynamic>?> logCall(Map<String, dynamic> payload) async {
+  static Future<bool> logCall(Map<String, dynamic> payload) async {
     final uri = Uri.parse(ApiConfig.callLogEndpoint);
     try {
       final token = await ApiService.getToken();
       final headers = {'Content-Type': 'application/json'};
       if (token != null) headers['Authorization'] = 'Bearer $token';
 
-      print('[CallApi] 📝 Logging call with payload: $payload');
-      
       final res = await http.post(uri, body: json.encode(payload), headers: headers);
-      
-      if (res.statusCode == 200 || res.statusCode == 201) {
-        final responseBody = json.decode(res.body) as Map<String, dynamic>;
-        print('[CallApi] ✅ logCall success: id=${responseBody['id']} status=${res.statusCode} response=$responseBody');
-        return responseBody;
-      }
-      
-      print('[CallApi] ❌ logCall failed: ${res.statusCode} ${res.body}');
-      return null;
+      if (res.statusCode == 200 || res.statusCode == 201) return true;
+      print('[CallApi] logCall failed: ${res.statusCode} ${res.body}');
+      return false;
     } catch (e) {
-      print('[CallApi] ❌ logCall exception: $e');
-      return null;
+      print('[CallApi] logCall exception: $e');
+      return false;
     }
   }
 
@@ -96,24 +88,5 @@ class CallApi {
     } catch (e) {
       print('[CallApi] updateCallStatus exception: $e');
       return false;
-    }
-  }
-
-  // Delete a call from user's history (soft delete - only for current user)
-  static Future<bool> deleteCall(int callId) async {
-    final uri = Uri.parse('${ApiConfig.callLogEndpoint}/$callId');
-    try {
-      final token = await ApiService.getToken();
-      final headers = <String, String>{};
-      if (token != null) headers['Authorization'] = 'Bearer $token';
-
-      final res = await http.delete(uri, headers: headers);
-      if (res.statusCode == 200) return true;
-      print('[CallApi] deleteCall failed: ${res.statusCode} ${res.body}');
-      return false;
-    } catch (e) {
-      print('[CallApi] deleteCall exception: $e');
-      return false;
-    }
-  }
+    }  }
 }

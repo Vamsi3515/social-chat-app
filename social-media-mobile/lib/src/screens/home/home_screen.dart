@@ -83,7 +83,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Refresh posts when app comes to foreground
     if (state == AppLifecycleState.resumed && mounted) {
-      print('[HOME] App resumed, checking for profile updates');
       ref.read(postProvider.notifier).loadPosts();
     }
   }
@@ -97,10 +96,8 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
     if (!_hasTriggeredLoad && postsAsync is AsyncData<List<Post>> && postsAsync.value.isEmpty) {
       _hasTriggeredLoad = true;
       WidgetsBinding.instance.addPostFrameCallback((_) {
-        print('[HOME] Posts empty, scheduling load with 500ms delay');
         Future.delayed(const Duration(milliseconds: 500), () {
           if (mounted) {
-            print('[HOME] Loading posts after delay');
             ref.read(postProvider.notifier).loadPosts();
           }
         });
