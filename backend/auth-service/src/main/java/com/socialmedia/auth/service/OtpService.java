@@ -11,7 +11,6 @@ import java.util.Random;
 import java.util.Optional;
 
 @Service
-@RequiredArgsConstructor
 public class OtpService {
     private static final Logger log = LoggerFactory.getLogger(OtpService.class);
     private static final int OTP_LENGTH = 4;
@@ -20,6 +19,11 @@ public class OtpService {
     
     private final OtpVerificationRepository otpRepository;
     private final EmailService emailService;
+
+    public OtpService(OtpVerificationRepository otpRepository, EmailService emailService) {
+        this.otpRepository = otpRepository;
+        this.emailService = emailService;
+    }
     
     /**
      * Generate and send OTP to email

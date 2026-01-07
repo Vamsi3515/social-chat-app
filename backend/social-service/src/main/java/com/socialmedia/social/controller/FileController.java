@@ -19,8 +19,9 @@ public class FileController {
     @PostMapping("/upload")
     public ResponseEntity<Map<String, String>> uploadFile(
             @RequestParam("file") MultipartFile file,
-            @RequestAttribute("userId") Long userId) {
+            @RequestAttribute(value = "userId", required = false) Long userId) {
         
+        System.out.println("[FILE UPLOAD] Uploading file for userId: " + userId);
         String fileUrl = s3StorageService.storeFile(file);
         
         Map<String, String> response = new HashMap<>();
@@ -32,8 +33,9 @@ public class FileController {
     @DeleteMapping
     public ResponseEntity<Void> deleteFile(
             @RequestParam("fileUrl") String fileUrl,
-            @RequestAttribute("userId") Long userId) {
+            @RequestAttribute(value = "userId", required = false) Long userId) {
         
+        System.out.println("[FILE DELETE] Deleting file for userId: " + userId);
         s3StorageService.deleteFile(fileUrl);
         return ResponseEntity.noContent().build();
     }

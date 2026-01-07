@@ -249,9 +249,8 @@ class ApiService {
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
       final fileUrl = data['fileUrl'] as String;
-      final fullUrl = '$baseUrl/social$fileUrl';
-      print('Full URL: $fullUrl');
-      return fullUrl;
+      print('File URL: $fileUrl');
+      return fileUrl;
     }
 
     final message = _extractErrorMessage(response, 'Failed to upload file (code ${response.statusCode})');

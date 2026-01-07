@@ -269,11 +269,7 @@ class _NewChatScreenState extends State<NewChatScreen> {
                 if (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
                   CircleAvatar(
                     radius: 28,
-                    backgroundImage: NetworkImage(
-                      profilePictureUrl.startsWith('http')
-                          ? profilePictureUrl
-                          : 'http://192.168.31.74:8080/api/social$profilePictureUrl',
-                    ),
+                    backgroundImage: NetworkImage(profilePictureUrl),
                   )
                 else
                   CircleAvatar(

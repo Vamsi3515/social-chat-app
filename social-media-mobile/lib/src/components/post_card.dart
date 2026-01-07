@@ -272,11 +272,8 @@ class _MediaDisplayState extends State<_MediaDisplay> {
   }
 
   Widget _buildImage() {
-    // Ensure full URL for images too
+    // S3 URLs are already complete, use them directly
     String imageUrl = widget.url;
-    if (!imageUrl.startsWith('http')) {
-      imageUrl = 'http://192.168.31.74:8080/api/social$imageUrl';
-    }
     
     return Image.network(
       imageUrl,

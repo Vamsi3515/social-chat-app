@@ -377,11 +377,7 @@ class ConversationListItem extends StatelessWidget {
                 if (conversation.profilePictureUrl != null && conversation.profilePictureUrl!.isNotEmpty)
                   CircleAvatar(
                     radius: 28,
-                    backgroundImage: NetworkImage(
-                      conversation.profilePictureUrl!.startsWith('http')
-                          ? conversation.profilePictureUrl!
-                          : 'http://192.168.31.74:8080/api/social${conversation.profilePictureUrl}',
-                    ),
+                    backgroundImage: NetworkImage(conversation.profilePictureUrl!),
                   )
                 else
                   CircleAvatar(

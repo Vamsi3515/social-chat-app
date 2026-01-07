@@ -350,11 +350,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                               radius: 54,
                               backgroundImage: _profilePicUrl != null &&
                                       _profilePicUrl!.isNotEmpty
-                                  ? NetworkImage(
-                                      _profilePicUrl!.startsWith('http')
-                                          ? _profilePicUrl!
-                                          : '${ApiService.baseUrl}/social$_profilePicUrl',
-                                    )
+                                  ? NetworkImage(_profilePicUrl!)
                                   : null,
                               backgroundColor: _profilePicUrl == null ||
                                       _profilePicUrl!.isEmpty
@@ -587,9 +583,7 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                     )
                   else
                     Image.network(
-                      mediaUrl!.startsWith('http')
-                          ? mediaUrl
-                          : 'http://192.168.31.74:8080/api/social$mediaUrl',
+                      mediaUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(

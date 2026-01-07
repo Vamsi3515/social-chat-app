@@ -54,7 +54,6 @@ public class S3StorageService {
                     .bucket(bucketName)
                     .key(uniqueFileName)
                     .contentType(contentType)
-                    .acl(ObjectCannedACL.PUBLIC_READ)
                     .build();
             
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));

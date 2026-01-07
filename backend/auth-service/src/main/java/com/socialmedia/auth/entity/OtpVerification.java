@@ -26,7 +26,7 @@ public class OtpVerification {
     @Column(nullable = false)
     private Boolean isUsed = false;
     
-    @Column(name = "attempts")
+    @Column(name = "attempts", nullable = false)
     private Integer attempts = 0;
     
     public OtpVerification() {}

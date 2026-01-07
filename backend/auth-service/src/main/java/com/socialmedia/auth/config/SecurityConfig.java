@@ -30,6 +30,7 @@ public class SecurityConfig {
                         "/register", "/login", "/api/auth/register", "/api/auth/login",
                         "/auth/send-otp", "/auth/verify-otp", "/auth/resend-otp",
                         "/send-otp", "/verify-otp", "/resend-otp",
+                        "/otp/send", "/otp/verify", "/password-reset/**",
                         "/error", "/refresh", "/health", "/actuator/**",
                         "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html"
                 ).permitAll()

@@ -401,7 +401,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                     )
                   else
                     Image.network(
-                      mediaUrl!.startsWith('http') ? mediaUrl : 'http://192.168.31.74:8080/api/social$mediaUrl',
+                      mediaUrl,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(

@@ -255,11 +255,7 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                                 profilePicUrl.isNotEmpty)
                               CircleAvatar(
                                 radius: 24,
-                                backgroundImage: NetworkImage(
-                                  profilePicUrl.startsWith('http')
-                                      ? profilePicUrl
-                                      : 'http://192.168.31.74:8080/api/social$profilePicUrl',
-                                ),
+                                backgroundImage: NetworkImage(profilePicUrl),
                               )
                             else
                               CircleAvatar(

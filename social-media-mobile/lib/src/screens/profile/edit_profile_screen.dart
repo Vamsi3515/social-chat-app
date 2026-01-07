@@ -232,11 +232,7 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                                     : _profilePicUrl != null && _profilePicUrl!.isNotEmpty
                                         ? CircleAvatar(
                                             radius: 54,
-                                            backgroundImage: NetworkImage(
-                                              _profilePicUrl!.startsWith('http')
-                                                  ? _profilePicUrl!
-                                                  : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
-                                            ),
+                                            backgroundImage: NetworkImage(_profilePicUrl!),
                                           )
                                         : CircleAvatar(
                                             radius: 54,

@@ -217,9 +217,6 @@ class _MediaDisplay extends StatelessWidget {
     }
 
     String imageUrl = url;
-    if (!imageUrl.startsWith('http')) {
-      imageUrl = 'http://192.168.31.74:8080/api/social$imageUrl';
-    }
 
     return Image.network(
       imageUrl,

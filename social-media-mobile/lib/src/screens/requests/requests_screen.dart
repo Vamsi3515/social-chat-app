@@ -129,7 +129,7 @@ class _RequestsScreenState extends ConsumerState<RequestsScreen> {
                                     ? CircleAvatar(
                                         radius: 22,
                                         backgroundImage: NetworkImage(
-                                          profilePic.startsWith('http') ? profilePic : 'http://192.168.31.74:8080/api/social$profilePic',
+                                          profilePic,
                                         ),
                                       )
                                     : AvatarInitial(initials: initials, size: 44, showOnline: false),
