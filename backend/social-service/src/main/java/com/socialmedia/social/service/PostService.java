@@ -29,10 +29,10 @@ public class PostService {
     private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
 
-    @Value("${aws.s3.bucket-name}")
+    @Value("${aws.s3.bucket-name:social-media-gidut-54513}")
     private String bucketName;
 
-    @Value("${aws.s3.region}")
+    @Value("${aws.s3.region:us-east-1}")
     private String region;
 
     @Transactional
@@ -171,9 +171,14 @@ public class PostService {
             System.out.println("[PROFILE PIC DEBUG] Original URL from DB: " + profilePictureUrl);
             System.out.println("[PROFILE PIC DEBUG] Bucket: " + bucketName + ", Region: " + region);
             if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
-                profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
-                    bucketName, region, profilePictureUrl);
-                System.out.println("[PROFILE PIC DEBUG] Constructed URL: " + profilePictureUrl);
+                // Only construct URL if it's not already a full URL
+                if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                    profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                        bucketName, region, profilePictureUrl);
+                    System.out.println("[PROFILE PIC DEBUG] Constructed URL: " + profilePictureUrl);
+                } else {
+                    System.out.println("[PROFILE PIC DEBUG] URL already complete: " + profilePictureUrl);
+                }
             }
             response.setAuthorProfilePictureUrl(profilePictureUrl);
         });

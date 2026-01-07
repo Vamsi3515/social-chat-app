@@ -103,7 +103,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
           ? m['targetId']
           : int.tryParse(m['targetId'].toString());
     }
-    final message = m['body'] ?? m['message'] ?? '';
+    final message = m['content'] ?? m['body'] ?? m['message'] ?? '';
     DateTime time;
     try {
       time = DateTime.parse(m['createdAt']);

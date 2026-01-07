@@ -296,8 +296,10 @@ class _PostActionsWidgetState extends State<PostActionsWidget> {
                   builder: (context) => CommentsScreen(
                     post: widget.post,
                     onCommentAdded: (count) {
-                      setState(() => _commentsCount = count);
-                      widget.onCommentAdded?.call(count);
+                      if (mounted) {
+                        setState(() => _commentsCount = count);
+                        widget.onCommentAdded?.call(count);
+                      }
                     },
                   ),
                 ),
