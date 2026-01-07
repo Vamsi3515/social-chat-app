@@ -8,6 +8,7 @@ import com.socialmedia.social.repository.FollowerRepository;
 import com.socialmedia.social.repository.PostRepository;
 import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageImpl;
@@ -26,6 +27,12 @@ public class UserProfileService {
     private final PostRepository postRepository;
     private final BlockService blockService;
     private final org.springframework.messaging.simp.SimpMessagingTemplate messagingTemplate;
+
+    @Value("${aws.s3.bucket-name}")
+    private String bucketName;
+
+    @Value("${aws.s3.region}")
+    private String region;
     
     @Transactional
     public UserProfileResponse createProfile(Long userId, String username, String email, String fullName) {
@@ -283,8 +290,17 @@ public class UserProfileService {
         response.setFullName(profile.getFullName());
         response.setEmail(profile.getEmail());
         response.setBio(profile.getBio());
-        response.setProfilePictureUrl(profile.getProfilePictureUrl());
-        response.setCoverPhotoUrl(profile.getCoverPhotoUrl());
+        
+        // Convert S3 keys to full URLs
+        if (profile.getProfilePictureUrl() != null && !profile.getProfilePictureUrl().isEmpty()) {
+            response.setProfilePictureUrl(String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                bucketName, region, profile.getProfilePictureUrl()));
+        }
+        if (profile.getCoverPhotoUrl() != null && !profile.getCoverPhotoUrl().isEmpty()) {
+            response.setCoverPhotoUrl(String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                bucketName, region, profile.getCoverPhotoUrl()));
+        }
+        
         response.setLocation(profile.getLocation());
         response.setWebsite(profile.getWebsite());
         response.setDateOfBirth(profile.getDateOfBirth());

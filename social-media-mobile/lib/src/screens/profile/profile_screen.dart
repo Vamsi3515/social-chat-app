@@ -401,7 +401,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                     )
                   else
                     Image.network(
-                      mediaUrl,
+                      mediaUrl!,
                       fit: BoxFit.cover,
                       errorBuilder: (context, error, stackTrace) {
                         return Container(

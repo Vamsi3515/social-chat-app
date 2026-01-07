@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/message.dart';
 import '../services/chat_websocket_service.dart';

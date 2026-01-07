@@ -165,7 +165,17 @@ public class PostService {
                     ? profile.getFullName()
                     : profile.getUsername();
             response.setAuthorName(name);
-            response.setAuthorProfilePictureUrl(profile.getProfilePictureUrl());
+            
+            // Construct full S3 URL for profile picture
+            String profilePictureUrl = profile.getProfilePictureUrl();
+            System.out.println("[PROFILE PIC DEBUG] Original URL from DB: " + profilePictureUrl);
+            System.out.println("[PROFILE PIC DEBUG] Bucket: " + bucketName + ", Region: " + region);
+            if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+                profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                    bucketName, region, profilePictureUrl);
+                System.out.println("[PROFILE PIC DEBUG] Constructed URL: " + profilePictureUrl);
+            }
+            response.setAuthorProfilePictureUrl(profilePictureUrl);
         });
 
         if (response.getAuthorName() == null || response.getAuthorName().isBlank()) {

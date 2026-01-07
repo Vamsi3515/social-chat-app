@@ -264,6 +264,7 @@ class ApiService {
 
   static Future<Post> createPost(String content, List<String> imageUrls) async {
     final token = await getToken();
+    print('[CREATE POST] Token: ${token?.substring(0, 20)}...');
     if (token == null) throw Exception('Not authenticated');
 
     final response = await http.post(

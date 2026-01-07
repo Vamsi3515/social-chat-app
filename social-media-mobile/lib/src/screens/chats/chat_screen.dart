@@ -362,7 +362,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
             backgroundColor: Colors.red,
             action: e.toString().contains('queue full')
                 ? null
-                : SnackBar Action(
+                : SnackBarAction(
                     label: 'Retry',
                     textColor: Colors.white,
                     onPressed: () {

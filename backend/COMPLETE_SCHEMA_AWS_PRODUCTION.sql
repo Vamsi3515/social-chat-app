@@ -176,15 +176,14 @@ CREATE TABLE IF NOT EXISTS post_images (
 CREATE TABLE IF NOT EXISTS likes (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     user_id BIGINT NOT NULL,
-    post_id BIGINT NOT NULL,
+    target_type ENUM('POST', 'COMMENT') NOT NULL,
+    target_id BIGINT NOT NULL,
     created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
     
-    UNIQUE KEY uk_user_post_like (user_id, post_id),
+    UNIQUE KEY uk_user_target_like (user_id, target_type, target_id),
     CONSTRAINT fk_likes_user FOREIGN KEY (user_id) 
         REFERENCES users(id) ON DELETE CASCADE,
-    CONSTRAINT fk_likes_post FOREIGN KEY (post_id) 
-        REFERENCES posts(id) ON DELETE CASCADE,
-    INDEX idx_post_likes (post_id),
+    INDEX idx_target_likes (target_type, target_id),
     INDEX idx_user_likes (user_id, created_at DESC)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
 
@@ -480,7 +479,9 @@ CREATE TRIGGER trg_after_like_insert
 AFTER INSERT ON likes
 FOR EACH ROW
 BEGIN
-    UPDATE posts SET likes_count = likes_count + 1 WHERE id = NEW.post_id;
+    IF NEW.target_type = 'POST' THEN
+        UPDATE posts SET likes_count = likes_count + 1 WHERE id = NEW.target_id;
+    END IF;
 END//
 
 -- Update posts likes_count when like is removed
@@ -488,7 +489,9 @@ CREATE TRIGGER trg_after_like_delete
 AFTER DELETE ON likes
 FOR EACH ROW
 BEGIN
-    UPDATE posts SET likes_count = likes_count - 1 WHERE id = OLD.post_id;
+    IF OLD.target_type = 'POST' THEN
+        UPDATE posts SET likes_count = likes_count - 1 WHERE id = OLD.target_id;
+    END IF;
 END//
 
 -- Update posts comments_count when comment is added
