@@ -38,6 +38,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
   int _currentUserId = 0;
+  bool _userIdLoaded = false;
   String? _lastMessageKey;
   bool _canSendMessages = true;
   bool _isTargetPrivate = false;
@@ -153,6 +154,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       final token = await ApiService.getToken();
       final profile = await ApiService.getMyProfile();
       _currentUserId = profile['userId'] as int? ?? 0;
+      _userIdLoaded = true;
       if (mounted) setState(() {}); // ensure UI alignment updates with current user id
 
       if (token != null && _currentUserId > 0) {
@@ -638,6 +640,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     );
                   }
 
+                  // Wait for userId to load before showing messages
+                  if (!_userIdLoaded || _currentUserId == 0) {
+                    return const Center(child: CircularProgressIndicator());
+                  }
+                  
                   return ListView.builder(
                     controller: _scrollController,
                     padding: const EdgeInsets.symmetric(vertical: 16, horizontal: 12),
