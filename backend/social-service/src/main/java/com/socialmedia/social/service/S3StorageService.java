@@ -58,11 +58,10 @@ public class S3StorageService {
             
             s3Client.putObject(putObjectRequest, RequestBody.fromInputStream(file.getInputStream(), file.getSize()));
             
-            // Return the S3 URL
-            String fileUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, uniqueFileName);
-            log.info("File uploaded successfully to S3: {}", fileUrl);
+            // Return ONLY the S3 key (not full URL)
+            log.info("File uploaded successfully to S3 with key: {}", uniqueFileName);
             
-            return fileUrl;
+            return uniqueFileName;
         } catch (IOException ex) {
             log.error("Could not store file " + originalFileName, ex);
             throw new RuntimeException("Could not store file " + originalFileName + ". Please try again!", ex);

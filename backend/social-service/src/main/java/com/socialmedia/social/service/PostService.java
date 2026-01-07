@@ -6,6 +6,7 @@ import com.socialmedia.social.entity.Post;
 import com.socialmedia.social.repository.*;
 import com.socialmedia.social.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -27,6 +28,12 @@ public class PostService {
     private final FollowerService followerService;
     private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
+
+    @Value("${aws.s3.bucket-name}")
+    private String bucketName;
+
+    @Value("${aws.s3.region}")
+    private String region;
 
     @Transactional
     public PostResponse createPost(PostRequest request, Long userId) {
@@ -138,7 +145,13 @@ public class PostService {
         response.setId(post.getId());
         response.setUserId(post.getUserId());
         response.setContent(post.getContent());
-        response.setImageUrls(post.getImageUrls());
+        
+        // Convert S3 keys to full URLs
+        List<String> fullImageUrls = post.getImageUrls().stream()
+            .map(key -> String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key))
+            .collect(Collectors.toList());
+        response.setImageUrls(fullImageUrls);
+        
         response.setIsPublic(post.getIsPublic());
         response.setLikesCount(post.getLikesCount());
         response.setCommentsCount(post.getCommentsCount());

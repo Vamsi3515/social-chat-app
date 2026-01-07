@@ -48,7 +48,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       true; // Whether target user shows read receipts
     Timer? _typingTimer;
     bool _isTypingSent = false;
-    Timer? _participantTypingTimer;
+    
+    // Rate limiting for message sending
+    DateTime? _lastMessageSentTime;
+    static const Duration _minMessageInterval = Duration(milliseconds: 500);
+    
+    // Error stream subscription
+    StreamSubscription<String>? _errorSubscription;
   // Presence is read from ChatStore via Consumer.
 
   @override
@@ -58,6 +64,19 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Ensure WebSocket is connected. Do NOT fetch messages or send read receipts here.
     _initializeWebSocket();
+    
+    // Listen for WebSocket errors and show to user
+    _errorSubscription = _webSocketService.errorStream.listen((error) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(error),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 5),
+          ),
+        );
+      }
+    });
 
     // Presence and messages are provided by ChatStore; do not subscribe UI to WebSocket directly.
 
@@ -137,11 +156,30 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       if (mounted) setState(() {}); // ensure UI alignment updates with current user id
 
       if (token != null && _currentUserId > 0) {
-        // Wait for the global websocket service to be ready (connect initiated at app start/login)
+        // Ensure WebSocket is connected before proceeding
         try {
-          await _webSocketService.readyFuture;
+          if (!_webSocketService.isConnected) {
+            print('[Chat] WebSocket not connected, initiating connection...');
+            await _webSocketService.connect(token, _currentUserId);
+          }
+          await _webSocketService.readyFuture.timeout(
+            const Duration(seconds: 10),
+            onTimeout: () {
+              print('[Chat] WebSocket connection timeout');
+              throw Exception('WebSocket connection timeout');
+            },
+          );
+          print('[Chat] WebSocket ready');
         } catch (e) {
           print('[Chat] WebSocket readyFuture failed: $e');
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              const SnackBar(
+                content: Text('Chat connection failed. Some features may not work.'),
+                backgroundColor: Colors.orange,
+              ),
+            );
+          }
         }
       }
       // Inform ChatStore of current user id so markMessagesRead can run safely.
@@ -149,12 +187,38 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         final chatStore = Provider.of<ChatStore>(context, listen: false);
         chatStore.setCurrentUserId(_currentUserId);
         print('[ChatDetailScreen] initialized currentUserId=$_currentUserId; chatStore set');
+        
+        // Listen for WebSocket errors and show to user
+        _errorSubscription = _webSocketService.errorStream.listen((error) {
+          if (mounted) {
+            ScaffoldMessenger.of(context).showSnackBar(
+              SnackBar(
+                content: Text(error),
+                backgroundColor: Colors.red,
+                duration: const Duration(seconds: 5),
+              ),
+            );
+          }
+        });
         // If this conversation was already marked active, now perform explicit
         // mark of unread messages as the current user id is known.
         if (chatStore.activeChatUserId == widget.conversation.userId) {
           try {
             print('[ChatDetailScreen] post-init markMessagesRead for other=${widget.conversation.userId} currentUser=$_currentUserId');
-            chatStore.markMessagesRead(widget.conversation.userId, currentUserId: _currentUserId);
+            // Get unread message IDs to mark
+            final messages = chatStore.messagesForUser(widget.conversation.userId);
+            final unreadIds = messages
+                .where((m) => m.recipientId == _currentUserId && !m.isRead)
+                .map((m) => m.id)
+                .where((id) => id != 0)
+                .toList();
+            if (unreadIds.isNotEmpty) {
+              chatStore.markMessagesRead(
+                widget.conversation.userId,
+                messageIds: unreadIds,
+                currentUserId: _currentUserId,
+              );
+            }
           } catch (e) {
             print('[ChatDetailScreen] post-init markMessagesRead error: $e');
           }
@@ -164,6 +228,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       }
     } catch (e) {
       print('[Chat] Error initializing WebSocket: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to initialize chat: $e'),
+            backgroundColor: Colors.red,
+          ),
+        );
+      }
     }
   }
 
@@ -173,6 +245,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void _onUserTyping(String text) {
     try {
       final chatId = widget.conversation.userId;
+      
+      // If text is empty, immediately stop typing
+      if (text.trim().isEmpty) {
+        if (_isTypingSent) {
+          _webSocketService.sendTypingStop(chatId);
+          _isTypingSent = false;
+        }
+        _typingTimer?.cancel();
+        return;
+      }
+      
       // If not yet indicated typing, send TYPING_START
       if (!_isTypingSent) {
         _webSocketService.sendTypingStart(chatId);
@@ -184,13 +267,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       _typingTimer = Timer(const Duration(milliseconds: 1500), () async {
         try {
           await _webSocketService.sendTypingStop(chatId);
+          _isTypingSent = false;
         } catch (e) {
           print('[Chat] Error sending TYPING_STOP: $e');
+          _isTypingSent = false; // Reset even on error
         }
-        _isTypingSent = false;
       });
     } catch (e) {
       print('[Chat] Error in typing handler: $e');
+      _isTypingSent = false; // Reset on error
     }
   }
 
@@ -236,6 +321,17 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       return;
     }
     if (_messageController.text.isEmpty) return;
+    
+    // Rate limiting: prevent spam
+    final now = DateTime.now();
+    if (_lastMessageSentTime != null) {
+      final timeSinceLastMessage = now.difference(_lastMessageSentTime!);
+      if (timeSinceLastMessage < _minMessageInterval) {
+        print('[Chat] Rate limited: too fast');
+        return;
+      }
+    }
+    _lastMessageSentTime = now;
 
     final messageText = _messageController.text.trim();
     _messageController.clear();
@@ -259,12 +355,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       print('🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴\n');
     } catch (e) {
       print('[Chat] ❌ Send failed: $e\n');
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text('Failed to send message: $e'),
-          backgroundColor: Colors.red,
-        ),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Failed to send: ${e.toString().replaceAll('Exception: ', '')}'),
+            backgroundColor: Colors.red,
+            action: e.toString().contains('queue full')
+                ? null
+                : SnackBar Action(
+                    label: 'Retry',
+                    textColor: Colors.white,
+                    onPressed: () {
+                      _messageController.text = messageText;
+                      _sendMessage();
+                    },
+                  ),
+          ),
+        );
+      }
     }
   }
 
@@ -379,15 +487,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         print('[Chat] Error sending typing=false on dispose: $e');
       }
     }
-
-    // Cancel any timers/listeners owned by the screen
-    _participantTypingTimer?.cancel();
-    // Clear active chat marker
-    try {
-      final chatStore = Provider.of<ChatStore>(context, listen: false);
-      chatStore.clearActiveChat();
-      print('[ChatDetailScreen] clearActiveChat (dispose)');
-    } catch (_) {}
+    
+    // Cancel error subscription
+    _errorSubscription?.cancel();
+    
+    // Cancel error subscription
+    _errorSubscription?.cancel();
+    // Clear active chat marker - must succeed to avoid stale state
+    if (mounted) {
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.clearActiveChat();
+        print('[ChatDetailScreen] clearActiveChat (dispose)');
+      } catch (e) {
+        print('[ChatDetailScreen] ERROR clearing active chat: $e');
+        // Force clear even if Provider fails
+        ChatStore().clearActiveChat();
+      }
+    }
     // NOTE: do NOT unsubscribe from the chat topic on dispose. ChatStore is
     // the single source of truth and UI reads state from it.
     super.dispose();

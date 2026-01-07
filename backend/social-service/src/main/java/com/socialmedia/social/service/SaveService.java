@@ -7,10 +7,14 @@ import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
 import com.socialmedia.social.repository.SaveRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+
+import java.util.List;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
@@ -19,6 +23,12 @@ public class SaveService {
     private final SaveRepository saveRepository;
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
+
+    @Value("${aws.s3.bucket-name}")
+    private String bucketName;
+
+    @Value("${aws.s3.region}")
+    private String region;
 
     @Transactional
     public void savePost(Long postId, Long userId) {
@@ -68,7 +78,13 @@ public class SaveService {
         response.setId(post.getId());
         response.setUserId(post.getUserId());
         response.setContent(post.getContent());
-        response.setImageUrls(post.getImageUrls());
+        
+        // Convert S3 keys to full URLs
+        List<String> fullImageUrls = post.getImageUrls().stream()
+            .map(key -> String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key))
+            .collect(Collectors.toList());
+        response.setImageUrls(fullImageUrls);
+        
         response.setIsPublic(post.getIsPublic());
         response.setLikesCount(post.getLikesCount());
         response.setCommentsCount(post.getCommentsCount());

@@ -29,6 +29,7 @@ class ChatWebSocketService {
   
   // Offline queue: messages pending delivery when not connected
   final List<Map<String, dynamic>> _offlineQueue = [];
+  static const int _maxOfflineQueueSize = 100;
   
   // Subscriptions tracking (to avoid duplicate subscriptions)
   final Set<String> _activeSubscriptions = {};
@@ -42,6 +43,10 @@ class ChatWebSocketService {
   // Notification stream for services to listen to real-time notifications
   final _notificationController = StreamController<Map<String, dynamic>>.broadcast();
   Stream<Map<String, dynamic>> get notificationStream => _notificationController.stream;
+  
+  // Error stream for UI to show user-facing errors
+  final _errorController = StreamController<String>.broadcast();
+  Stream<String> get errorStream => _errorController.stream;
   
   // Ready future for services waiting for connection
   Future<void> get readyFuture => _connectCompleter?.future ?? Future.value();
@@ -153,6 +158,19 @@ class ChatWebSocketService {
     _isConnecting = false;
     _activeSubscriptions.clear();
     _notifyConnectionListeners(false);
+    
+    // Auto-reconnect after 5 seconds if we have credentials
+    if (_currentToken != null && _currentUserId > 0) {
+      print('[ChatWebSocketService] Scheduling reconnection in 5s...');
+      Future.delayed(const Duration(seconds: 5), () {
+        if (!_isConnected && !_isConnecting) {
+          print('[ChatWebSocketService] Attempting reconnection...');
+          connect(_currentToken!, _currentUserId).catchError((e) {
+            print('[ChatWebSocketService] Reconnection failed: $e');
+          });
+        }
+      });
+    }
   }
 
   void _onStompError(StompFrame frame) {
@@ -240,7 +258,7 @@ class ChatWebSocketService {
       // Parse message from server response
       final message = Message.fromJson(data);
       final clientMessageId = data['clientMessageId'] as String?;
-      final receiverId = data['receiverId'] as int? ?? 0;  // ← FIXED: was 'recipientId'
+      final receiverId = (data['receiverId'] as int?) ?? (data['recipientId'] as int?) ?? 0;
       final senderId = data['senderId'] as int? ?? 0;
       final messageId = data['id'] as int? ?? 0;
 
@@ -260,7 +278,6 @@ class ChatWebSocketService {
       }
 
       // If this message is from the current user, it's a confirmation of our send
-      // Don't add as duplicate - just reconcile the optimistic message with server ID
       if (senderId == _currentUserId) {
         print('\n\n🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴');
         print('[SENDER] [ChatWebSocketService] ===== CONFIRMATION RECEIVED =====');
@@ -273,12 +290,12 @@ class ChatWebSocketService {
         print('[SENDER] [ChatWebSocketService] ===== END CONFIRMATION =====');
         print('🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴\n');
         
-        // Reconcile: if we have a clientMessageId, find and update the optimistic message
+        // Update message state tracking
         if (clientMessageId != null && clientMessageId.isNotEmpty) {
           _messageStates[clientMessageId] = MessageState.delivered;
         }
         
-        // Add the confirmed message to show it properly in chat
+        // Let ChatStore handle reconciliation - it will find optimistic message and update
         _chatStore?.addIncomingMessage(message, _currentUserId);
         return;
       }
@@ -295,6 +312,7 @@ class ChatWebSocketService {
       print('🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢\n');
     } catch (e) {
       print('[ChatWebSocketService] ❌ Error processing MESSAGE_RECEIVED: $e');
+      _errorController.add('Failed to receive message: ${e.toString()}');
     }
   }
 
@@ -443,17 +461,18 @@ class ChatWebSocketService {
     if (_currentUserId <= 0) {
       print('[SENDER] [ChatWebSocketService] ❌ ERROR: _currentUserId not set ($_currentUserId)');
       print('[SENDER] [ChatWebSocketService] This means connect(token, userId) was never called or failed!');
-      throw Exception('Current user not set');
+      throw Exception('Current user not set. Please reconnect.');
     }
     print('[SENDER] [ChatWebSocketService] ✅ Sender ID: $_currentUserId');
 
     if (_chatStore == null) {
-      print('[SENDER] [ChatWebSocketService] ❌ CRITICAL ERROR: ChatStore is null');
-      print('[SENDER] [ChatWebSocketService] This means setChatStore() was never called or failed!');
-      print('[SENDER] [ChatWebSocketService] ⚠️  Messages will NOT appear in UI at all!');
-      throw Exception('ChatStore not initialized');
+      print('[SENDER] [ChatWebSocketService] ⚠️ WARNING: ChatStore is null');
+      print('[SENDER] [ChatWebSocketService] This means setChatStore() was never called!');
+      print('[SENDER] [ChatWebSocketService] Message will queue but won\'t appear in UI until ChatStore is set');
+      // Don't throw - allow message to queue for sending
+    } else {
+      print('[SENDER] [ChatWebSocketService] ✅ ChatStore: initialized');
     }
-    print('[SENDER] [ChatWebSocketService] ✅ ChatStore: initialized');
 
     // Generate unique clientMessageId
     final clientMessageId = _generateClientMessageId();
@@ -475,12 +494,16 @@ class ChatWebSocketService {
     );
 
     // Add optimistic message to store (UI updates immediately)
-    _chatStore!.addIncomingMessage(optimisticMessage, _currentUserId);
-    print('[SENDER] [ChatWebSocketService] ✅ Optimistic message added to ChatStore');
-    print('[SENDER] [ChatWebSocketService]    ├─ clientId: $clientMessageId');
-    print('[SENDER] [ChatWebSocketService]    ├─ from: $_currentUserId');
-    print('[SENDER] [ChatWebSocketService]    ├─ to: $recipientId');
-    print('[SENDER] [ChatWebSocketService]    └─ status: sending (⏱)');
+    if (_chatStore != null) {
+      _chatStore!.addIncomingMessage(optimisticMessage, _currentUserId);
+      print('[SENDER] [ChatWebSocketService] ✅ Optimistic message added to ChatStore');
+      print('[SENDER] [ChatWebSocketService]    ├─ clientId: $clientMessageId');
+      print('[SENDER] [ChatWebSocketService]    ├─ from: $_currentUserId');
+      print('[SENDER] [ChatWebSocketService]    ├─ to: $recipientId');
+      print('[SENDER] [ChatWebSocketService]    └─ status: sending (⏱)');
+    } else {
+      print('[SENDER] [ChatWebSocketService] ⚠️ ChatStore null - message won\'t show in UI yet');
+    }
 
     // Track message state
     _messageStates[clientMessageId] = MessageState.sending;
@@ -495,13 +518,28 @@ class ChatWebSocketService {
 
     if (_isConnected) {
       // Connected: send immediately
-      _sendMessageViaWebSocket(messageData);
-      print('[SENDER] [ChatWebSocketService] ✅ SENT to WebSocket: /app/chat.send');
+      try {
+        _sendMessageViaWebSocket(messageData);
+        print('[SENDER] [ChatWebSocketService] ✅ SENT to WebSocket: /app/chat.send');
+      } catch (e) {
+        // Send failed - mark message as failed and remove from store
+        _messageStates[clientMessageId] = MessageState.failed;
+        if (_chatStore != null) {
+          _chatStore!.removeMessage(recipientId, clientMessageId);
+        }
+        print('[SENDER] [ChatWebSocketService] ❌ SEND FAILED: $e');
+        throw e; // Re-throw so UI can handle
+      }
     } else {
-      // Offline: queue for later
-      _offlineQueue.add(messageData);
-      print('[SENDER] [ChatWebSocketService] ⚠️  WebSocket NOT connected!');
-      print('[SENDER] [ChatWebSocketService]    └─ Message queued for delivery when reconnected');
+      // Offline: queue for later (with size limit)
+      if (_offlineQueue.length < _maxOfflineQueueSize) {
+        _offlineQueue.add(messageData);
+        print('[SENDER] [ChatWebSocketService] ⚠️  WebSocket NOT connected!');
+        print('[SENDER] [ChatWebSocketService]    └─ Message queued (${_offlineQueue.length}/$_maxOfflineQueueSize)');
+      } else {
+        print('[SENDER] [ChatWebSocketService] ❌ Offline queue full! Message dropped.');
+        throw Exception('Offline queue full. Please wait for connection.');
+      }
     }
     print('[SENDER] [ChatWebSocketService] ===== END SEND_CHAT_MESSAGE =====\n');
 
@@ -550,6 +588,27 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] Error sending typing indicator: $e');
     }
   }
+  
+  /// Send read receipt for messages
+  void sendReadReceipt(int otherUserId, List<int> messageIds) {
+    if (!_isConnected || _currentUserId <= 0 || messageIds.isEmpty) {
+      return;
+    }
+
+    try {
+      _stompClient.send(
+        destination: '/app/chat.read',
+        body: jsonEncode({
+          'messageIds': messageIds,
+          'otherUserId': otherUserId,
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+      print('[ChatWebSocketService] Read receipt sent: ${messageIds.length} messages');
+    } catch (e) {
+      print('[ChatWebSocketService] Error sending read receipt: $e');
+    }
+  }
 
   /// Retry all queued messages (called when reconnected)
   void _sendQueuedMessages() {
@@ -574,7 +633,9 @@ class ChatWebSocketService {
 
   /// Generate unique clientMessageId
   String _generateClientMessageId() {
-    return '${_currentUserId}_${DateTime.now().millisecondsSinceEpoch}_${DateTime.now().microsecond}';
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final random = (timestamp * 1000 + DateTime.now().microsecond) % 999999;
+    return '${_currentUserId}_${timestamp}_$random';
   }
 
   /// Notify connection listeners

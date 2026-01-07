@@ -160,13 +160,13 @@ CREATE TABLE IF NOT EXISTS posts (
 CREATE TABLE IF NOT EXISTS post_images (
     id BIGINT PRIMARY KEY AUTO_INCREMENT,
     post_id BIGINT NOT NULL,
-    image_url VARCHAR(500) NOT NULL COMMENT 'Relative path or full URL to image/video',
+    image_url VARCHAR(500) NOT NULL COMMENT 'S3 object key only (e.g., f128ce74-7deb-427a-a564-bbebf542a03f.jpg) NOT full URL',
     display_order INT NOT NULL DEFAULT 0,
     
     CONSTRAINT fk_post_images_post FOREIGN KEY (post_id) 
         REFERENCES posts(id) ON DELETE CASCADE,
     INDEX idx_post_media (post_id, display_order)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COMMENT='Store S3 keys only - backend constructs full URL from S3_BUCKET_NAME + key';
 
 -- ============================================
 -- INTERACTIONS
@@ -305,7 +305,7 @@ CREATE TABLE IF NOT EXISTS messages (
     sender_id BIGINT NOT NULL,
     receiver_id BIGINT NOT NULL,
     content TEXT NOT NULL,
-    media_url VARCHAR(500) COMMENT 'Optional media attachment URL',
+    media_url VARCHAR(500) COMMENT 'S3 object key only (NOT full URL) - backend constructs full URL',
     client_message_id VARCHAR(255) UNIQUE COMMENT 'Client-generated ID for optimistic updates',
     is_read BOOLEAN NOT NULL DEFAULT FALSE,
     read_at DATETIME COMMENT 'Timestamp when message was read',
@@ -620,7 +620,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) ENGINE=InnoDB;
 
 INSERT INTO schema_version (version, description) VALUES 
-('2.0.2', 'Production schema with OTP verification - Added otp_verifications table for email verification - Jan 6, 2026')
+('2.0.3', 'Fixed image URL storage - Store S3 keys only, not full URLs - Jan 7, 2026')
 ON DUPLICATE KEY UPDATE version=version;
 
 -- ============================================
@@ -708,13 +708,19 @@ KEY FEATURES:
 ✓ AWS RDS compatible
 ✓ Automated OTP cleanup procedures
 
-LATEST CHANGES (Jan 6, 2026):
+LATEST CHANGES (Jan 7, 2026):
+- Fixed image URL storage to prevent double concatenation bug
+- post_images.image_url now stores S3 keys only (e.g., 'abc123.jpg')
+- messages.media_url now stores S3 keys only
+- Backend must construct full URLs: https://<bucket>.s3.<region>.amazonaws.com/<key>
+- Updated schema version to 2.0.3
+
+PREVIOUS CHANGES (Jan 6, 2026):
 - Added otp_verifications table for email-based signup verification
 - 4-digit OTP codes with 10-minute validity
 - Resend attempt tracking (max 5 attempts)
 - Added OTP cleanup and status check stored procedures
 - All OTP records have proper indexes for performance
-- Updated schema version to 2.0.2
 */
 
 -- END OF SCHEMA

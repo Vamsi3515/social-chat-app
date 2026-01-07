@@ -1,17 +1,24 @@
 import 'package:flutter/foundation.dart';
 import '../models/message.dart';
+import '../services/chat_websocket_service.dart';
 
 /// Global reactive state store for chat messages, presence, and typing indicators.
 /// WebSocketService updates this store; UI consumes via ChangeNotifier/Provider.
 class ChatStore extends ChangeNotifier {
   // Map from otherUserId to their conversation messages
   final Map<int, List<Message>> _messagesByUser = {};
+  
+  // Maximum messages to keep per conversation (prevent memory leaks)
+  static const int _maxMessagesPerConversation = 500;
 
   // Map from userId to online status
   final Map<int, bool> _onlineStatus = {};
 
   // Map from otherUserId to typing status
   final Map<int, bool> _typingStatus = {};
+  
+  // Typing indicator timeout timers
+  final Map<int, Timer> _typingTimers = {};
 
   // Currently open/active chat otherUserId. UI (ChatDetailScreen) sets this
   // when the chat view is visible; the store will not auto-mark incoming
@@ -167,6 +174,13 @@ class ChatStore extends ChangeNotifier {
 
     // After any modification, sort by createdAt ascending
     messages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+    
+    // Enforce message limit to prevent memory leaks
+    if (messages.length > _maxMessagesPerConversation) {
+      final excess = messages.length - _maxMessagesPerConversation;
+      messages.removeRange(0, excess);
+      print('[CHATSTORE] Trimmed $excess old messages for user=$otherUserId');
+    }
 
     // Do not mutate read state here. The UI (ChatDetailScreen) is responsible
     // for calling `markMessagesRead` when the conversation becomes visible.
@@ -215,6 +229,20 @@ class ChatStore extends ChangeNotifier {
     }
     if (changed) {
       buf.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      notifyListeners();
+    }
+  }
+  
+  /// Remove a message (for reverting failed optimistic sends)
+  void removeMessage(int otherUserId, String clientMessageId) {
+    final messages = _messagesByUser[otherUserId];
+    if (messages == null) return;
+    
+    final initialLength = messages.length;
+    messages.removeWhere((m) => m.clientMessageId == clientMessageId);
+    
+    if (messages.length != initialLength) {
+      print('[CHATSTORE] Removed failed message: clientId=$clientMessageId');
       notifyListeners();
     }
   }
@@ -267,6 +295,17 @@ class ChatStore extends ChangeNotifier {
     if (changed) {
       _messagesByUser[otherUserId] = newList..sort((a, b) => a.createdAt.compareTo(b.createdAt));
       print('[CHATSTORE] markMessagesRead applied for otherUserId=$otherUserId marked=$markedCount');
+      
+      // Send read receipt to server via WebSocket
+      try {
+        final wsService = ChatWebSocketService();
+        if (wsService.isConnected && idsSet.isNotEmpty) {
+          wsService.sendReadReceipt(otherUserId, idsSet.toList());
+        }
+      } catch (e) {
+        print('[CHATSTORE] Failed to send read receipt: $e');
+      }
+      
       notifyListeners();
     }
   }
@@ -299,11 +338,23 @@ class ChatStore extends ChangeNotifier {
 
   /// Set typing status for a conversation
   void setTyping(int otherUserId, bool isTyping) {
+    // Cancel existing timer
+    _typingTimers[otherUserId]?.cancel();
+    
     if (isTyping) {
       if (_typingStatus[otherUserId] != true) {
         _typingStatus[otherUserId] = true;
         notifyListeners();
       }
+      
+      // Auto-clear typing indicator after 3 seconds if no update
+      _typingTimers[otherUserId] = Timer(const Duration(seconds: 3), () {
+        if (_typingStatus[otherUserId] == true) {
+          _typingStatus.remove(otherUserId);
+          print('[CHATSTORE] Typing indicator auto-cleared for user=$otherUserId');
+          notifyListeners();
+        }
+      });
     } else {
       if (_typingStatus.remove(otherUserId) != null) {
         notifyListeners();
@@ -326,6 +377,21 @@ class ChatStore extends ChangeNotifier {
     _messagesByUser.clear();
     _onlineStatus.clear();
     _typingStatus.clear();
+    // Cancel all typing timers
+    for (var timer in _typingTimers.values) {
+      timer.cancel();
+    }
+    _typingTimers.clear();
     notifyListeners();
+  }
+  
+  @override
+  void dispose() {
+    // Clean up all typing indicator timers
+    for (var timer in _typingTimers.values) {
+      timer.cancel();
+    }
+    _typingTimers.clear();
+    super.dispose();
   }
 }

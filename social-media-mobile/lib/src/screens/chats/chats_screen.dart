@@ -54,8 +54,34 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   }
 
   void _onChatStoreChanged() {
-    // When ChatStore changes (new message arrives), rebuild to show updated conversations
-    // This triggers the Consumer<ChatStore> to rebuild
+    // When ChatStore changes (new message arrives), update conversation previews
+    // Extract latest message data from ChatStore for each conversation
+    if (_conversations.isEmpty) return;
+    
+    try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      bool needsUpdate = false;
+      
+      for (int i = 0; i < _conversations.length; i++) {
+        final conv = _conversations[i];
+        final messages = chatStore.messagesForUser(conv.userId);
+        if (messages.isNotEmpty) {
+          final lastMsg = messages.last;
+          // Update conversation if last message changed
+          if (lastMsg.content != conv.lastMessage) {
+            needsUpdate = true;
+            break;
+          }
+        }
+      }
+      
+      if (needsUpdate && mounted) {
+        // Trigger rebuild to show updated previews
+        setState(() {});
+      }
+    } catch (e) {
+      print('[ChatsScreen] Error updating from ChatStore: $e');
+    }
   }
 
   void _handleNotification(Map<String, dynamic> notification) {
