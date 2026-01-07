@@ -10,6 +10,7 @@ import com.socialmedia.social.repository.ChatDeletionRepository;
 import com.socialmedia.social.repository.MessageRepository;
 import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -29,6 +30,12 @@ public class MessageService {
     private final UserProfileRepository userProfileRepository;
     private final ChatDeletionRepository chatDeletionRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    
+    @Value("${aws.s3.bucket-name:social-media-gidut-54513}")
+    private String bucketName;
+
+    @Value("${aws.s3.region:us-east-1}")
+    private String region;
 
     @Transactional
     public MessageResponse sendMessage(MessageRequest request, Long senderId) {
@@ -216,7 +223,17 @@ public class MessageService {
             conversation.setUserId(partnerId);
             conversation.setUsername(partner.getUsername());
             conversation.setFullName(partner.getFullName());
-            conversation.setProfilePictureUrl(partner.getProfilePictureUrl());
+            
+            // Construct full S3 URL for profile picture
+            String profilePictureUrl = partner.getProfilePictureUrl();
+            if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+                // Only construct URL if it's not already a full URL
+                if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                    profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                        bucketName, region, profilePictureUrl);
+                }
+            }
+            conversation.setProfilePictureUrl(profilePictureUrl);
             conversation.setIsVerified(partner.getIsVerified());
             conversation.setLastMessageContent(lastMessage.getContent());
             conversation.setLastMessageMediaUrl(lastMessage.getMediaUrl());
@@ -251,7 +268,16 @@ public class MessageService {
             UserProfile sender = userProfileRepository.findByUserId(message.getSenderId()).orElse(null);
             if (sender != null) {
                 response.setSenderName(sender.getUsername());
-                response.setSenderProfilePictureUrl(sender.getProfilePictureUrl());
+                
+                // Construct full S3 URL for sender profile picture
+                String senderProfilePic = sender.getProfilePictureUrl();
+                if (senderProfilePic != null && !senderProfilePic.isEmpty()) {
+                    if (!senderProfilePic.startsWith("http://") && !senderProfilePic.startsWith("https://")) {
+                        senderProfilePic = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                            bucketName, region, senderProfilePic);
+                    }
+                }
+                response.setSenderProfilePictureUrl(senderProfilePic);
             } else {
                 response.setSenderName("Unknown");
                 response.setSenderProfilePictureUrl(null);

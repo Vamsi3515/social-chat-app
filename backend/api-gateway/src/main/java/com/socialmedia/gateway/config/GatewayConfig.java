@@ -41,7 +41,7 @@ public class GatewayConfig {
             .route("calls", r -> r
                 .path("/api/calls/**")
                 .filters(f -> f
-                    .stripPrefix(2)
+                    .stripPrefix(1)
                     .addRequestHeader("X-Gateway-Source", "api-gateway")
                     .retry(config -> config.setRetries(3)))
                 .uri(socialServiceUrl))
