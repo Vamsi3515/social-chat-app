@@ -33,149 +33,33 @@ class MyApp extends ConsumerWidget {
       builder: (context, callManager, _) {
         print('[MyApp] 🏗️ BUILD CALLED - callState=${callManager.currentState}');
         
-        // Schedule navigation changes after build frame to avoid modifying navigator during build
-        WidgetsBinding.instance.addPostFrameCallback((_) {
-          print('[MyApp] ===== 🔔 addPostFrameCallback FIRED =====');
-          print('[MyApp] 🔔 CallStateManager callState=${callManager.currentState}');
-          print('[MyApp] 🔔 CallStateManager activeCallPayload=${callManager.activeCallPayload}');
-          
-          final nav = rootNavigatorKey.currentState;
-          print('[MyApp] 🔔 rootNavigatorKey.currentState=$nav');
-          if (nav == null) {
-            print('[MyApp] ❌ ERROR: rootNavigatorKey.currentState is NULL!');
-            print('[MyApp] ❌ Cannot navigate without navigator state!');
-            return;
-          }
-
-          final callState = callManager.currentState;
-          final callPayload = callManager.activeCallPayload ?? <String, dynamic>{};
-          print('[MyApp] ✅ nav is valid, callState=$callState');
-          print('[MyApp] ✅ payload keys=${callPayload.keys.toList()}');
-
-          // Helper to check if a route with given name is already in stack
-          bool _isRouteShown(String routeName) {
-            bool found = false;
-            nav.popUntil((route) {
-              if (route.settings.name == routeName) {
-                found = true;
-                return true;
-              }
-              return false;
-            });
-            // Important: push back the route we just popped if we didn't find it
-            if (!found) {
-              // The popUntil removed all routes looking for routeName
-              // We need to restore the app state
-              return false;
-            }
-            return found;
-          }
-
-          // Helper to remove existing call route if any
-          void _popIfCallShown() {
-            print('[MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop');
-            try {
-              if (nav.canPop()) {
-                print('[MyApp] 🔄 ✅ Can pop, POPPING existing call route');
-                nav.pop();
-              } else {
-                print('[MyApp] 🔄 ⚠️ Cannot pop (only root route exists)');
-              }
-            } catch (e) {
-              print('[MyApp] 🔄 ❌ Error in _popIfCallShown: $e');
-            }
-          }
-
-          // Show call screens as overlays on top of existing navigation
-          if (callState == CallState.incomingRinging) {
-            print('[MyApp] ===== 📳 STATE: incomingRinging -> SHOWING IncomingCallScreen =====');
-            _popIfCallShown();
-            try {
-              print('[MyApp] 📳 About to push IncomingCallScreen');
-              nav.push(MaterialPageRoute(
-                builder: (_) => IncomingCallScreen(payload: callPayload),
-                settings: const RouteSettings(name: 'incoming_call'),
-                fullscreenDialog: true,
-              ));
-              print('[MyApp] ✅ IncomingCallScreen PUSHED successfully');
-            } catch (e) {
-              print('[MyApp] ❌ ERROR pushing IncomingCallScreen: $e');
-              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
-            }
-          } else if (callState == CallState.outgoingCalling) {
-            print('[MyApp] ===== 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen =====');
-            _popIfCallShown();
-            try {
-              print('[MyApp] 📞 About to push CallingLoaderScreen');
-              nav.push(MaterialPageRoute(
-                builder: (_) => CallingLoaderScreen(payload: callPayload),
-                settings: const RouteSettings(name: 'calling_loader'),
-                fullscreenDialog: true,
-              ));
-              print('[MyApp] ✅ CallingLoaderScreen PUSHED successfully');
-            } catch (e) {
-              print('[MyApp] ❌ ERROR pushing CallingLoaderScreen: $e');
-              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
-            }
-          } else if (callState == CallState.inCall) {
-            print('[MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====');
-            _popIfCallShown();
-            try {
-              print('[MyApp] 📞 About to push CallScreen');
-              final channelName = callPayload['channelName'] as String? ?? 'unknown';
-              final otherUserId = (callPayload['fromUserId'] ?? callPayload['toUserId']) as int? ?? 0;
-              final isVideo = callPayload['isVideo'] as bool? ?? true;
-              print('[MyApp] 📞 channelName=$channelName, otherUserId=$otherUserId, isVideo=$isVideo');
-              nav.push(MaterialPageRoute(
-                builder: (_) => CallScreen(channelName: channelName, otherUserId: otherUserId, isVideo: isVideo),
-                settings: const RouteSettings(name: 'in_call'),
-                fullscreenDialog: true,
-              ));
-              print('[MyApp] ✅ CallScreen PUSHED successfully');
-            } catch (e) {
-              print('[MyApp] ❌ ERROR pushing CallScreen: $e');
-              print('[MyApp] ❌ Stack trace: ${StackTrace.current}');
-            }
-          } else if (callState == CallState.ended) {
-            print('[MyApp] ===== 📵 STATE: ended -> DISMISSING call screens =====');
-            _popIfCallShown();
-            try {
-              print('[MyApp] 📵 Calling callManager.reset()');
-              callManager.reset();
-              print('[MyApp] ✅ callManager.reset() completed');
-            } catch (e) {
-              print('[MyApp] ❌ Error in reset: $e');
-            }
-          } else {
-            print('[MyApp] ⚠️ callState=$callState (no action needed)');
-          }
-        });
-
+        // NOTE: Removed addPostFrameCallback that was causing Navigator._history.isNotEmpty crash
+        // The CallStateManager push/pop operations were interfering with Flutter's Navigator rebuild cycle
+        // SOLUTION: Call screens should be handled via AppStateManager state-based modals (not Navigator.push)
+        
         return MaterialApp(
           title: 'Social Chat App',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
-          navigatorKey: rootNavigatorKey,
-          home: Stack(
-            children: [
-              _buildAuthScreen(appNav),
-              // Modal screens stack on top
-              if (appNav.openModal != ModalScreen.none)
-                _buildModalScreen(appNav.openModal, ref),
-            ],
+          home: Scaffold(
+            // Scaffold provides Overlay for Material widgets like BottomNavigationBar
+            body: Stack(
+              children: [
+                _buildAuthScreen(appNav),
+                // Modal screens stack on top (settings, search, notifications, etc)
+                if (appNav.openModal != ModalScreen.none)
+                  _buildModalScreen(appNav.openModal, ref),
+                // Call screens stack on top of everything (incoming call, dialing, in-call)
+                if (callManager.currentState != CallState.idle)
+                  IgnorePointer(
+                    ignoring: false,
+                    child: _buildCallScreen(callManager.currentState, callManager.activeCallPayload ?? {}),
+                  ),
+              ],
+            ),
           ),
-          // Animate theme transitions for a smooth toggle
-          builder: (context, child) {
-            final themeData = themeMode == ThemeMode.dark ? AppTheme.darkTheme : AppTheme.lightTheme;
-            return AnimatedTheme(
-              data: themeData,
-              duration: const Duration(milliseconds: 280),
-              curve: Curves.easeInOut,
-              child: child ?? const SizedBox(),
-            );
-          },
         );
       },
     );
@@ -254,6 +138,34 @@ class MyApp extends ConsumerWidget {
         );
       case ModalScreen.createPost:
         return const CreatePostScreen();
+    }
+  }
+
+  /// Build call screen overlays (incoming call, dialing, in-call)
+  /// These appear on top of all other screens as full-screen overlays
+  Widget _buildCallScreen(CallState callState, Map<String, dynamic> payload) {
+    print('[MyApp] 📱 Building call screen: $callState');
+
+    switch (callState) {
+      case CallState.incomingRinging:
+        return IncomingCallScreen(payload: payload);
+
+      case CallState.outgoingCalling:
+        return CallingLoaderScreen(payload: payload);
+
+      case CallState.inCall:
+        final channelName = payload['channelName'] as String? ?? 'unknown';
+        final otherUserId = (payload['fromUserId'] ?? payload['toUserId']) as int? ?? 0;
+        final isVideo = payload['isVideo'] as bool? ?? true;
+        return CallScreen(
+          channelName: channelName,
+          otherUserId: otherUserId,
+          isVideo: isVideo,
+        );
+
+      case CallState.idle:
+      case CallState.ended:
+        return const SizedBox.shrink();
     }
   }
 }

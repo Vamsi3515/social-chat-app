@@ -3,6 +3,7 @@ import 'package:stomp_dart_client/stomp_config.dart';
 import 'package:stomp_dart_client/stomp_frame.dart';
 import 'dart:async';
 import 'dart:convert';
+import 'dart:math' show min;
 import '../config/api_config.dart';
 import '../models/message.dart';
 import '../state/chat_store.dart';
@@ -132,7 +133,8 @@ class ChatWebSocketService {
   }
 
   void _onConnect(StompFrame frame) {
-    print('[ChatWebSocketService] CONNECTED');
+    print('[ChatWebSocketService] ✅ CONNECTED TO STOMP BROKER');
+    print('[ChatWebSocketService] 📊 Frame headers: ${frame.headers}');
     _isConnected = true;
     _isConnecting = false;
     
@@ -140,13 +142,18 @@ class ChatWebSocketService {
     _notifyConnectionListeners(true);
     
     // Subscribe to personal message queue
+    print('[ChatWebSocketService] 🔔 Subscribing to message queue...');
     _subscribeToMessageQueue();
     
     // Subscribe to typing indicators
+    print('[ChatWebSocketService] 🔔 Subscribing to typing indicators...');
     _subscribeToTypingIndicators();
     
     // Subscribe to notifications (follow, like, comment, etc)
+    print('[ChatWebSocketService] 🔔 Subscribing to notifications...');
     _subscribeToNotifications();
+    
+    print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
     
     // Send any queued messages
     _sendQueuedMessages();
@@ -174,12 +181,16 @@ class ChatWebSocketService {
   }
 
   void _onStompError(StompFrame frame) {
-    print('[ChatWebSocketService] STOMP Error: ${frame.body}');
+    print('[ChatWebSocketService] ❌ STOMP ERROR RECEIVED');
+    print('[ChatWebSocketService] Headers: ${frame.headers}');
+    print('[ChatWebSocketService] Body: ${frame.body}');
     _isConnected = false;
   }
 
   void _onWebSocketError(dynamic error) {
-    print('[ChatWebSocketService] WebSocket Error: $error');
+    print('[ChatWebSocketService] ❌ WEBSOCKET ERROR');
+    print('[ChatWebSocketService] Error: $error');
+    print('[ChatWebSocketService] Error type: ${error.runtimeType}');
     _isConnected = false;
   }
 
@@ -192,19 +203,34 @@ class ChatWebSocketService {
     }
 
     print('[ChatWebSocketService] 📨 SUBSCRIBING to $topic...');
+    print('[ChatWebSocketService] 📊 DEBUG: STOMP client active=${_stompClient.isActive} connected=$_isConnected');
+    print('[ChatWebSocketService] 📊 DEBUG: Current user ID=$_currentUserId');
+    print('[ChatWebSocketService] 📊 DEBUG: Expected destination: $topic');
     
-    _stompClient.subscribe(
-      destination: topic,
-      callback: (frame) {
-        print('[ChatWebSocketService] 🔔 SUBSCRIPTION CALLBACK FIRED for $topic');
-        print('[ChatWebSocketService] Frame: ${frame.toString()}');
-        _onMessageReceived(frame);
-      },
-      headers: {'id': 'sub-messages', 'ack': 'auto'},
-    );
-    
-    _activeSubscriptions.add(topic);
-    print('[ChatWebSocketService] ✅ Subscribed to $topic');
+    try {
+      _stompClient.subscribe(
+        destination: topic,
+        callback: (frame) {
+          print('[ChatWebSocketService] 🔔🔔🔔 SUBSCRIPTION CALLBACK FIRED for $topic 🔔🔔🔔');
+          print('[ChatWebSocketService] Frame headers: ${frame.headers}');
+          print('[ChatWebSocketService] Frame body length: ${frame.body?.length ?? 0}');
+          print('[ChatWebSocketService] Frame body preview: ${frame.body?.substring(0, min(frame.body?.length ?? 0, 200)) ?? "null"}');
+          try {
+            _onMessageReceived(frame);
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR IN CALLBACK: $e');
+          }
+        },
+        headers: {'id': 'sub-messages', 'ack': 'auto'},
+      );
+      
+      _activeSubscriptions.add(topic);
+      print('[ChatWebSocketService] ✅ Subscription request sent for $topic');
+      print('[ChatWebSocketService] ✅ Active subscriptions now: ${_activeSubscriptions.length}');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING: $e');
+      rethrow;
+    }
   }
 
   /// Subscribe to typing indicators: /user/queue/typing
@@ -550,9 +576,18 @@ class ChatWebSocketService {
   void _sendMessageViaWebSocket(Map<String, dynamic> messageData) {
     try {
       if (!_isConnected) {
-        print('[ChatWebSocketService] Cannot send: not connected');
+        print('[ChatWebSocketService] ❌ Cannot send: not connected');
         return;
       }
+
+      final clientMessageId = messageData['clientMessageId'] as String?;
+      final recipientId = messageData['recipientId'] as int?;
+      
+      print('\n[ChatWebSocketService] 📤 SENDING MESSAGE VIA WEBSOCKET');
+      print('[ChatWebSocketService]    ├─ clientMessageId: $clientMessageId');
+      print('[ChatWebSocketService]    ├─ recipientId: $recipientId');
+      print('[ChatWebSocketService]    ├─ destination: /app/chat.send');
+      print('[ChatWebSocketService]    └─ body size: ${jsonEncode(messageData).length} bytes');
 
       _stompClient.send(
         destination: '/app/chat.send',
@@ -560,10 +595,10 @@ class ChatWebSocketService {
         headers: {'content-type': 'application/json'},
       );
 
-      final clientMessageId = messageData['clientMessageId'] as String?;
-      print('[ChatWebSocketService] MESSAGE_SEND sent: $clientMessageId');
+      print('[ChatWebSocketService] ✅ MESSAGE SENT to broker');
+      print('[ChatWebSocketService] ⏳ WAITING FOR CONFIRMATION on /user/queue/messages...\n');
     } catch (e) {
-      print('[ChatWebSocketService] Error sending message: $e');
+      print('[ChatWebSocketService] ❌ Error sending message: $e');
       rethrow;
     }
   }

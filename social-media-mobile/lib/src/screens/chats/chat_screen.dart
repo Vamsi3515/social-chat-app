@@ -919,8 +919,14 @@ extension _MediaWidgets on _ChatDetailScreenState {
     // Only initiate an outgoing call if manager is currently idle.
     if (cm.currentState != CallState.idle) {
       print('[ChatScreen] ❌ NOT IN IDLE STATE, cannot start call');
+      // Clear all previous SnackBars before showing new one
+      ScaffoldMessenger.of(context).clearSnackBars();
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('A call is already in progress')),
+        SnackBar(
+          content: const Text('A call is already in progress'),
+          duration: const Duration(milliseconds: 1500),
+          behavior: SnackBarBehavior.floating,
+        ),
       );
       return;
     }
