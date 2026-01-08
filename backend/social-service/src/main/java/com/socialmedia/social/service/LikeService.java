@@ -37,8 +37,8 @@ public class LikeService {
         
         likeRepository.save(like);
         
-        post.setLikesCount(post.getLikesCount() + 1);
-        postRepository.save(post);
+        // Use atomic increment to prevent race condition
+        postRepository.incrementLikesCount(postId);
 
         // notify post author
         if (!post.getUserId().equals(userId)) {
@@ -57,8 +57,8 @@ public class LikeService {
         
         likeRepository.delete(like);
         
-        post.setLikesCount(Math.max(0, post.getLikesCount() - 1));
-        postRepository.save(post);
+        // Use atomic decrement to prevent race condition
+        postRepository.decrementLikesCount(postId);
     }
 
     @Transactional
@@ -77,8 +77,8 @@ public class LikeService {
         
         likeRepository.save(like);
         
-        comment.setLikesCount(comment.getLikesCount() + 1);
-        commentRepository.save(comment);
+        // Use atomic increment to prevent race condition
+        commentRepository.incrementLikesCount(commentId);
 
         // notify comment author (only for comment likes)
         if (!comment.getUserId().equals(userId)) {
@@ -97,7 +97,7 @@ public class LikeService {
         
         likeRepository.delete(like);
         
-        comment.setLikesCount(Math.max(0, comment.getLikesCount() - 1));
-        commentRepository.save(comment);
+        // Use atomic decrement to prevent race condition
+        commentRepository.decrementLikesCount(commentId);
     }
 }
