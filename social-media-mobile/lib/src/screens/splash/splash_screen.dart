@@ -31,22 +31,29 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     _controller.forward();
 
     // Decide target up front to avoid showing auth screens when already logged in.
-    // If session exists, pre-fetch latest profile to ensure fresh user data.
+    // If session exists, validate it by fetching profile from server.
     Future<void>(() async {
       final hasSession = await ApiService.hasSession();
       
-      // If session exists, pre-load profile to ensure fresh state
+      bool isValidSession = false;
+      
+      // If session exists, validate it by fetching profile
       if (hasSession) {
         try {
+          print('[SPLASH] Found local session, validating with server...');
           final profile = await ApiService.getMyProfile();
           await ApiService.updateStoredProfile(
             username: profile['username'] as String?,
             fullName: profile['fullName'] as String?,
           );
-          print('[SPLASH] Pre-loaded fresh profile: ${profile['username']}');
+          print('[SPLASH] ✅ Session valid - User: ${profile['username']}');
+          isValidSession = true;
         } catch (e) {
-          print('[SPLASH] Profile pre-fetch failed (continuing): $e');
-          // Continue anyway; profile will load on Home or Profile screens
+          print('[SPLASH] ❌ Session validation failed: $e');
+          print('[SPLASH] Clearing invalid session and requiring login');
+          // Token is invalid/expired - clear it
+          await ApiService.clearSession();
+          isValidSession = false;
         }
       }
       
@@ -56,7 +63,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
       
       // Use AppStateManager instead of GoRouter
       final stateManager = ref.read(appStateProvider.notifier);
-      if (hasSession) {
+      if (isValidSession) {
         stateManager.goToAuthenticated();
       } else {
         stateManager.goToGetStarted();
