@@ -78,7 +78,9 @@ class Post {
           ? authorName
           : 'User${json['userId'] ?? ''}',
       profilePicUrl: profilePic,
-      timestamp: createdAt != null ? DateTime.tryParse(createdAt) ?? DateTime.now() : DateTime.now(),
+      timestamp: createdAt != null 
+          ? _parseUtcTimestamp(createdAt)
+          : DateTime.now().toUtc(),
       content: (json['content'] ?? '').toString(),
       imageUrls: imageUrls,
       likes: likes is int ? likes : int.tryParse(likes?.toString() ?? '') ?? 0,
@@ -90,6 +92,22 @@ class Post {
       media: const [],
       sampleLikers: sampleLikers,
     );
+  }
+
+  /// Parse timestamp from backend as UTC
+  /// Backend sends LocalDateTime without timezone, which is in UTC
+  static DateTime _parseUtcTimestamp(String timestamp) {
+    try {
+      // If timestamp already has 'Z' or timezone info, parse normally
+      if (timestamp.endsWith('Z') || timestamp.contains('+') || timestamp.contains('T') && timestamp.split('T').last.contains('-')) {
+        return DateTime.parse(timestamp).toUtc();
+      }
+      // Otherwise, add 'Z' to indicate it's UTC time
+      return DateTime.parse(timestamp + 'Z');
+    } catch (e) {
+      print('Error parsing timestamp: $timestamp, error: $e');
+      return DateTime.now().toUtc();
+    }
   }
 }
 

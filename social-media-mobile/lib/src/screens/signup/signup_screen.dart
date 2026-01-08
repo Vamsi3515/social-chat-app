@@ -74,7 +74,22 @@ class _SignupScreenState extends ConsumerState<SignupScreen> with SingleTickerPr
     setState(() => _isLoading = true);
     
     try {
-      // Send OTP to email first
+      // Check if email and username are available BEFORE sending OTP
+      final checkResponse = await ApiService.checkAvailability(email: email, username: user);
+      
+      if (checkResponse['emailExists'] == true) {
+        snack.showSnackBar(const SnackBar(content: Text('Email already exists')));
+        setState(() => _isLoading = false);
+        return;
+      }
+      
+      if (checkResponse['usernameExists'] == true) {
+        snack.showSnackBar(const SnackBar(content: Text('Username already exists')));
+        setState(() => _isLoading = false);
+        return;
+      }
+      
+      // Send OTP to email after validation
       final otpResponse = await ApiService.sendOtp(email: email);
       
       if (otpResponse['success'] == true) {

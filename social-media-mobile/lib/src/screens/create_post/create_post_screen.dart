@@ -161,7 +161,8 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
       success = true;
       Fluttertoast.showToast(msg: 'Posted successfully');
       if (mounted) {
-        Navigator.of(context).pop();
+        // Use closeModal instead of Navigator.pop to prevent black screen
+        ref.read(appStateProvider.notifier).closeModal();
       }
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to post: $e');

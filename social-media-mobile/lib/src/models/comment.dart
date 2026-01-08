@@ -1,3 +1,5 @@
+import '../utils/timestamp_parser.dart';
+
 class Comment {
   final int id;
   final int postId;
@@ -40,7 +42,7 @@ class Comment {
       authorName: json['authorName']?.toString() ?? 'User',
       authorProfilePictureUrl: json['authorProfilePictureUrl']?.toString(),
       content: json['content']?.toString() ?? '',
-      createdAt: json['createdAt'] != null ? DateTime.tryParse(json['createdAt'].toString()) ?? DateTime.now() : DateTime.now(),
+      createdAt: TimestampParser.parseDynamic(json['createdAt']),
       likes: json['likes'] is int ? json['likes'] as int : int.tryParse(json['likes']?.toString() ?? '') ?? 0,
       isLikedByCurrentUser: json['likedByCurrentUser'] == true || json['isLikedByCurrentUser'] == true,
       replies: (json['replies'] as List?)?.map((r) => Comment.fromJson(r as Map<String, dynamic>)).toList() ?? [],

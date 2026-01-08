@@ -254,9 +254,11 @@ class _CloseFriendsManager extends StatefulWidget {
 }
 
 class _CloseFriendsManagerState extends State<_CloseFriendsManager> {
-  List<String> _closeFriends = [];
-  final TextEditingController _controller = TextEditingController();
+  List<Map<String, dynamic>> _closeFriends = [];
+  final TextEditingController _searchController = TextEditingController();
   bool _loading = true;
+  bool _searching = false;
+  List<Map<String, dynamic>> _searchResults = [];
 
   @override
   void initState() {
@@ -265,32 +267,84 @@ class _CloseFriendsManagerState extends State<_CloseFriendsManager> {
   }
 
   Future<void> _loadCloseFriends() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _closeFriends = prefs.getStringList('closeFriends') ?? [];
-      _loading = false;
-    });
+    setState(() => _loading = true);
+    try {
+      final friends = await ApiService.getCloseFriends();
+      setState(() {
+        _closeFriends = friends;
+        _loading = false;
+      });
+    } catch (e) {
+      print('Error loading close friends: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to load close friends: $e')),
+        );
+      }
+      setState(() => _loading = false);
+    }
   }
 
-  Future<void> _saveCloseFriends() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('closeFriends', _closeFriends);
+  Future<void> _searchUsers(String query) async {
+    if (query.isEmpty) {
+      setState(() {
+        _searching = false;
+        _searchResults = [];
+      });
+      return;
+    }
+
+    setState(() => _searching = true);
+    try {
+      final results = await ApiService.searchUsers(query);
+      setState(() {
+        _searchResults = results;
+        _searching = false;
+      });
+    } catch (e) {
+      print('Error searching users: $e');
+      setState(() => _searching = false);
+    }
   }
 
-  void _addFriend(String username) {
-    if (username.isEmpty || _closeFriends.contains(username)) return;
-    setState(() {
-      _closeFriends.add(username);
-      _controller.clear();
-    });
-    _saveCloseFriends();
+  Future<void> _addFriend(int userId, String fullName) async {
+    try {
+      await ApiService.addCloseFriend(userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Added $fullName to close friends')),
+        );
+      }
+      _searchController.clear();
+      setState(() => _searchResults = []);
+      await _loadCloseFriends();
+    } catch (e) {
+      print('Error adding close friend: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to add close friend: $e')),
+        );
+      }
+    }
   }
 
-  void _removeFriend(String username) {
-    setState(() {
-      _closeFriends.remove(username);
-    });
-    _saveCloseFriends();
+  Future<void> _removeFriend(int userId, String fullName) async {
+    try {
+      await ApiService.removeCloseFriend(userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Removed $fullName from close friends')),
+        );
+      }
+      await _loadCloseFriends();
+    } catch (e) {
+      print('Error removing close friend: $e');
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to remove close friend: $e')),
+        );
+      }
+    }
   }
 
   @override
@@ -303,40 +357,96 @@ class _CloseFriendsManagerState extends State<_CloseFriendsManager> {
               children: [
                 Padding(
                   padding: const EdgeInsets.all(16.0),
+                  child: TextField(
+                    controller: _searchController,
+                    decoration: const InputDecoration(
+                      labelText: 'Search users to add',
+                      border: OutlineInputBorder(),
+                      prefixIcon: Icon(Icons.search),
+                    ),
+                    onChanged: (value) {
+                      _searchUsers(value);
+                    },
+                  ),
+                ),
+                if (_searching)
+                  const Padding(
+                    padding: EdgeInsets.all(8.0),
+                    child: CircularProgressIndicator(),
+                  ),
+                if (_searchResults.isNotEmpty)
+                  Container(
+                    constraints: const BoxConstraints(maxHeight: 200),
+                    child: ListView.builder(
+                      shrinkWrap: true,
+                      itemCount: _searchResults.length,
+                      itemBuilder: (context, i) {
+                        final user = _searchResults[i];
+                        final userId = user['id'] as int? ?? user['userId'] as int?;
+                        final fullName = user['fullName'] as String? ?? 'Unknown';
+                        final username = user['username'] as String? ?? '';
+                        final profilePictureUrl = user['profilePictureUrl'] as String?;
+                        
+                        return ListTile(
+                          leading: CircleAvatar(
+                            backgroundImage: profilePictureUrl != null
+                                ? NetworkImage(profilePictureUrl)
+                                : null,
+                            child: profilePictureUrl == null
+                                ? Text(fullName[0])
+                                : null,
+                          ),
+                          title: Text(fullName),
+                          subtitle: Text('@$username'),
+                          trailing: IconButton(
+                            icon: const Icon(Icons.add_circle, color: Colors.green),
+                            onPressed: () => _addFriend(userId!, fullName),
+                          ),
+                        );
+                      },
+                    ),
+                  ),
+                const Divider(),
+                Padding(
+                  padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                   child: Row(
                     children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          decoration: const InputDecoration(
-                            labelText: 'Add by username',
-                            border: OutlineInputBorder(),
-                          ),
-                          onSubmitted: _addFriend,
-                        ),
-                      ),
+                      const Icon(Icons.people, size: 20),
                       const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () => _addFriend(_controller.text.trim()),
-                        child: const Text('Add'),
+                      Text(
+                        '${_closeFriends.length} Close Friends',
+                        style: Theme.of(context).textTheme.titleMedium,
                       ),
                     ],
                   ),
                 ),
-                const Divider(),
                 Expanded(
                   child: _closeFriends.isEmpty
-                      ? const Center(child: Text('No close friends yet.'))
+                      ? const Center(
+                          child: Text('No close friends yet.\nSearch and add users above.'))
                       : ListView.builder(
                           itemCount: _closeFriends.length,
                           itemBuilder: (context, i) {
-                            final username = _closeFriends[i];
+                            final friend = _closeFriends[i];
+                            final userId = friend['id'] as int? ?? friend['userId'] as int?;
+                            final fullName = friend['fullName'] as String? ?? 'Unknown';
+                            final username = friend['username'] as String? ?? '';
+                            final profilePictureUrl = friend['profilePictureUrl'] as String?;
+                            
                             return ListTile(
-                              leading: const Icon(Icons.person),
-                              title: Text(username),
+                              leading: CircleAvatar(
+                                backgroundImage: profilePictureUrl != null
+                                    ? NetworkImage(profilePictureUrl)
+                                    : null,
+                                child: profilePictureUrl == null
+                                    ? Text(fullName[0])
+                                    : null,
+                              ),
+                              title: Text(fullName),
+                              subtitle: Text('@$username'),
                               trailing: IconButton(
                                 icon: const Icon(Icons.remove_circle, color: Colors.red),
-                                onPressed: () => _removeFriend(username),
+                                onPressed: () => _removeFriend(userId!, fullName),
                               ),
                             );
                           },
@@ -348,7 +458,7 @@ class _CloseFriendsManagerState extends State<_CloseFriendsManager> {
   }
   @override
   void dispose() {
-    _controller.dispose();
+    _searchController.dispose();
     super.dispose();
   }
 }

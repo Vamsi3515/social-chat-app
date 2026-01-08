@@ -93,4 +93,24 @@ public class AuthController {
     public ResponseEntity<String> health() {
         return ResponseEntity.ok("Auth Service is running");
     }
-}
+
+    @Operation(summary = "Check availability", description = "Check if email or username is available")
+    @ApiResponses(value = {
+        @ApiResponse(responseCode = "200", description = "Availability check completed")
+    })
+    @GetMapping("/check-availability")
+    public ResponseEntity<?> checkAvailability(
+            @RequestParam(required = false) String email,
+            @RequestParam(required = false) String username) {
+        java.util.Map<String, Boolean> result = new java.util.HashMap<>();
+        
+        if (email != null && !email.trim().isEmpty()) {
+            result.put("emailExists", authService.emailExists(email));
+        }
+        
+        if (username != null && !username.trim().isEmpty()) {
+            result.put("usernameExists", authService.usernameExists(username));
+        }
+        
+        return ResponseEntity.ok(result);
+    }}

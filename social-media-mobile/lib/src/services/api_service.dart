@@ -349,15 +349,18 @@ class ApiService {
     throw Exception(message);
   }
 
-  static Future<Map<String, dynamic>> login(String email, String password) async {
+  static Future<Map<String, dynamic>> login(String emailOrUsername, String password) async {
     print('\n========== MOBILE APP LOGIN ==========');
-    print('Email: $email');
+    print('Email/Username: $emailOrUsername');
+    
+    // Determine if input is email or username
+    final isEmail = emailOrUsername.contains('@');
     
     final response = await http.post(
       Uri.parse('$baseUrl/auth/login'),
       headers: {'Content-Type': 'application/json'},
       body: json.encode({
-        'email': email,
+        if (isEmail) 'email': emailOrUsername else 'username': emailOrUsername,
         'password': password,
       }),
     );
@@ -440,6 +443,23 @@ class ApiService {
       }
       final message = _extractErrorMessage(response, fallback);
       throw Exception(message);
+    }
+  }
+
+  /// Check if email and username are available
+  static Future<Map<String, dynamic>> checkAvailability({String? email, String? username}) async {
+    final Map<String, dynamic> params = {};
+    if (email != null) params['email'] = email;
+    if (username != null) params['username'] = username;
+    
+    final uri = Uri.parse('$baseUrl/auth/check-availability').replace(queryParameters: params);
+    final response = await http.get(uri);
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      // If endpoint doesn't exist, return empty result (fallback for older backend versions)
+      return {'emailExists': false, 'usernameExists': false};
     }
   }
 
@@ -1139,6 +1159,106 @@ class ApiService {
 
     if (response.statusCode != 200 && response.statusCode != 204) {
       final message = _extractErrorMessage(response, 'Failed to delete conversation');
+      throw Exception(message);
+    }
+  }
+
+  // ===================== CLOSE FRIENDS =====================
+
+  static Future<List<Map<String, dynamic>>> getCloseFriends() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final url = '$baseUrl/social/close-friends';
+    print('[CLOSE_FRIENDS] GET URL: $url');
+    print('[CLOSE_FRIENDS] Token present: ${token.isNotEmpty}');
+
+    final response = await http.get(
+      Uri.parse(url),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('[CLOSE_FRIENDS] GET Status: ${response.statusCode}');
+    print('[CLOSE_FRIENDS] GET Response: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final List<dynamic> data = json.decode(response.body);
+      return data.map((item) => item as Map<String, dynamic>).toList();
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to load close friends');
+      print('[CLOSE_FRIENDS] GET Error: $message');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> addCloseFriend(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('[CLOSE_FRIENDS] Adding close friend: $userId');
+    print('[CLOSE_FRIENDS] URL: $baseUrl/social/close-friends/$userId');
+
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/close-friends/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('[CLOSE_FRIENDS] Response status: ${response.statusCode}');
+    print('[CLOSE_FRIENDS] Response body: ${response.body}');
+
+    if (response.statusCode != 200) {
+      final message = _extractErrorMessage(response, 'Failed to add close friend');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> removeCloseFriend(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/close-friends/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode != 200) {
+      final message = _extractErrorMessage(response, 'Failed to remove close friend');
+      throw Exception(message);
+    }
+  }
+
+  static Future<bool> isCloseFriend(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/close-friends/check/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return data['isCloseFriend'] as bool? ?? false;
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to check close friend status');
+      throw Exception(message);
+    }
+  }
+
+  static Future<int> getCloseFriendsCount() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/close-friends/count'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return data['count'] as int? ?? 0;
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to get close friends count');
       throw Exception(message);
     }
   }

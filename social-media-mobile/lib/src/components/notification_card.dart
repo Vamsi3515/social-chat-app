@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import '../models/notification_item.dart';
+import '../utils/time_utils.dart';
 
 class NotificationCard extends StatelessWidget {
   final NotificationItem item;
@@ -45,7 +46,7 @@ class NotificationCard extends StatelessWidget {
                 children: [
                   Text('${item.actorName} ${item.message}', style: TextStyle(fontWeight: FontWeight.w700, color: Colors.grey[900])),
                   const SizedBox(height: 6),
-                  Text(_timeAgo(item.time), style: TextStyle(color: Colors.grey[600], fontSize: 12)),
+                  TimeAgoWidget(timestamp: item.time, style: TextStyle(color: Colors.grey[600], fontSize: 12)),
                 ],
               ),
             ),
@@ -72,13 +73,5 @@ class NotificationCard extends StatelessWidget {
       case NotificationType.follow_request_accepted:
         return Icons.check_circle;
     }
-  }
-
-  String _timeAgo(DateTime dt) {
-    final diff = DateTime.now().difference(dt);
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    return '${(diff.inDays / 7).floor()}w';
   }
 }

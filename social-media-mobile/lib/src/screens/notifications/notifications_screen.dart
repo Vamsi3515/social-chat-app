@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../models/notification_item.dart';
+import '../../utils/timestamp_parser.dart';
 import '../../components/segment_tabs.dart';
 import '../../components/notification_card.dart';
 import '../../services/api_service.dart';
@@ -104,12 +105,7 @@ class _NotificationsScreenState extends ConsumerState<NotificationsScreen>
           : int.tryParse(m['targetId'].toString());
     }
     final message = m['content'] ?? m['body'] ?? m['message'] ?? '';
-    DateTime time;
-    try {
-      time = DateTime.parse(m['createdAt']);
-    } catch (_) {
-      time = DateTime.now();
-    }
+    DateTime time = TimestampParser.parseDynamic(m['createdAt']);
 
     return NotificationItem(
       id: id,

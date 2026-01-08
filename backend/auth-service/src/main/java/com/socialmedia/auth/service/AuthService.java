@@ -127,8 +127,25 @@ public class AuthService {
     @Transactional
     public AuthResponse login(LoginRequest request) {
         
-        User user = userRepository.findByEmail(request.getEmail())
-            .orElseThrow(() -> new BadCredentialsException("Invalid credentials"));
+        // Support login with either email or username
+        User user;
+        if (request.getEmail() != null && !request.getEmail().isEmpty()) {
+            user = userRepository.findByEmail(request.getEmail())
+                .orElse(null);
+        } else {
+            user = null;
+        }
+        
+        // If email not found or not provided, try username
+        if (user == null && request.getUsername() != null && !request.getUsername().isEmpty()) {
+            user = userRepository.findByUsername(request.getUsername())
+                .orElse(null);
+        }
+        
+        // If still not found, throw error
+        if (user == null) {
+            throw new BadCredentialsException("Invalid credentials");
+        }
 
         if (!user.getAccountNonLocked()) {
             if (isAccountUnlockTime(user)) {
@@ -338,4 +355,17 @@ public class AuthService {
         
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getUsername());
     }
-}
+    
+    /**
+     * Check if email exists
+     */
+    public boolean emailExists(String email) {
+        return userRepository.existsByEmail(email);
+    }
+    
+    /**
+     * Check if username exists
+     */
+    public boolean usernameExists(String username) {
+        return userRepository.existsByUsername(username);
+    }}

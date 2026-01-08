@@ -12,6 +12,7 @@ import '../screens/fullscreen_media/fullscreen_image_viewer.dart';
 import '../screens/fullscreen_media/fullscreen_video_player.dart';
  import 'post_actions_widget.dart';
 import '../screens/user_profile_screen.dart';
+import '../utils/time_utils.dart';
 
 class PostCard extends StatefulWidget {
   final Post post;
@@ -389,7 +390,7 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                Text(post.timeAgo, style: theme.textTheme.bodySmall),
+                TimeAgoWidget(timestamp: post.timestamp, style: theme.textTheme.bodySmall),
               ],
             ),
           ),

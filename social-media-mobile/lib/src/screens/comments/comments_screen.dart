@@ -247,7 +247,11 @@ class _CommentTileState extends State<_CommentTile> {
 
       setState(() {
         _isLiked = !_isLiked;
-        _likesCount += _isLiked ? 1 : -1;
+        if (_isLiked) {
+          _likesCount++;
+        } else {
+          _likesCount = (_likesCount > 0) ? _likesCount - 1 : 0;
+        }
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -320,11 +324,13 @@ class _CommentTileState extends State<_CommentTile> {
                               ),
                               const SizedBox(width: 4),
                               Text(
-                                _likesCount > 0 ? _likesCount.toString() : 'Like',
-                                style: theme.textTheme.bodySmall?.copyWith(
-                                  color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
-                                ),
-                              ),
+  _likesCount > 0 ? _likesCount.toString() : 'Like',
+  style: theme.textTheme.bodySmall?.copyWith(
+    color: theme.textTheme.bodySmall?.color?.withValues(alpha: 0.7),
+    fontWeight: _likesCount > 0 ? FontWeight.w600 : FontWeight.normal,
+  ),
+),
+
                             ],
                           ),
                         ),
@@ -402,7 +408,11 @@ class _ReplyTileState extends State<_ReplyTile> {
 
       setState(() {
         _isLiked = !_isLiked;
-        _likesCount += _isLiked ? 1 : -1;
+        if (_isLiked) {
+          _likesCount++;
+        } else {
+          _likesCount = (_likesCount > 0) ? _likesCount - 1 : 0;
+        }
       });
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(

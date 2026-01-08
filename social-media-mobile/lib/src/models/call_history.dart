@@ -1,4 +1,5 @@
 import 'package:flutter/foundation.dart';
+import '../utils/timestamp_parser.dart';
 
 enum CallType { audio, video }
 
@@ -56,7 +57,7 @@ class CallHistory {
       channel: json['channel'] as String? ?? '',
       duration: json['duration'] is int ? json['duration'] as int : (json['duration'] == null ? 0 : int.tryParse(json['duration'].toString()) ?? 0),
       recordingUrl: json['recordingUrl'] as String?,
-      createdAt: json['createdAt'] != null ? DateTime.parse(json['createdAt']) : DateTime.now(),
+      createdAt: TimestampParser.parseDynamic(json['createdAt']),
     );
   }
 }

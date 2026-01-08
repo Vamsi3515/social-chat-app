@@ -10,6 +10,7 @@ import '../../services/api_service.dart';
 import '../../services/post_service.dart';
 import 'package:share_plus/share_plus.dart';
 import '../create_post/create_post_screen.dart';
+import '../../utils/time_utils.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
   final Post post;
@@ -108,8 +109,8 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                           ),
                         ),
                         const SizedBox(height: 2),
-                        Text(
-                          widget.post.timeAgo,
+                        TimeAgoWidget(
+                          timestamp: widget.post.timestamp,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.grey[600],
                           ),
