@@ -11,16 +11,29 @@ import '../../services/post_service.dart';
 import 'package:share_plus/share_plus.dart';
 import '../create_post/create_post_screen.dart';
 
-class PostDetailScreen extends ConsumerWidget {
+class PostDetailScreen extends ConsumerStatefulWidget {
   final Post post;
 
   const PostDetailScreen({super.key, required this.post});
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
+  ConsumerState<PostDetailScreen> createState() => _PostDetailScreenState();
+}
+
+class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
+  late int _currentLikeCount;
+
+  @override
+  void initState() {
+    super.initState();
+    _currentLikeCount = widget.post.likes;
+  }
+
+  @override
+  Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final hasMedia = post.imageUrls.isNotEmpty;
-    final mediaUrl = hasMedia ? post.imageUrls.first : null;
+    final hasMedia = widget.post.imageUrls.isNotEmpty;
+    final mediaUrl = hasMedia ? widget.post.imageUrls.first : null;
     final isVideo = mediaUrl != null &&
         (mediaUrl.toLowerCase().endsWith('.mp4') ||
             mediaUrl.toLowerCase().endsWith('.webm') ||
@@ -57,24 +70,24 @@ class PostDetailScreen extends ConsumerWidget {
                       Navigator.push(
                         context,
                         MaterialPageRoute(
-                          builder: (context) => UserProfileScreen(userId: post.userId),
+                          builder: (context) => UserProfileScreen(userId: widget.post.userId),
                         ),
                       );
                     },
-                    child: post.profilePicUrl != null && post.profilePicUrl!.isNotEmpty
+                    child: widget.post.profilePicUrl != null && widget.post.profilePicUrl!.isNotEmpty
                         ? CircleAvatar(
                             radius: 24,
                             backgroundImage: NetworkImage(
-                              post.profilePicUrl!.startsWith('http')
-                                  ? post.profilePicUrl!
-                                  : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
+                              widget.post.profilePicUrl!.startsWith('http')
+                                  ? widget.post.profilePicUrl!
+                                  : 'http://192.168.31.74:8080/api/social${widget.post.profilePicUrl}',
                             ),
                           )
                         : CircleAvatar(
                             backgroundColor: theme.colorScheme.primary,
                             radius: 24,
                             child: Text(
-                              post.initials,
+                              widget.post.initials,
                               style: const TextStyle(
                                 color: Colors.white,
                                 fontWeight: FontWeight.w700,
@@ -89,14 +102,14 @@ class PostDetailScreen extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          post.authorName,
+                          widget.post.authorName,
                           style: theme.textTheme.titleMedium?.copyWith(
                             fontWeight: FontWeight.w700,
                           ),
                         ),
                         const SizedBox(height: 2),
                         Text(
-                          post.timeAgo,
+                          widget.post.timeAgo,
                           style: theme.textTheme.bodySmall?.copyWith(
                             color: Colors.grey[600],
                           ),
@@ -104,17 +117,17 @@ class PostDetailScreen extends ConsumerWidget {
                       ],
                     ),
                   ),
-                  _PostDetailMenu(post: post),
+                  _PostDetailMenu(post: widget.post),
                 ],
               ),
             ),
 
             // Post Content
-            if (post.content.isNotEmpty)
+            if (widget.post.content.isNotEmpty)
               Padding(
                 padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 8.0),
                 child: Text(
-                  post.content,
+                  widget.post.content,
                   style: theme.textTheme.bodyLarge,
                 ),
               ),
@@ -154,7 +167,9 @@ class PostDetailScreen extends ConsumerWidget {
             Padding(
               padding: const EdgeInsets.symmetric(horizontal: 16.0, vertical: 12.0),
               child: Text(
-                'Liked by ${post.authorName.toLowerCase().replaceAll(' ', '_')} and ${post.likes} others',
+                _currentLikeCount > 0
+                    ? 'Liked by ${widget.post.authorName.toLowerCase().replaceAll(' ', '_')} and ${_currentLikeCount > 1 ? _currentLikeCount - 1 : 0} others'
+                    : 'No likes yet',
                 style: theme.textTheme.bodySmall?.copyWith(
                   fontWeight: FontWeight.w600,
                 ),
@@ -164,7 +179,15 @@ class PostDetailScreen extends ConsumerWidget {
             const Divider(height: 1),
 
             // Post Actions
-            PostActionsWidget(post: post),
+            PostActionsWidget(
+              post: widget.post,
+              onLikeChanged: (isLiked) {
+                setState(() {
+                  _currentLikeCount += isLiked ? 1 : -1;
+                  if (_currentLikeCount < 0) _currentLikeCount = 0;
+                });
+              },
+            ),
 
             const SizedBox(height: 16),
           ],

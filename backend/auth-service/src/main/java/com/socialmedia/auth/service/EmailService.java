@@ -273,4 +273,41 @@ public class EmailService {
             log.error("Failed to send OTP email to: {}", toEmail, e);
         }
     }
+    
+    @Async
+    public void sendPasswordResetOtpEmail(String toEmail, String username) {
+        if (!mailEnabled) {
+            log.info("Mail disabled; skipping password reset OTP email to {}", toEmail);
+            return;
+        }
+        try {
+            // Generate OTP using OtpService through service layer
+            // This method triggers OTP generation in the calling service
+            SimpleMailMessage message = new SimpleMailMessage();
+            message.setFrom(fromEmail);
+            message.setTo(toEmail);
+            message.setSubject("Password Reset OTP - Social Chat App");
+            
+            message.setText(String.format("""
+                Hi %s,
+                
+                We received a request to reset your password.
+                
+                An OTP has been sent to your email. Please check your inbox for the verification code.
+                
+                The OTP will expire in 10 minutes.
+                
+                If you didn't request a password reset, please ignore this email or contact support if you have concerns.
+                
+                Best regards,
+                Social Chat Team
+                """, username));
+            
+            mailSender.send(message);
+            log.info("Password reset OTP notification sent to: {}", toEmail);
+            
+        } catch (Exception e) {
+            log.error("Failed to send password reset OTP email to: {}", toEmail, e);
+        }
+    }
 }

@@ -513,6 +513,104 @@ class ApiService {
     }
   }
 
+  /// Request password reset OTP
+  static Future<Map<String, dynamic>> requestPasswordReset(String email) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/password-reset/request'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'email': email}),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'Failed to send reset code';
+      if (response.statusCode == 404) {
+        fallback = 'Email not found';
+      } else if (response.statusCode == 400) {
+        fallback = 'Invalid email address';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
+  /// Verify password reset OTP
+  static Future<Map<String, dynamic>> verifyPasswordResetOtp({
+    required String email,
+    required String otp,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/password-reset/verify-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'email': email,
+        'otp': otp,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'OTP verification failed';
+      if (response.statusCode == 400) {
+        fallback = 'Invalid or expired OTP';
+      } else if (response.statusCode == 404) {
+        fallback = 'OTP not found. Please request a new one';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      return {'success': false, 'message': message};
+    }
+  }
+
+  /// Reset password with email and new password
+  static Future<Map<String, dynamic>> resetPassword({
+    required String email,
+    required String newPassword,
+  }) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/password-reset/reset'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({
+        'email': email,
+        'newPassword': newPassword,
+      }),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'Failed to reset password';
+      if (response.statusCode == 400) {
+        fallback = 'Password reset session expired. Please start over';
+      } else if (response.statusCode == 404) {
+        fallback = 'Reset session not found';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
+  /// Resend password reset OTP
+  static Future<Map<String, dynamic>> resendPasswordResetOtp(String email) async {
+    final response = await http.post(
+      Uri.parse('$baseUrl/auth/password-reset/resend-otp'),
+      headers: {'Content-Type': 'application/json'},
+      body: json.encode({'email': email}),
+    );
+
+    if (response.statusCode == 200) {
+      return json.decode(response.body);
+    } else {
+      String fallback = 'Failed to resend OTP';
+      if (response.statusCode == 429) {
+        fallback = 'Too many requests. Please try again later';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
   static Future<Map<String, dynamic>> getMyProfile() async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');

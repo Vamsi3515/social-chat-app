@@ -133,6 +133,35 @@ public class OtpService {
     }
     
     /**
+     * Send OTP for password reset
+     */
+    public void sendPasswordResetOtp(String email) {
+        try {
+            // Generate 4-digit OTP
+            String otp = generateOtp();
+            LocalDateTime expiresAt = LocalDateTime.now().plusMinutes(OTP_VALIDITY_MINUTES);
+            
+            // Check if OTP already exists and delete it
+            Optional<OtpVerification> existingOtp = otpRepository.findByEmail(email);
+            if (existingOtp.isPresent()) {
+                otpRepository.delete(existingOtp.get());
+            }
+            
+            // Save new OTP
+            OtpVerification otpVerification = new OtpVerification(email, otp, expiresAt);
+            otpRepository.save(otpVerification);
+            
+            // Send OTP via email with password reset context
+            emailService.sendOtpEmail(email, otp);
+            
+            log.info("Password reset OTP sent successfully to email: {}", email);
+        } catch (Exception e) {
+            log.error("Failed to send password reset OTP to email: {}", email, e);
+            throw new RuntimeException("Failed to send password reset OTP: " + e.getMessage());
+        }
+    }
+    
+    /**
      * Generate random 4-digit OTP
      */
     private String generateOtp() {

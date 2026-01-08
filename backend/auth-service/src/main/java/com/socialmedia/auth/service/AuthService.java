@@ -36,6 +36,7 @@ public class AuthService {
     private final EmailService emailService;
     private final PasswordResetTokenRepository passwordResetTokenRepository;
     private final SocialServiceClient socialServiceClient;
+    private final OtpService otpService;
 
     public AuthService(UserRepository userRepository,
                        PasswordEncoder passwordEncoder,
@@ -43,7 +44,8 @@ public class AuthService {
                        RedisTemplate<String, Object> redisTemplate,
                        EmailService emailService,
                        PasswordResetTokenRepository passwordResetTokenRepository,
-                       SocialServiceClient socialServiceClient) {
+                       SocialServiceClient socialServiceClient,
+                       OtpService otpService) {
         this.userRepository = userRepository;
         this.passwordEncoder = passwordEncoder;
         this.tokenProvider = tokenProvider;
@@ -51,6 +53,7 @@ public class AuthService {
         this.emailService = emailService;
         this.passwordResetTokenRepository = passwordResetTokenRepository;
         this.socialServiceClient = socialServiceClient;
+        this.otpService = otpService;
     }
 
     private static final int MAX_FAILED_ATTEMPTS = 5;
@@ -303,6 +306,35 @@ public class AuthService {
         
         resetToken.setUsed(true);
         passwordResetTokenRepository.save(resetToken);
+        
+        emailService.sendPasswordChangedEmail(user.getEmail(), user.getUsername());
+    }
+    
+    /**
+     * Send OTP for password reset
+     */
+    @Transactional
+    public void sendPasswordResetOtp(String email) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+        
+        // Use OtpService to generate and send OTP
+        otpService.sendPasswordResetOtp(email);
+        
+        // Send notification email about password reset request
+        emailService.sendPasswordResetOtpEmail(user.getEmail(), user.getUsername());
+    }
+    
+    /**
+     * Reset password after OTP verification
+     */
+    @Transactional
+    public void resetPasswordWithEmail(String email, String newPassword) {
+        User user = userRepository.findByEmail(email)
+                .orElseThrow(() -> new RuntimeException("User not found with email: " + email));
+        
+        user.setPassword(passwordEncoder.encode(newPassword));
+        userRepository.save(user);
         
         emailService.sendPasswordChangedEmail(user.getEmail(), user.getUsername());
     }

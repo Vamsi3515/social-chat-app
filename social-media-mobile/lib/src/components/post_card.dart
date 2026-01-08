@@ -28,10 +28,12 @@ class _PostCardState extends State<PostCard>
   late final AnimationController _ctl;
   late final Animation<Offset> _offsetAnim;
   late final Animation<double> _opacityAnim;
+  late int _currentLikeCount;
 
   @override
   void initState() {
     super.initState();
+    _currentLikeCount = widget.post.likes;
     _ctl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -121,7 +123,7 @@ class _PostCardState extends State<PostCard>
                     future: ApiService.getUserId(),
                     builder: (context, snapshot) {
                       final likers = widget.post.sampleLikers;
-                      final likeCount = widget.post.likes;
+                      final likeCount = _currentLikeCount;
                       final currentUserId = snapshot.data;
                       List<String> likerNames = likers.map((u) {
                         if (currentUserId != null && u.userId == currentUserId) {
@@ -129,11 +131,11 @@ class _PostCardState extends State<PostCard>
                         }
                         return u.fullName;
                       }).toList();
-                      if (likerNames.isEmpty) {
+                      if (likerNames.isEmpty || likeCount <= 0) {
                         return Text(
-                          likeCount == 1
+                          likeCount <= 0 ? 'No likes yet' : (likeCount == 1
                               ? 'Liked by 1 person'
-                              : 'Liked by $likeCount others',
+                              : 'Liked by $likeCount others'),
                           style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
                         );
                       }
@@ -165,7 +167,15 @@ class _PostCardState extends State<PostCard>
                   ),
                 ),
                 const Divider(height: 1),
-                PostActionsWidget(post: widget.post),
+                PostActionsWidget(
+                  post: widget.post,
+                  onLikeChanged: (isLiked) {
+                    setState(() {
+                      _currentLikeCount += isLiked ? 1 : -1;
+                      if (_currentLikeCount < 0) _currentLikeCount = 0;
+                    });
+                  },
+                ),
               ],
             ),
           ),
