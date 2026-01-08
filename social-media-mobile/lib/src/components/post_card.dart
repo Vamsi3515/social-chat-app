@@ -2,6 +2,9 @@ import 'package:flutter/material.dart';
 // removed unused video_player import
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:share_plus/share_plus.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'dart:io';
+import 'dart:typed_data';
 import '../models/post.dart';
 import '../models/user_profile.dart';
 import '../services/api_service.dart';
@@ -13,19 +16,19 @@ import '../screens/fullscreen_media/fullscreen_video_player.dart';
  import 'post_actions_widget.dart';
 import '../screens/user_profile_screen.dart';
 import '../utils/time_utils.dart';
+import '../state/saved_posts_notifier.dart';
 
-class PostCard extends StatefulWidget {
+class PostCard extends ConsumerStatefulWidget {
   final Post post;
   final int index;
 
   const PostCard({super.key, required this.post, required this.index});
 
   @override
-  State<PostCard> createState() => _PostCardState();
+  ConsumerState<PostCard> createState() => _PostCardState();
 }
 
-class _PostCardState extends State<PostCard>
-    with SingleTickerProviderStateMixin {
+class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderStateMixin {
   late final AnimationController _ctl;
   late final Animation<Offset> _offsetAnim;
   late final Animation<double> _opacityAnim;
@@ -176,6 +179,10 @@ class _PostCardState extends State<PostCard>
                       if (_currentLikeCount < 0) _currentLikeCount = 0;
                     });
                   },
+                  onSaveChanged: (isSaved) {
+                    // Notify that saved posts have changed
+                    ref.read(savedPostsNotifierProvider.notifier).notifySaveChanged();
+                  },
                 ),
               ],
             ),
@@ -235,50 +242,47 @@ class _MediaDisplayState extends State<_MediaDisplay> {
   }
 
   Widget _buildVideoThumbnail() {
-    // Show video thumbnail instead of initializing video player
-    // This prevents MediaCodec resource exhaustion
-    return Container(
-      color: Colors.black,
-      child: Center(
-        child: Stack(
-          alignment: Alignment.center,
+    // Generate and display video thumbnail
+    return FutureBuilder<Uint8List?>(
+      future: VideoThumbnail.thumbnailData(
+        video: widget.url,
+        imageFormat: ImageFormat.JPEG,
+        maxWidth: 800,
+        quality: 75,
+      ),
+      builder: (context, snapshot) {
+        return Stack(
+          fit: StackFit.expand,
           children: [
-            Container(
-              color: Colors.grey[800],
-              child: const Center(
-                child: Icon(
-                  Icons.play_circle_filled,
-                  color: Colors.white,
-                  size: 64,
-                ),
-              ),
-            ),
-            Positioned(
-              bottom: 0,
-              left: 0,
-              right: 0,
-              child: Container(
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    begin: Alignment.bottomCenter,
-                    end: Alignment.topCenter,
-                    colors: [Colors.black.withValues(alpha: 0.8), Colors.transparent],
-                  ),
-                ),
-                padding: const EdgeInsets.all(8),
-                child: const Text(
-                  'Tap to watch video',
-                  style: TextStyle(
+            if (snapshot.hasData && snapshot.data != null)
+              Image.memory(
+                snapshot.data!,
+                fit: BoxFit.cover,
+              )
+            else if (snapshot.connectionState == ConnectionState.waiting)
+              Container(
+                color: Colors.grey[800],
+                child: const Center(
+                  child: CircularProgressIndicator(
                     color: Colors.white,
-                    fontSize: 12,
                   ),
-                  textAlign: TextAlign.center,
                 ),
+              )
+            else
+              Container(
+                color: Colors.grey[800],
+              ),
+            // Play icon overlay
+            Center(
+              child: Icon(
+                Icons.play_circle_filled,
+                color: Colors.white.withValues(alpha: 0.9),
+                size: 64,
               ),
             ),
           ],
-        ),
-      ),
+        );
+      },
     );
   }
 

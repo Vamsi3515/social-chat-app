@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/post.dart';
 import '../services/post_interaction_service.dart';
 import '../services/api_service.dart';
 import '../screens/comments/comments_screen.dart';
+import '../state/saved_posts_notifier.dart';
 
-class PostActionsWidget extends StatefulWidget {
+class PostActionsWidget extends ConsumerStatefulWidget {
   final Post post;
   final Function(bool)? onLikeChanged;
   final Function(bool)? onSaveChanged;
@@ -19,10 +21,10 @@ class PostActionsWidget extends StatefulWidget {
   });
 
   @override
-  State<PostActionsWidget> createState() => _PostActionsWidgetState();
+  ConsumerState<PostActionsWidget> createState() => _PostActionsWidgetState();
 }
 
-class _PostActionsWidgetState extends State<PostActionsWidget> {
+class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
   late bool _isLiked;
   late bool _isSaved;
   late int _likesCount;
@@ -253,6 +255,9 @@ class _PostActionsWidgetState extends State<PostActionsWidget> {
       
       setState(() => _isSaved = !_isSaved);
       widget.onSaveChanged?.call(_isSaved);
+      
+      // Notify saved posts to refresh in profile screen
+      ref.read(savedPostsNotifierProvider.notifier).notifySaveChanged();
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e')),

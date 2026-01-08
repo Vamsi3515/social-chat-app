@@ -8,6 +8,7 @@ import '../../models/post.dart';
 import '../post_detail/post_detail_screen.dart';
 import '../followers_list_screen.dart';
 import '../../state/app_state_manager.dart';
+import '../../state/saved_posts_notifier.dart';
 
 class ProfileScreen extends ConsumerStatefulWidget {
   const ProfileScreen({super.key});
@@ -16,12 +17,13 @@ class ProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKeepAliveClientMixin {
+class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKeepAliveClientMixin, WidgetsBindingObserver {
   @override
   bool get wantKeepAlive => true;
 
   bool _isLoading = true;
   String? _errorMessage;
+  bool _isLoadingSavedPosts = false;
   
   String _fullName = '';
   String _username = '';
@@ -32,11 +34,78 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
   int _followingCount = 0;
   int _userId = 0;
   List<Post> _userPosts = [];
+  List<Post> _savedPosts = [];
+  
+  // Tab selection: 0 = Your Posts, 1 = Saved Posts
+  int _selectedTab = 0;
+
+  bool _isFirstBuild = true;
+  String _lastLocation = '';
 
   @override
   void initState() {
     super.initState();
     _loadProfile();
+    WidgetsBinding.instance.addObserver(this);
+    // Listen for saved posts changes - ALWAYS reload, not just when on saved tab
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      ref.listen(savedPostsNotifierProvider, (previous, next) {
+        // Always refresh saved posts when notifier changes
+        print('[ProfileScreen] SavedPostsNotifier changed, reloading saved posts...');
+        _loadSavedPosts();
+      });
+    });
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Reset tab when app comes to foreground
+    if (state == AppLifecycleState.resumed && !_isFirstBuild) {
+      if (_selectedTab != 0) {
+        setState(() => _selectedTab = 0);
+      }
+    }
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    
+    // Get current route location
+    final currentLocation = _getCurrentLocation();
+    
+    // Detect navigation to profile screen
+    if (!_isFirstBuild && currentLocation == '/profile' && _lastLocation != '/profile') {
+      print('[ProfileScreen] Navigated to profile, resetting tab and reloading...');
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (mounted) {
+          // Reset to Your Posts tab
+          if (_selectedTab != 0) {
+            setState(() => _selectedTab = 0);
+          }
+          // Reload profile data
+          _loadProfile();
+        }
+      });
+    }
+    
+    _lastLocation = currentLocation;
+    _isFirstBuild = false;
+  }
+  
+  String _getCurrentLocation() {
+    try {
+      final router = GoRouter.of(context);
+      return (router as dynamic).location as String? ?? '';
+    } catch (_) {
+      return '';
+    }
   }
 
   Future<void> _loadProfile() async {
@@ -100,6 +169,31 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
       }
     } catch (e) {
       print('Error loading user posts: $e');
+    }
+  }
+  
+  Future<void> _loadSavedPosts() async {
+    setState(() {
+      _isLoadingSavedPosts = true;
+    });
+    
+    try {
+      print('\n========== LOADING SAVED POSTS ==========');
+      final posts = await ApiService.getSavedPosts();
+      if (mounted) {
+        setState(() {
+          _savedPosts = posts;
+          _isLoadingSavedPosts = false;
+          print('Loaded ${_savedPosts.length} saved posts');
+        });
+      }
+    } catch (e) {
+      print('Error loading saved posts: $e');
+      if (mounted) {
+        setState(() {
+          _isLoadingSavedPosts = false;
+        });
+      }
     }
   }
 
@@ -306,34 +400,72 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                         ),
                       ),
 
-                      // Grid of posts
-                      Padding(
-                        padding: const EdgeInsets.symmetric(horizontal: 18.0),
-                        child: _userPosts.isEmpty
-                            ? Padding(
-                                padding: const EdgeInsets.symmetric(vertical: 32.0),
-                                child: Center(
+                      // Tabs for Your Posts / Saved Posts
+                      // Tabs for Your Posts / Saved Posts
+                      Container(
+                        margin: const EdgeInsets.symmetric(horizontal: 18.0, vertical: 12),
+                        decoration: BoxDecoration(
+                          color: theme.colorScheme.surface,
+                          borderRadius: BorderRadius.circular(25),
+                          border: Border.all(color: Colors.grey[300]!),
+                        ),
+                        child: Row(
+                          children: [
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () {
+                                  setState(() => _selectedTab = 0);
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: _selectedTab == 0 ? primary : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(25),
+                                  ),
                                   child: Text(
-                                    'No posts yet',
-                                    style: TextStyle(color: Colors.grey[600], fontSize: 16),
+                                    'Your Posts',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: _selectedTab == 0 ? Colors.white : Colors.grey[600],
+                                      fontWeight: _selectedTab == 0 ? FontWeight.w700 : FontWeight.w500,
+                                    ),
                                   ),
                                 ),
-                              )
-                            : GridView.builder(
-                                shrinkWrap: true,
-                                physics: const NeverScrollableScrollPhysics(),
-                                padding: const EdgeInsets.only(top: 8, bottom: 24),
-                                itemCount: _userPosts.length,
-                                gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
-                                  crossAxisCount: 3,
-                                  crossAxisSpacing: 14,
-                                  mainAxisSpacing: 14,
-                                  childAspectRatio: 1,
-                                ),
-                                itemBuilder: (context, index) {
-                                  return _buildPostTile(_userPosts[index]);
-                                },
                               ),
+                            ),
+                            Expanded(
+                              child: GestureDetector(
+                                onTap: () async {
+                                  setState(() => _selectedTab = 1);
+                                  if (_savedPosts.isEmpty && !_isLoadingSavedPosts) {
+                                    await _loadSavedPosts();
+                                  }
+                                },
+                                child: Container(
+                                  padding: const EdgeInsets.symmetric(vertical: 10),
+                                  decoration: BoxDecoration(
+                                    color: _selectedTab == 1 ? primary : Colors.transparent,
+                                    borderRadius: BorderRadius.circular(25),
+                                  ),
+                                  child: Text(
+                                    'Saved Posts',
+                                    textAlign: TextAlign.center,
+                                    style: TextStyle(
+                                      color: _selectedTab == 1 ? Colors.white : Colors.grey[600],
+                                      fontWeight: _selectedTab == 1 ? FontWeight.w700 : FontWeight.w500,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      // Grid of posts (switched based on selected tab)
+                      Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 18.0),
+                        child: _buildPostsGrid(),
                       ),
                     ],
                   ),
@@ -362,6 +494,47 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
           ),
         ],
       ),
+    );
+  }
+
+  Widget _buildPostsGrid() {
+    final posts = _selectedTab == 0 ? _userPosts : _savedPosts;
+    final emptyMessage = _selectedTab == 0 ? 'No posts yet' : 'No saved posts';
+
+    // Show loading indicator for saved posts
+    if (_selectedTab == 1 && _isLoadingSavedPosts) {
+      return const Padding(
+        padding: EdgeInsets.symmetric(vertical: 60.0),
+        child: Center(child: CircularProgressIndicator()),
+      );
+    }
+
+    if (posts.isEmpty) {
+      return Padding(
+        padding: const EdgeInsets.symmetric(vertical: 32.0),
+        child: Center(
+          child: Text(
+            emptyMessage,
+            style: TextStyle(color: Colors.grey[600], fontSize: 16),
+          ),
+        ),
+      );
+    }
+
+    return GridView.builder(
+      shrinkWrap: true,
+      physics: const NeverScrollableScrollPhysics(),
+      padding: const EdgeInsets.only(top: 8, bottom: 24),
+      itemCount: posts.length,
+      gridDelegate: const SliverGridDelegateWithFixedCrossAxisCount(
+        crossAxisCount: 3,
+        crossAxisSpacing: 14,
+        mainAxisSpacing: 14,
+        childAspectRatio: 1,
+      ),
+      itemBuilder: (context, index) {
+        return _buildPostTile(posts[index]);
+      },
     );
   }
 

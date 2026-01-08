@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/api_service.dart';
+import 'blocked_users_screen.dart';
 
 class PrivacySettingsScreen extends StatefulWidget {
   const PrivacySettingsScreen({super.key});
@@ -459,122 +460,6 @@ class _CloseFriendsManagerState extends State<_CloseFriendsManager> {
   @override
   void dispose() {
     _searchController.dispose();
-    super.dispose();
-  }
-}
-
-class BlockedUsersScreen extends StatelessWidget {
-  const BlockedUsersScreen({super.key});
-
-  @override
-  Widget build(BuildContext context) {
-    return const _BlockedUsersManager();
-  }
-}
-
-class _BlockedUsersManager extends StatefulWidget {
-  const _BlockedUsersManager();
-
-  @override
-  State<_BlockedUsersManager> createState() => _BlockedUsersManagerState();
-}
-
-class _BlockedUsersManagerState extends State<_BlockedUsersManager> {
-  List<String> _blockedUsers = [];
-  final TextEditingController _controller = TextEditingController();
-  bool _loading = true;
-
-  @override
-  void initState() {
-    super.initState();
-    _loadBlockedUsers();
-  }
-
-  Future<void> _loadBlockedUsers() async {
-    final prefs = await SharedPreferences.getInstance();
-    setState(() {
-      _blockedUsers = prefs.getStringList('blockedUsers') ?? [];
-      _loading = false;
-    });
-  }
-
-  Future<void> _saveBlockedUsers() async {
-    final prefs = await SharedPreferences.getInstance();
-    await prefs.setStringList('blockedUsers', _blockedUsers);
-  }
-
-  void _addBlockedUser(String username) {
-    if (username.isEmpty || _blockedUsers.contains(username)) return;
-    setState(() {
-      _blockedUsers.add(username);
-      _controller.clear();
-    });
-    _saveBlockedUsers();
-  }
-
-  void _removeBlockedUser(String username) {
-    setState(() {
-      _blockedUsers.remove(username);
-    });
-    _saveBlockedUsers();
-  }
-
-  @override
-  Widget build(BuildContext context) {
-    return Scaffold(
-      appBar: AppBar(title: const Text('Blocked Users')),
-      body: _loading
-          ? const Center(child: CircularProgressIndicator())
-          : Column(
-              children: [
-                Padding(
-                  padding: const EdgeInsets.all(16.0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: TextField(
-                          controller: _controller,
-                          decoration: const InputDecoration(
-                            labelText: 'Block by username',
-                            border: OutlineInputBorder(),
-                          ),
-                          onSubmitted: _addBlockedUser,
-                        ),
-                      ),
-                      const SizedBox(width: 8),
-                      ElevatedButton(
-                        onPressed: () => _addBlockedUser(_controller.text.trim()),
-                        child: const Text('Block'),
-                      ),
-                    ],
-                  ),
-                ),
-                const Divider(),
-                Expanded(
-                  child: _blockedUsers.isEmpty
-                      ? const Center(child: Text('No blocked users.'))
-                      : ListView.builder(
-                          itemCount: _blockedUsers.length,
-                          itemBuilder: (context, i) {
-                            final username = _blockedUsers[i];
-                            return ListTile(
-                              leading: const Icon(Icons.person_off),
-                              title: Text(username),
-                              trailing: IconButton(
-                                icon: const Icon(Icons.remove_circle, color: Colors.red),
-                                onPressed: () => _removeBlockedUser(username),
-                              ),
-                            );
-                          },
-                        ),
-                ),
-              ],
-            ),
-    );
-  }
-  @override
-  void dispose() {
-    _controller.dispose();
     super.dispose();
   }
 }

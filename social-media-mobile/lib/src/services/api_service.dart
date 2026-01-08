@@ -749,6 +749,40 @@ class ApiService {
     throw Exception(message);
   }
 
+  static Future<List<Post>> getSavedPosts() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== FETCHING SAVED POSTS ==========');
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/saves?page=0&size=50'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+
+      if (decoded is Map<String, dynamic> && decoded['content'] is List) {
+        final List<dynamic> data = decoded['content'] as List;
+        print('Found ${data.length} saved posts in Page response');
+        return data.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      if (decoded is List) {
+        print('Found ${decoded.length} saved posts in List response');
+        return decoded.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      throw Exception('Unexpected saved posts response');
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to load saved posts (code ${response.statusCode})');
+    throw Exception(message);
+  }
+
   static Future<Map<String, dynamic>> getUserProfile(int userId) async {
     // Guard against invalid userId
     if (userId <= 0) {
@@ -1268,5 +1302,107 @@ class ApiService {
       throw Exception(message);
     }
   }
-}
 
+  // ==================== BLOCK USER METHODS ====================
+
+  static Future<void> blockUser(int userId, {String? reason}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== BLOCKING USER ==========');
+    print('userId: $userId');
+    
+    final body = reason != null ? {'reason': reason} : null;
+    
+    final response = await http.post(
+      Uri.parse('$baseUrl/social/blocks/$userId'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+      body: body != null ? json.encode(body) : null,
+    );
+
+    print('Response Status: ${response.statusCode}');
+    
+    if (response.statusCode == 200) {
+      print('User blocked successfully');
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to block user');
+      throw Exception(message);
+    }
+  }
+
+  static Future<void> unblockUser(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== UNBLOCKING USER ==========');
+    print('userId: $userId');
+    
+    final response = await http.delete(
+      Uri.parse('$baseUrl/social/blocks/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    
+    if (response.statusCode == 200) {
+      print('User unblocked successfully');
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to unblock user');
+      throw Exception(message);
+    }
+  }
+
+  static Future<bool> isBlocked(int userId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/blocks/check/$userId'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    if (response.statusCode == 200) {
+      final data = json.decode(response.body);
+      return data['isBlocked'] as bool? ?? false;
+    } else {
+      final message = _extractErrorMessage(response, 'Failed to check block status');
+      throw Exception(message);
+    }
+  }
+
+  static Future<List<Map<String, dynamic>>> getBlockedUsers({int page = 0, int size = 20}) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== FETCHING BLOCKED USERS ==========');
+    
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/blocks/my-list?page=$page&size=$size'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+      
+      if (decoded is Map<String, dynamic> && decoded['content'] is List) {
+        final List<dynamic> data = decoded['content'] as List;
+        print('Found ${data.length} blocked users');
+        return data.map((e) => e as Map<String, dynamic>).toList();
+      }
+      
+      if (decoded is List) {
+        return decoded.map((e) => e as Map<String, dynamic>).toList();
+      }
+      
+      throw Exception('Unexpected blocked users response');
+    }
+    
+    final message = _extractErrorMessage(response, 'Failed to load blocked users');
+    throw Exception(message);
+  }
+}
