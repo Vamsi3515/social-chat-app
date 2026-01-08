@@ -3,8 +3,10 @@ package com.socialmedia.social.service;
 import com.socialmedia.social.dto.BlockRequest;
 import com.socialmedia.social.dto.BlockedUserResponse;
 import com.socialmedia.social.entity.BlockedUser;
+import com.socialmedia.social.entity.UserProfile;
 import com.socialmedia.social.repository.BlockedUserRepository;
 import com.socialmedia.social.repository.FollowerRepository;
+import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
@@ -19,6 +21,7 @@ public class BlockService {
     
     private final BlockedUserRepository blockedUserRepository;
     private final FollowerRepository followerRepository;
+    private final UserProfileRepository userProfileRepository;
     @Transactional
     public BlockedUserResponse blockUser(Long blockerId, Long blockedId, BlockRequest request) {
         if (blockerId.equals(blockedId)) {
@@ -92,10 +95,18 @@ public class BlockService {
                 .ifPresent(followerRepository::delete);
     }
     private BlockedUserResponse mapToResponse(BlockedUser blockedUser) {
+        // Fetch the blocked user's profile to get username and profile picture
+        UserProfile blockedUserProfile = userProfileRepository.findByUserId(blockedUser.getBlockedId())
+                .orElse(null);
+        
+        String username = blockedUserProfile != null ? blockedUserProfile.getUsername() : null;
+        String profilePicUrl = blockedUserProfile != null ? blockedUserProfile.getProfilePictureUrl() : null;
+        
         return BlockedUserResponse.builder()
                 .id(blockedUser.getId())
                 .blockedUserId(blockedUser.getBlockedId())
-                .blockedUsername(null)
+                .blockedUsername(username)
+                .blockedProfilePicUrl(profilePicUrl)
                 .reason(blockedUser.getReason())
                 .blockedAt(blockedUser.getCreatedAt())
                 .build();

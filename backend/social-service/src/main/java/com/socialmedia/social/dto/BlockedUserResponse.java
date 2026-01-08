@@ -16,6 +16,7 @@ public class BlockedUserResponse {
     private Long id;
     private Long blockedUserId;
     private String blockedUsername;
+    private String blockedProfilePicUrl;
     private String reason;
     private LocalDateTime blockedAt;
 }
