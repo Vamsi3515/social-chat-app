@@ -143,7 +143,11 @@ class ChatStore extends ChangeNotifier {
 
   /// Get typing status for a conversation
   bool isUserTyping(int otherUserId) {
-    return _typingStatus[otherUserId] ?? false;
+    final status = _typingStatus[otherUserId] ?? false;
+    if (status) {
+      print('[CHATSTORE] 🔤 isUserTyping($otherUserId) = TRUE ← typing in progress');
+    }
+    return status;
   }
 
   /// Add an incoming message (from WebSocket or REST)
@@ -446,26 +450,36 @@ class ChatStore extends ChangeNotifier {
 
   /// Set typing status for a conversation
   void setTyping(int otherUserId, bool isTyping) {
+    print('[CHATSTORE] 🔤 setTyping CALLED: user=$otherUserId isTyping=$isTyping');
+    print('[CHATSTORE]    ├─ Before: _typingStatus=$_typingStatus');
+    
     // Cancel existing timer
     _typingTimers[otherUserId]?.cancel();
     
     if (isTyping) {
       if (_typingStatus[otherUserId] != true) {
         _typingStatus[otherUserId] = true;
+        print('[CHATSTORE] ✅ Typing status SET to TRUE for user=$otherUserId');
+        print('[CHATSTORE]    └─ After: _typingStatus=$_typingStatus');
         notifyListeners();
+        print('[CHATSTORE] 📢 notifyListeners() called');
       }
       
       // Auto-clear typing indicator after 3 seconds if no update
       _typingTimers[otherUserId] = Timer(const Duration(seconds: 3), () {
         if (_typingStatus[otherUserId] == true) {
           _typingStatus.remove(otherUserId);
-          print('[CHATSTORE] Typing indicator auto-cleared for user=$otherUserId');
+          print('[CHATSTORE] ⏱️ Typing indicator auto-cleared for user=$otherUserId (3s timeout)');
+          print('[CHATSTORE]    └─ After clear: _typingStatus=$_typingStatus');
           notifyListeners();
         }
       });
     } else {
       if (_typingStatus.remove(otherUserId) != null) {
+        print('[CHATSTORE] ✅ Typing status CLEARED for user=$otherUserId');
+        print('[CHATSTORE]    └─ After: _typingStatus=$_typingStatus');
         notifyListeners();
+        print('[CHATSTORE] 📢 notifyListeners() called');
       }
     }
   }

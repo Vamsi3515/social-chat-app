@@ -61,11 +61,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Presence and messages are provided by ChatStore; do not subscribe UI to WebSocket directly.
 
-    // Seed ChatStore with initial presence value for this conversation participant
+    // Initialize active chat and load messages
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         final chatStore = Provider.of<ChatStore>(context, listen: false);
-        chatStore.setUserOnline(widget.conversation.userId, widget.conversation.isOnline);
+        
+        // 🔴 REMOVED: Don't set initial online status from stale widget.conversation.isOnline
+        // ChatStore's presence subscription from WebSocket provides real-time status
+        // chatStore.setUserOnline(widget.conversation.userId, widget.conversation.isOnline);
+        
         // Mark this conversation as active so incoming messages are auto-read
           try {
           chatStore.setActiveChat(widget.conversation.userId);
@@ -448,6 +452,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     final isOnline = chatStore.isUserOnline(conv.userId);
                     final isTyping = chatStore.isUserTyping(conv.userId);
                     
+                    print('[ChatScreen] 📊 ConvItem REBUILD: user=${conv.userId} isTyping=$isTyping isOnline=$isOnline');
+                    
                     // Show typing status first, then online/offline
                     String statusText;
                     Color statusColor;
@@ -455,6 +461,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                     if (isTyping) {
                       statusText = 'typing...';
                       statusColor = Colors.green;
+                      print('[ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."');
                     } else if (_targetShowActivityStatus) {
                       statusText = isOnline ? 'Online' : 'Offline';
                       statusColor = isOnline ? Colors.green : Colors.grey;
@@ -604,7 +611,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               builder: (context, chatStore, child) {
                 final chatIdForUi = widget.conversation.userId;
                 final isTyping = chatStore.isUserTyping(chatIdForUi);
-                if (!isTyping) return const SizedBox.shrink();
+                print('[ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=$chatIdForUi isTyping=$isTyping');
+                if (!isTyping) {
+                  print('[ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()');
+                  return const SizedBox.shrink();
+                }
+                print('[ChatScreen-DETAIL]    ✅ DISPLAYING typing indicator: "${widget.conversation.fullName} is typing…"');
                 return Container(
                   width: double.infinity,
                   padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),

@@ -144,20 +144,29 @@ class ChatWebSocketService {
           // === CRITICAL FIX: Add debug message callback to see all frames ===
           onDebugMessage: (String message) {
             // Log all STOMP frames for debugging - reduce noise
-            if (message.contains('MESSAGE') || message.contains('/queue/messages')) {
+            if (message.contains('MESSAGE') && (message.contains('/queue/messages') || message.contains('typing') || message.contains('/queue/typing'))) {
               print('[ChatWebSocketService] 🔍 RAW STOMP FRAME: $message');
             }
           },
           // === CRITICAL FIX: Catch unhandled messages ===
           onUnhandledMessage: (StompFrame frame) {
+            final destination = frame.headers['destination'] ?? '';
+            final subscription = frame.headers['subscription'] ?? '';
+            
             print('[ChatWebSocketService] ⚠️⚠️⚠️ UNHANDLED MESSAGE ⚠️⚠️⚠️');
-            print('[ChatWebSocketService] ⚠️ Destination: ${frame.headers['destination']}');
-            print('[ChatWebSocketService] ⚠️ Subscription: ${frame.headers['subscription']}');
+            print('[ChatWebSocketService] ⚠️ Destination: $destination');
+            print('[ChatWebSocketService] ⚠️ Subscription: $subscription');
             print('[ChatWebSocketService] ⚠️ Headers: ${frame.headers}');
             print('[ChatWebSocketService] ⚠️ Body: ${frame.body?.substring(0, min(200, frame.body?.length ?? 0))}');
             
+            // CRITICAL: Check for typing messages
+            if (destination.contains('typing') || subscription.contains('typing')) {
+              print('[ChatWebSocketService] 🚨 UNHANDLED TYPING MESSAGE DETECTED! Processing manually...');
+              _onTypingIndicator(frame);
+              return;
+            }
+            
             // Try to handle it manually if it's a message
-            final destination = frame.headers['destination'] ?? '';
             if (destination.contains('/queue/messages') || destination.contains('messages')) {
               print('[ChatWebSocketService] 🔄 Attempting to manually process unhandled message...');
               _handleMessageQueueFrame(frame);
@@ -219,6 +228,13 @@ class ChatWebSocketService {
     _subscribeToExplicitUserDestination();
     
     // Subscribe to typing indicators
+    print('[ChatWebSocketService] 🔔 Subscribing to typing indicators...');
+    _subscribeToTypingIndicators();
+    
+    // === DEBUG: Add catch-all frame listener to see what frames come in ===
+    print('[ChatWebSocketService] 🔔 Setting up frame listener to debug all frames...');
+    
+    // Subscribe to typing indicators
     print('[ChatWebSocketService] 🔔 Subscribing to typing indicators for user=$_currentUserId...');
     _subscribeToTypingIndicators();
     
@@ -237,30 +253,12 @@ class ChatWebSocketService {
     // ✅ TEMPORARY: Subscribe to ALL users broadcast for now
     // Backend endpoint /app/presence.subscribe-contacts not implemented yet
     // TODO: Implement contact-based presence on backend for scalability
-    print('[ChatWebSocketService] 🔔 Subscribing to all users presence broadcasts...');
+    print('[ChatWebSocketService] ✅ ENABLED temporarily - will optimize after backend ready');
     _subscribeToAllUsersPresence();  // ✅ ENABLED temporarily - will optimize after backend ready
     
-    print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
-    
-    // ✅ NEW: Process any queued messages
     _processOfflineQueue();
     
-    // ✅ NEW: Notify current presence
     _notifyPresenceUpdate(true);
-    
-    // ✅ NEW: Periodic subscription health check (every 10 seconds)
-    print('[ChatWebSocketService] ⏱️ Starting periodic subscription health check (every 10s)...');
-    Future.delayed(const Duration(seconds: 10), () {
-      if (_isConnected) {
-        verifySubscriptions();
-        // Schedule next check
-        Future.delayed(const Duration(seconds: 10), () {
-          if (_isConnected) {
-            verifySubscriptions();
-          }
-        });
-      }
-    });
   }
 
   void _onDisconnect(StompFrame frame) {
@@ -400,6 +398,37 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] ❌ Error subscribing to explicit destination: $e');
     }
   }
+
+  /// === CRITICAL FIX: Explicit subscription for typing destination ===
+  /// Backend sends to /user/{userId}/queue/typing but we also need explicit subscription
+  void _subscribeToExplicitTypingDestination() {
+    final topic = '/user/$_currentUserId/queue/typing';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to explicit typing destination $topic');
+      return;
+    }
+    
+    try {
+      final subscriptionId = 'sub-explicit-typing-$_currentUserId-${DateTime.now().millisecondsSinceEpoch}';
+      print('[ChatWebSocketService] ⌨️ SUBSCRIBING to EXPLICIT TYPING DESTINATION: $topic');
+      print('[ChatWebSocketService] 🔑 Subscription ID: $subscriptionId');
+      
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (StompFrame frame) {
+          print('[ChatWebSocketService] 🚨 EXPLICIT TYPING DESTINATION CALLBACK FIRED! 🚨');
+          _onTypingIndicator(frame);
+        },
+        headers: {'id': subscriptionId, 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      print('[ChatWebSocketService] ✅ Explicit typing destination subscription registered');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error subscribing to explicit typing destination: $e');
+    }
+  }
   
   /// Handle incoming frame from /user/queue/messages
   /// === CRITICAL FIX: Deduplicate at frame level to prevent multiple callbacks ===
@@ -464,11 +493,23 @@ class ChatWebSocketService {
 
     try {
       print('[ChatWebSocketService] 📝 SUBSCRIBING to typing indicators at $topic...');
+      print('[ChatWebSocketService]    ├─ Current User ID: $_currentUserId');
+      print('[ChatWebSocketService]    ├─ STOMP Connected: $_isConnected');
+      print('[ChatWebSocketService]    └─ Subscription will receive messages from backend convertAndSendToUser()');
+      
+      // Create callback wrapper with additional logging
+      void typingCallback(StompFrame frame) {
+        print('[ChatWebSocketService] 🚨🚨🚨 TYPING CALLBACK FIRED 🚨🚨🚨');
+        print('[ChatWebSocketService]    ├─ Frame destination: ${frame.headers?['destination']}');
+        print('[ChatWebSocketService]    ├─ Frame subscription: ${frame.headers?['subscription']}');
+        print('[ChatWebSocketService]    └─ Frame message-id: ${frame.headers?['message-id']}');
+        _onTypingIndicator(frame);
+      }
       
       // Store the unsubscribe function to prevent garbage collection
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
-        callback: _onTypingIndicator,
+        callback: typingCallback,
         headers: {'id': 'sub-typing-${_currentUserId}', 'ack': 'auto'},
       );
       
@@ -476,10 +517,17 @@ class ChatWebSocketService {
       _subscriptionHandlers[topic] = unsubscribeFn;
       _activeSubscriptions.add(topic);
       
+      // CRITICAL: Also subscribe to EXPLICIT user destination for typing
+      _subscribeToExplicitTypingDestination();
+      
       print('[ChatWebSocketService] ✅ Subscribed to $topic');
-      print('[ChatWebSocketService]    └─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    ├─ Subscription ID: sub-typing-${_currentUserId}');
+      print('[ChatWebSocketService]    ├─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    ├─ STOMP subscribe() returned: ${unsubscribeFn != null ? 'Function' : 'null'}');
+      print('[ChatWebSocketService]    └─ Active subscriptions: ${_activeSubscriptions.length}');
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to typing: $e');
+      print('[ChatWebSocketService]    └─ Stack trace: ${StackTrace.current}');
     }
   }
 
@@ -723,20 +771,39 @@ class ChatWebSocketService {
   /// Handle typing indicator
   void _onTypingIndicator(StompFrame frame) {
     try {
-      final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+      print('[ChatWebSocketService] 🔔 TYPING FRAME RECEIVED - processing...');
+      print('[ChatWebSocketService]    ├─ Frame command: ${frame.command}');
+      print('[ChatWebSocketService]    ├─ Frame headers: ${frame.headers}');
+      print('[ChatWebSocketService]    ├─ Frame body length: ${frame.body?.length}');
+      print('[ChatWebSocketService]    └─ Frame body (first 100): ${frame.body?.substring(0, min(100, frame.body?.length ?? 0))}');
+      
+      if (frame.body == null || frame.body!.isEmpty) {
+        print('[ChatWebSocketService] ⚠️ Empty frame body, skipping');
+        return;
+      }
+      
+      final data = jsonDecode(frame.body!) as Map<String, dynamic>;
+      print('[ChatWebSocketService]    ├─ Parsed data keys: ${data.keys}');
+      print('[ChatWebSocketService]    ├─ Full parsed data: $data');
       
       // Backend sends 'fromUserId', not 'userId'
       final userId = (data['fromUserId'] as num?)?.toInt() ?? (data['userId'] as int?);
       final isTyping = data['isTyping'] as bool? ?? false;
 
+      print('[ChatWebSocketService]    ├─ Extracted userId: $userId');
+      print('[ChatWebSocketService]    ├─ Extracted isTyping: $isTyping');
+      print('[ChatWebSocketService]    └─ ChatStore available: ${_chatStore != null}');
+
       if (userId != null && userId > 0) {
         _chatStore?.setTyping(userId, isTyping);
-        print('[ChatWebSocketService] ⌨️ Typing indicator: user=$userId isTyping=$isTyping');
+        print('[ChatWebSocketService] ⌨️✅ Typing indicator PROCESSED: user=$userId isTyping=$isTyping');
       } else {
-        print('[ChatWebSocketService] ⚠️ Invalid typing indicator - userId=$userId');
+        print('[ChatWebSocketService] ⚠️ Invalid typing indicator - userId=$userId, data=$data');
       }
-    } catch (e) {
-      print('[ChatWebSocketService] Error processing typing indicator: $e');
+    } catch (e, stackTrace) {
+      print('[ChatWebSocketService] ❌ Error processing typing indicator: $e');
+      print('[ChatWebSocketService]    ├─ Frame body: ${frame.body}');
+      print('[ChatWebSocketService]    └─ Stack trace: $stackTrace');
     }
   }
 
@@ -1093,7 +1160,7 @@ class ChatWebSocketService {
       _stompClient.send(
         destination: '/app/chat.typing',
         body: jsonEncode({
-          'recipientId': recipientId,
+          'receiverId': recipientId,
           'isTyping': isTyping,
         }),
         headers: {'content-type': 'application/json'},
