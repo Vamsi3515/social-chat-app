@@ -5,102 +5,256 @@ import '../../services/api_service.dart';
 import '../../services/call_api.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../models/call_history.dart';
+import '../../models/user_profile.dart';
 
-class CallingLoaderScreen extends StatelessWidget {
+class CallingLoaderScreen extends StatefulWidget {
   final Map<String, dynamic> payload;
   const CallingLoaderScreen({super.key, required this.payload});
 
   @override
-  Widget build(BuildContext context) {
-    final channel = payload['channelName'] as String? ?? '';
-    final isVideo = payload['isVideo'] as bool? ?? true;
-    final fromUserId = payload['fromUserId'] as int? ?? 0;
-    final toUserId = payload['toUserId'] as int? ?? 0;
+  State<CallingLoaderScreen> createState() => _CallingLoaderScreenState();
+}
 
-    return Container(
-      color: Colors.black87,
-      child: SafeArea(
-        child: Center(
+class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
+  UserProfile? _otherUserProfile;
+
+  @override
+  void initState() {
+    super.initState();
+    _loadUserProfile();
+  }
+
+  Future<void> _loadUserProfile() async {
+    try {
+      final toUserId = widget.payload['toUserId'] as int? ?? 0;
+      final data = await ApiService.getUserProfile(toUserId);
+      if (mounted) {
+        setState(() {
+          _otherUserProfile = UserProfile.fromJson(data);
+        });
+      }
+    } catch (e) {
+      print('[CallingLoaderScreen] Failed to load user profile: $e');
+    }
+  }
+
+  @override
+  void dispose() {
+    super.dispose();
+  }
+
+  String _getInitials(String name) {
+    final parts = name.trim().split(' ');
+    if (parts.isEmpty) return '?';
+    if (parts.length == 1) return parts[0][0].toUpperCase();
+    return '${parts[0][0]}${parts[parts.length - 1][0]}'.toUpperCase();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final channel = widget.payload['channelName'] as String? ?? '';
+    final isVideo = widget.payload['isVideo'] as bool? ?? true;
+    final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
+    final toUserId = widget.payload['toUserId'] as int? ?? 0;
+    
+    final userName = _otherUserProfile?.fullName ?? 'User $toUserId';
+    final userInitials = _getInitials(userName);
+
+    return Scaffold(
+      body: Container(
+        width: double.infinity,
+        height: double.infinity,
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.primary.withOpacity(0.1),
+              theme.scaffoldBackgroundColor,
+              theme.scaffoldBackgroundColor,
+            ],
+          ),
+        ),
+        child: SafeArea(
           child: Column(
-            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.center,
             children: [
-              const CircularProgressIndicator(),
-              const SizedBox(height: 16),
-              Text(isVideo ? 'Calling (video)...' : 'Calling (audio)...', style: const TextStyle(color: Colors.white, fontSize: 18)),
-              const SizedBox(height: 8),
-              Text(channel, style: const TextStyle(color: Colors.white70)),
-              const SizedBox(height: 32),
-              ElevatedButton.icon(
-                style: ElevatedButton.styleFrom(backgroundColor: Colors.red),
-                onPressed: () async {
-                  print('[CallingLoaderScreen] ❌ End button pressed - cancelling call');
-                  
-                  try {
-                    // Send CALL_REJECT to notify receiver
-                    CallSignalingService().sendCallReject(
-                      fromUserId: fromUserId,
-                      toUserId: toUserId,
-                      channelName: channel,
-                    );
-                  } catch (e) {
-                    print('[CallingLoaderScreen] ⚠️ Failed to send reject signal: $e');
-                  }
-                  
-                  try {
-                    // Update the call record in the database with "rejected" status
-                    print('[CallingLoaderScreen] 📝 Fetching calls to find call ID for channel: $channel');
-                    final calls = await CallApi.fetchCallHistory();
+              const Spacer(flex: 2),
+              
+              // User avatar (static, no animation)
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 20,
+                      spreadRadius: 5,
+                    ),
+                  ],
+                ),
+                child: _otherUserProfile?.profilePictureUrl != null
+                    ? CircleAvatar(
+                        radius: 70,
+                        backgroundImage: NetworkImage(_otherUserProfile!.profilePictureUrl!),
+                      )
+                    : CircleAvatar(
+                        radius: 70,
+                        backgroundColor: theme.colorScheme.primary,
+                        child: Text(
+                          userInitials,
+                          style: const TextStyle(fontSize: 48, color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+              ),
+              
+              const SizedBox(height: 40),
+              
+              // User name
+              Text(
+                userName,
+                style: TextStyle(
+                  fontSize: 28,
+                  fontWeight: FontWeight.bold,
+                  color: theme.colorScheme.onBackground,
+                ),
+              ),
+              
+              const SizedBox(height: 12),
+              
+              // Calling status badge
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+                decoration: BoxDecoration(
+                  color: theme.colorScheme.primary.withOpacity(0.1),
+                  borderRadius: BorderRadius.circular(20),
+                ),
+                child: Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    SizedBox(
+                      width: 16,
+                      height: 16,
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                      ),
+                    ),
+                    const SizedBox(width: 8),
+                    Text(
+                      isVideo ? 'Calling (video)...' : 'Calling (audio)...',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: theme.colorScheme.primary,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+              
+              const Spacer(flex: 3),
+              
+              // End call button
+              Padding(
+                padding: const EdgeInsets.only(bottom: 60),
+                child: GestureDetector(
+                  onTap: () async {
+                    final channel = widget.payload['channelName'] as String? ?? '';
+                    final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
+                    final toUserId = widget.payload['toUserId'] as int? ?? 0;
                     
-                    // Find the call matching this channel (should be the most recent one with this channel)
-                    CallHistory? targetCall;
-                    for (final call in calls) {
-                      if (call.channel == channel && call.status.toLowerCase() == 'initiated') {
-                        targetCall = call;
-                        break;
-                      }
+                    print('[CallingLoaderScreen] ❌ End button pressed - cancelling call');
+                    
+                    try {
+                      // Send CALL_REJECT to notify receiver
+                      CallSignalingService().sendCallReject(
+                        fromUserId: fromUserId,
+                        toUserId: toUserId,
+                        channelName: channel,
+                      );
+                    } catch (e) {
+                      print('[CallingLoaderScreen] ⚠️ Failed to send reject signal: $e');
                     }
                     
-                    if (targetCall != null) {
-                      print('[CallingLoaderScreen] ✅ Found call ID: ${targetCall.id} for channel: $channel');
-                      final success = await CallApi.updateCallStatus(targetCall.id, 'rejected', duration: 0);
-                      if (success) {
-                        print('[CallingLoaderScreen] ✅ Call status updated to rejected');
-                        
-                        // Notify all listeners that call history changed - use WebSocket to notify CallsScreenV2
-                        print('[CallingLoaderScreen] 📡 Broadcasting CALL_HISTORY_UPDATED notification');
-                        try {
-                          ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
-                            'type': 'CALL_STATUS_CHANGED',
-                            'callId': targetCall.id,
-                            'status': 'rejected',
-                          });
-                        } catch (e) {
-                          print('[CallingLoaderScreen] ⚠️ Failed to broadcast: $e');
+                    try {
+                      // Update the call record in the database with "rejected" status
+                      print('[CallingLoaderScreen] 📝 Fetching calls to find call ID for channel: $channel');
+                      final calls = await CallApi.fetchCallHistory();
+                      
+                      // Find the call matching this channel (should be the most recent one with this channel)
+                      CallHistory? targetCall;
+                      for (final call in calls) {
+                        if (call.channel == channel && call.status.toLowerCase() == 'initiated') {
+                          targetCall = call;
+                          break;
+                        }
+                      }
+                      
+                      if (targetCall != null) {
+                        print('[CallingLoaderScreen] ✅ Found call ID: ${targetCall.id} for channel: $channel');
+                        final success = await CallApi.updateCallStatus(targetCall.id, 'rejected', duration: 0);
+                        if (success) {
+                          print('[CallingLoaderScreen] ✅ Call status updated to rejected');
+                          
+                          // Notify all listeners that call history changed - use WebSocket to notify CallsScreenV2
+                          print('[CallingLoaderScreen] 📡 Broadcasting CALL_HISTORY_UPDATED notification');
+                          try {
+                            ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
+                              'type': 'CALL_STATUS_CHANGED',
+                              'callId': targetCall.id,
+                              'status': 'rejected',
+                            });
+                          } catch (e) {
+                            print('[CallingLoaderScreen] ⚠️ Failed to broadcast: $e');
+                          }
+                        } else {
+                          print('[CallingLoaderScreen] ❌ Failed to update call status');
                         }
                       } else {
-                        print('[CallingLoaderScreen] ❌ Failed to update call status');
+                        print('[CallingLoaderScreen] ⚠️ Call not found in history for channel: $channel');
                       }
-                    } else {
-                      print('[CallingLoaderScreen] ⚠️ Call not found in history for channel: $channel');
+                    } catch (e) {
+                      print('[CallingLoaderScreen] ⚠️ Error updating call status: $e');
                     }
-                  } catch (e) {
-                    print('[CallingLoaderScreen] ⚠️ Error updating call status: $e');
-                  }
-                  
-                  try {
-                    // Reset call state to IDLE
-                    CallStateManager().reset();
-                  } catch (e) {
-                    print('[CallingLoaderScreen] ⚠️ Failed to reset call state: $e');
-                  }
-                  
-                  // Pop back to previous screen
-                  if (context.mounted) {
-                    Navigator.of(context).pop();
-                  }
-                },
-                icon: const Icon(Icons.call_end),
-                label: const Text('End Call'),
+                    
+                    try {
+                      // Reset call state to IDLE
+                      CallStateManager().reset();
+                    } catch (e) {
+                      print('[CallingLoaderScreen] ⚠️ Failed to reset call state: $e');
+                    }
+                    
+                    // Pop back to previous screen
+                    if (context.mounted) {
+                      Navigator.of(context).pop();
+                    }
+                  },
+                  child: Container(
+                    width: 70,
+                    height: 70,
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.red,
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.red.withOpacity(0.4),
+                          blurRadius: 15,
+                          spreadRadius: 2,
+                        ),
+                      ],
+                    ),
+                    child: const Icon(
+                      Icons.call_end,
+                      color: Colors.white,
+                      size: 32,
+                    ),
+                  ),
+                ),
               ),
             ],
           ),

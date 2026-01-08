@@ -92,13 +92,32 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                       separatorBuilder: (_, __) => const Divider(height: 1, indent: 12, endIndent: 12),
                       itemBuilder: (context, index) {
                         final c = calls[index];
-                        final otherUserId = _myUserId == null
-                            ? null
-                            : (_myUserId == c.callerId ? c.calleeId : c.callerId);
+                        // Extract other user ID - use calleeId/callerId, or parse from channel if needed
+                        int? otherUserId;
+                        if (_myUserId != null) {
+                          if (_myUserId == c.callerId && c.calleeId > 0) {
+                            otherUserId = c.calleeId;
+                          } else if (_myUserId != c.callerId && c.callerId > 0) {
+                            otherUserId = c.callerId;
+                          } else {
+                            // Fallback: parse from channel name (format: chat_caller_callee)
+                            try {
+                              final parts = c.channel.split('_');
+                              if (parts.length >= 3) {
+                                final id1 = int.tryParse(parts[1]) ?? 0;
+                                final id2 = int.tryParse(parts[2]) ?? 0;
+                                otherUserId = (id1 == _myUserId) ? id2 : id1;
+                              }
+                            } catch (e) {
+                              print('[CallsScreen] Failed to parse channel: ${c.channel}');
+                            }
+                          }
+                        }
                         final isOutgoing = _myUserId != null && _myUserId == c.callerId;
-                        final isMissed = c.status.toLowerCase() != 'ended' && c.duration == 0;
+                        // A call is missed if: status is not 'ended' OR duration is 0
+                        final isMissed = (c.status.toLowerCase() != 'ended') || (c.duration == 0);
                         final typeIcon = c.type == CallType.video ? Icons.videocam : Icons.call;
-                        final dirIcon = isOutgoing ? Icons.north_east : Icons.south_west;
+                        final dirIcon = isOutgoing ? Icons.call_made : Icons.call_received;
                         final dirColor = isMissed ? Colors.red : (isOutgoing ? Colors.green : Colors.blue);
 
                         return FutureBuilder<UserProfile?>(
@@ -109,26 +128,34 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                                 ? _initials(profile!.fullName)
                                 : (otherUserId?.toString().substring(0, 1) ?? '?');
                             final avatar = profile?.profilePictureUrl;
-                            final name = profile?.fullName ?? 'User $otherUserId';
-                            final durationLabel = c.duration > 0
-                                ? _formatDuration(Duration(seconds: c.duration))
-                                : (isMissed ? 'Missed' : '');
+                            final name = profile?.fullName ?? profile?.username ?? 'User $otherUserId';
+                            
+                            // Determine call status and label
+                            String statusLabel;
+                            if (isMissed) {
+                              statusLabel = 'Missed ${c.type == CallType.video ? 'video' : 'audio'} call';
+                            } else if (c.duration > 0) {
+                              final durationText = _formatDuration(Duration(seconds: c.duration));
+                              statusLabel = '${c.type == CallType.video ? 'Video' : 'Audio'} call • $durationText';
+                            } else {
+                              statusLabel = '${c.type == CallType.video ? 'Video' : 'Audio'} call';
+                            }
+                            
                             return ListTile(
                               leading: avatar != null && avatar.isNotEmpty
                                   ? CircleAvatar(backgroundImage: NetworkImage(avatar))
                                   : CircleAvatar(child: Text(initials)),
-                              title: Text(name, style: const TextStyle(fontWeight: FontWeight.w700)),
+                              title: Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: isMissed ? Colors.red : null)),
                               subtitle: Row(
                                 children: [
                                   Icon(dirIcon, size: 16, color: dirColor),
-                                  const SizedBox(width: 4),
-                                  Icon(typeIcon, size: 16, color: theme.colorScheme.primary),
                                   const SizedBox(width: 6),
                                   Expanded(
                                     child: Text(
-                                      '${isOutgoing ? 'Outgoing' : 'Incoming'} • ${_formatTimeAgo(c.createdAt)}${durationLabel.isNotEmpty ? ' • $durationLabel' : ''}',
+                                      '$statusLabel • ${_formatTimeAgo(c.createdAt)}',
                                       overflow: TextOverflow.ellipsis,
                                       maxLines: 1,
+                                      style: TextStyle(color: isMissed ? Colors.red.shade700 : null),
                                     ),
                                   ),
                                 ],
@@ -243,6 +270,6 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     final s = d.inSeconds.remainder(60);
     if (h > 0) return '${h}h ${m}m';
     if (m > 0) return '${m}m ${s}s';
-    return '${s}s';
+    return '${s}s'; min
   }
 }

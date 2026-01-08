@@ -7,6 +7,7 @@ import '../services/call_api.dart';
 import '../services/call_signaling_service.dart';
 import '../services/api_service.dart';
 import '../state/call_state_manager.dart';
+import '../models/user_profile.dart';
 import 'dart:async';
 
 class CallScreen extends StatefulWidget {
@@ -24,9 +25,11 @@ class CallScreen extends StatefulWidget {
   State<CallScreen> createState() => _CallScreenState();
 }
 
-class _CallScreenState extends State<CallScreen> {
+class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateMixin {
   AgoraService? _agoraService;
   int _remoteUid = 0;
+  late AnimationController _rippleController;
+  bool _isIncomingCall = true; // Track if showing incoming call screen
   bool _joined = false;
   bool _muted = false;
   bool _videoOff = false;
@@ -44,11 +47,17 @@ class _CallScreenState extends State<CallScreen> {
   int _callerId = 0;
   int _calleeId = 0;
   VoidCallback? _cmListener;
+  UserProfile? _otherUserProfile;
 
   @override
   void initState() {
     super.initState();
+    _rippleController = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 1500),
+    )..repeat();
     _callDuration = ValueNotifier(Duration.zero);
+    _loadOtherUserProfile();
     _endSub = CallSignalingService().onEnd.listen((payload) {
       final ch = payload['channelName'] as String?;
       if (ch == widget.channelName) {
@@ -93,7 +102,9 @@ class _CallScreenState extends State<CallScreen> {
           setState(() {
             _joined = cm.isAgoraJoined;
             _errorMsg = null;
+            _isIncomingCall = false; // Switch to in-call screen
           });
+          _rippleController.stop(); // Stop animation when call starts
           _callTimer = Stopwatch()..start();
           _startTimerTicker();
         }
@@ -113,6 +124,8 @@ class _CallScreenState extends State<CallScreen> {
           setState(() => _remoteVideoMuted = muted);
         });
         _joined = cm.isAgoraJoined;
+        _isIncomingCall = false; // Already in call
+        _rippleController.stop(); // Stop animation
         _callTimer = Stopwatch()..start();
         _startTimerTicker();
       }
@@ -202,6 +215,19 @@ class _CallScreenState extends State<CallScreen> {
       }
       return true;
     });
+  }
+
+  Future<void> _loadOtherUserProfile() async {
+    try {
+      final data = await ApiService.getUserProfile(widget.otherUserId);
+      if (mounted) {
+        setState(() {
+          _otherUserProfile = UserProfile.fromJson(data);
+        });
+      }
+    } catch (e) {
+      print('[CallScreen] Failed to load user profile: $e');
+    }
   }
 
   Future<void> _endCall() async {
@@ -354,6 +380,7 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   void dispose() {
+    _rippleController.dispose();
     _callTimer?.stop();
     _callDuration.dispose();
     // Agora is managed by CallStateManager; only cancel local refs/subscriptions here.
@@ -367,106 +394,374 @@ class _CallScreenState extends State<CallScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    final userName = _otherUserProfile?.fullName ?? 'User ${widget.otherUserId}';
+    final userInitials = _getInitials(userName);
+    
     return Scaffold(
-      appBar: AppBar(
-        title: const Text('Call'),
-        actions: [
-          ValueListenableBuilder<Duration>(
-            valueListenable: _callDuration,
-            builder: (context, duration, _) {
-              final min =
-                  duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-              final sec =
-                  duration.inSeconds.remainder(60).toString().padLeft(2, '0');
-              return Center(
-                child: Padding(
-                  padding: const EdgeInsets.symmetric(horizontal: 12),
-                  child: Text('$min:$sec',
-                      style: const TextStyle(fontWeight: FontWeight.bold)),
-                ),
-              );
-            },
+      body: Container(
+        decoration: BoxDecoration(
+          gradient: LinearGradient(
+            begin: Alignment.topCenter,
+            end: Alignment.bottomCenter,
+            colors: [
+              theme.colorScheme.primary.withOpacity(0.1),
+              theme.scaffoldBackgroundColor,
+              theme.scaffoldBackgroundColor,
+            ],
           ),
-        ],
+        ),
+        child: _errorMsg != null
+            ? Center(
+                child: Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
+            : _joined
+                ? _buildInCallScreen(context, userName, userInitials, theme)
+                : _buildIncomingCallScreen(context, userName, userInitials, theme),
       ),
-      body: _errorMsg != null
-          ? Center(
-              child:
-                  Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
-          : _joined
-              ? Column(
+    );
+  }
+
+  Widget _buildInCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {
+    return Column(
+      children: [
+        // Timer display
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(16.0),
+            child: ValueListenableBuilder<Duration>(
+              valueListenable: _callDuration,
+              builder: (context, duration, _) {
+                final min = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+                final sec = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+                return Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.3),
+                    borderRadius: BorderRadius.circular(20),
+                  ),
+                  child: Row(
+                    mainAxisSize: MainAxisSize.min,
+                    children: [
+                      Icon(Icons.phone_in_talk, color: Colors.green, size: 16),
+                      const SizedBox(width: 8),
+                      Text('$min:$sec', style: TextStyle(color: theme.colorScheme.onBackground, fontWeight: FontWeight.bold, fontSize: 16)),
+                    ],
+                  ),
+                );
+              },
+            ),
+          ),
+        ),
+        Expanded(
+          child: widget.isVideo
+              ? Stack(
                   children: [
-                    Expanded(
-                      child: widget.isVideo
-                          ? Stack(
-                              children: [
-                                Positioned.fill(child: _buildPrimaryVideo()),
-                                Positioned(
-                                  top: 12,
-                                  left: 12,
-                                  child: GestureDetector(
-                                    onTap: _togglePrimary,
-                                    child: AbsorbPointer(
-                                      absorbing: _switchingCamera,
-                                      child: SizedBox(
-                                        width: 120,
-                                        height: 160,
-                                        child: ClipRRect(
-                                          borderRadius: BorderRadius.circular(8),
-                                          child: _buildSecondaryVideo(),
-                                        ),
-                                      ),
-                                    ),
-                                  ),
-                                ),
-                              ],
-                            )
-                          : Center(
-                              child: Text(widget.isVideo
-                                  ? 'Video Call'
-                                  : 'Audio Call')),
-                    ),
-                    Padding(
-                      padding: const EdgeInsets.all(16.0),
-                      child: Row(
-                        mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-                        children: [
-                          IconButton(
-                            icon: Icon(_muted ? Icons.mic_off : Icons.mic,
-                                color: _muted ? Colors.red : Colors.green),
-                            onPressed: _toggleMute,
-                            tooltip: _muted ? 'Unmute' : 'Mute',
-                          ),
-                          if (widget.isVideo)
-                            IconButton(
-                              icon: Icon(
-                                  _videoOff
-                                      ? Icons.videocam_off
-                                      : Icons.videocam,
-                                  color: _videoOff ? Colors.red : Colors.green),
-                              onPressed: _toggleVideo,
-                              tooltip: _videoOff
-                                  ? 'Turn Video On'
-                                  : 'Turn Video Off',
+                    Positioned.fill(child: _buildPrimaryVideo()),
+                    Positioned(
+                      top: 12,
+                      right: 12,
+                      child: GestureDetector(
+                        onTap: _togglePrimary,
+                        child: AbsorbPointer(
+                          absorbing: _switchingCamera,
+                          child: Container(
+                            width: 120,
+                            height: 160,
+                            decoration: BoxDecoration(
+                              borderRadius: BorderRadius.circular(12),
+                              border: Border.all(color: Colors.white, width: 2),
                             ),
-                          if (widget.isVideo)
-                            IconButton(
-                              icon: const Icon(Icons.cameraswitch,
-                                  color: Colors.blue),
-                              onPressed: _switchCamera,
-                              tooltip: 'Switch Camera',
+                            child: ClipRRect(
+                              borderRadius: BorderRadius.circular(10),
+                              child: _buildSecondaryVideo(),
                             ),
-                          IconButton(
-                            icon: const Icon(Icons.call_end, color: Colors.red),
-                            onPressed: _endCall,
-                            tooltip: 'End Call',
                           ),
-                        ],
+                        ),
                       ),
                     ),
                   ],
                 )
-              : const Center(child: CircularProgressIndicator()),
+              : Center(
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      // User avatar
+                      _otherUserProfile?.profilePictureUrl != null
+                          ? CircleAvatar(
+                              radius: 60,
+                              backgroundImage: NetworkImage(_otherUserProfile!.profilePictureUrl!),
+                            )
+                          : CircleAvatar(
+                              radius: 60,
+                              backgroundColor: theme.colorScheme.primary,
+                              child: Text(
+                                userInitials,
+                                style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold),
+                              ),
+                            ),
+                      const SizedBox(height: 20),
+                      Text(
+                        userName,
+                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: theme.colorScheme.onBackground),
+                      ),
+                      const SizedBox(height: 8),
+                      Text(
+                        'Audio call',
+                        style: TextStyle(fontSize: 16, color: theme.colorScheme.onBackground.withOpacity(0.6)),
+                      ),
+                    ],
+                  ),
+                ),
+        ),
+        SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.all(24.0),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                _buildControlButton(
+                  icon: _muted ? Icons.mic_off : Icons.mic,
+                  color: _muted ? Colors.red : Colors.white,
+                  backgroundColor: _muted ? Colors.red.withOpacity(0.2) : Colors.grey.shade300,
+                  onPressed: _toggleMute,
+                  tooltip: _muted ? 'Unmute' : 'Mute',
+                ),
+                if (widget.isVideo)
+                  _buildControlButton(
+                    icon: _videoOff ? Icons.videocam_off : Icons.videocam,
+                    color: _videoOff ? Colors.red : Colors.white,
+                    backgroundColor: _videoOff ? Colors.red.withOpacity(0.2) : Colors.grey.shade300,
+                    onPressed: _toggleVideo,
+                    tooltip: _videoOff ? 'Turn Video On' : 'Turn Video Off',
+                  ),
+                if (widget.isVideo)
+                  _buildControlButton(
+                    icon: Icons.cameraswitch,
+                    color: Colors.white,
+                    backgroundColor: Colors.grey.shade300,
+                    onPressed: _switchCamera,
+                    tooltip: 'Switch Camera',
+                  ),
+                _buildControlButton(
+                  icon: Icons.call_end,
+                  color: Colors.white,
+                  backgroundColor: Colors.red,
+                  onPressed: _endCall,
+                  tooltip: 'End Call',
+                  size: 70,
+                ),
+              ],
+            ),
+          ),
+        ),
+      ],
     );
+  }
+
+  Widget _buildIncomingCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {
+    return SafeArea(
+      child: Column(
+        children: [
+          const Spacer(flex: 2),
+          // Ripple animation around avatar
+          Stack(
+            alignment: Alignment.center,
+            children: [
+              // Animated ripples
+              AnimatedBuilder(
+                animation: _rippleController,
+                builder: (context, child) {
+                  return Container(
+                    width: 200 + (_rippleController.value * 50),
+                    height: 200 + (_rippleController.value * 50),
+                    decoration: BoxDecoration(
+                      shape: BoxShape.circle,
+                      border: Border.all(
+                        color: theme.colorScheme.primary.withOpacity(0.3 - (_rippleController.value * 0.3)),
+                        width: 2,
+                      ),
+                    ),
+                  );
+                },
+              ),
+              // User avatar
+              Container(
+                width: 140,
+                height: 140,
+                decoration: BoxDecoration(
+                  shape: BoxShape.circle,
+                  color: Colors.white,
+                  boxShadow: [
+                    BoxShadow(
+                      color: Colors.black.withOpacity(0.1),
+                      blurRadius: 20,
+                      spreadRadius: 5,
+                    ),
+                  ],
+                ),
+                child: _otherUserProfile?.profilePictureUrl != null
+                    ? CircleAvatar(
+                        radius: 70,
+                        backgroundImage: NetworkImage(_otherUserProfile!.profilePictureUrl!),
+                      )
+                    : CircleAvatar(
+                        radius: 70,
+                        backgroundColor: theme.colorScheme.primary,
+                        child: Text(
+                          userInitials,
+                          style: const TextStyle(fontSize: 48, color: Colors.white, fontWeight: FontWeight.bold),
+                        ),
+                      ),
+              ),
+            ],
+          ),
+          const SizedBox(height: 40),
+          // User name
+          Text(
+            userName,
+            style: TextStyle(
+              fontSize: 28,
+              fontWeight: FontWeight.w600,
+              color: theme.colorScheme.onBackground,
+            ),
+            textAlign: TextAlign.center,
+          ),
+          const SizedBox(height: 12),
+          // Call type
+          Container(
+            padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 8),
+            decoration: BoxDecoration(
+              color: theme.colorScheme.primary.withOpacity(0.1),
+              borderRadius: BorderRadius.circular(20),
+            ),
+            child: Text(
+              widget.isVideo ? 'Incoming video call...' : 'Incoming audio call...',
+              style: TextStyle(
+                fontSize: 16,
+                color: theme.colorScheme.primary,
+                fontWeight: FontWeight.w500,
+              ),
+            ),
+          ),
+          const Spacer(flex: 3),
+          // Accept and Reject buttons
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 40.0, vertical: 40),
+            child: Row(
+              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+              children: [
+                // Reject button
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 70,
+                      height: 70,
+                      decoration: BoxDecoration(
+                        color: Colors.red,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.red.withOpacity(0.4),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.call_end, color: Colors.white, size: 32),
+                        onPressed: _endCall,
+                        tooltip: 'Reject',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Decline',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: theme.colorScheme.onBackground.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+                // Accept button
+                Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 70,
+                      height: 70,
+                      decoration: BoxDecoration(
+                        color: Colors.green,
+                        shape: BoxShape.circle,
+                        boxShadow: [
+                          BoxShadow(
+                            color: Colors.green.withOpacity(0.4),
+                            blurRadius: 15,
+                            offset: const Offset(0, 5),
+                          ),
+                        ],
+                      ),
+                      child: IconButton(
+                        icon: const Icon(Icons.call, color: Colors.white, size: 32),
+                        onPressed: () {
+                          // Accept call - this will trigger Agora to start
+                          setState(() {});
+                        },
+                        tooltip: 'Accept',
+                      ),
+                    ),
+                    const SizedBox(height: 8),
+                    Text(
+                      'Accept',
+                      style: TextStyle(
+                        fontSize: 14,
+                        color: theme.colorScheme.onBackground.withOpacity(0.7),
+                      ),
+                    ),
+                  ],
+                ),
+              ],
+            ),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Widget _buildControlButton({
+    required IconData icon,
+    required Color color,
+    required Color backgroundColor,
+    required VoidCallback onPressed,
+    required String tooltip,
+    double size = 60,
+  }) {
+    return Container(
+      width: size,
+      height: size,
+      decoration: BoxDecoration(
+        color: backgroundColor,
+        shape: BoxShape.circle,
+        boxShadow: [
+          BoxShadow(
+            color: Colors.black.withOpacity(0.3),
+            blurRadius: 10,
+            offset: const Offset(0, 4),
+          ),
+        ],
+      ),
+      child: IconButton(
+        icon: Icon(icon, color: color, size: size * 0.45),
+        onPressed: onPressed,
+        tooltip: tooltip,
+      ),
+    );
+  }
+
+  String _getInitials(String name) {
+    final parts = name.trim().split(' ');
+    if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
+    return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
   }
 }
