@@ -290,6 +290,24 @@ class ChatStore extends ChangeNotifier {
     }
   }
 
+  /// Update message status by clientMessageId (for fallback confirmation)
+  void updateMessageStatus(int otherUserId, String clientMessageId, MessageStatus newStatus) {
+    final messages = _messagesByUser[otherUserId];
+    if (messages == null) return;
+    
+    for (int i = 0; i < messages.length; i++) {
+      if (messages[i].clientMessageId == clientMessageId) {
+        final oldStatus = messages[i].status;
+        messages[i] = messages[i].copyWith(status: newStatus);
+        print('[CHATSTORE] ✅ Updated message status: $oldStatus → $newStatus');
+        print('[CHATSTORE]    └─ clientId: $clientMessageId');
+        notifyListeners();
+        return;
+      }
+    }
+    print('[CHATSTORE] ⚠️ Message not found for status update: $clientMessageId');
+  }
+
   /// Mark messages as read in the store (update isRead flag)
 
   void markMessagesRead(int otherUserId,
@@ -355,6 +373,41 @@ class ChatStore extends ChangeNotifier {
       }
       
       notifyListeners();
+    }
+  }
+
+  /// Mark messages as read by recipient (for incoming read receipts)
+  /// This is called when WE (the sender) receive a read receipt from the OTHER user
+  /// It marks OUR SENT messages as READ (double tick)
+  void markMessagesAsReadByRecipient(int otherUserId, List<int> messageIds) {
+    final messages = _messagesByUser[otherUserId];
+    if (messages == null || messages.isEmpty) {
+      print('[CHATSTORE] ⚠️ No messages found for user=$otherUserId');
+      return;
+    }
+    
+    final now = DateTime.now().toUtc();
+    final idsSet = Set<int>.from(messageIds);
+    bool changed = false;
+    int markedCount = 0;
+    
+    final newList = messages.map((m) {
+      // Mark if: message ID matches AND it was sent BY US (we are the sender)
+      if (idsSet.contains(m.id) && m.senderId == _currentUserId && m.status != MessageStatus.read) {
+        changed = true;
+        markedCount++;
+        print('[CHATSTORE] ✅✅ Marking as READ (double tick): id=${m.id}, content="${m.content.substring(0, m.content.length > 20 ? 20 : m.content.length)}..."');
+        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+      }
+      return m;
+    }).toList();
+    
+    if (changed) {
+      _messagesByUser[otherUserId] = newList..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      print('[CHATSTORE] 📖📖 Read receipt applied: $markedCount messages now show double ticks');
+      notifyListeners();
+    } else {
+      print('[CHATSTORE] ⚠️ No messages were updated by read receipt');
     }
   }
 

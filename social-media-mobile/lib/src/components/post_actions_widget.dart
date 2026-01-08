@@ -192,7 +192,7 @@ class _PostActionsWidgetState extends State<PostActionsWidget> {
       if (!hasName) {
         final uidVal = u['userId'] ?? u['id'] ?? u['userID'];
         final uid = uidVal is int ? uidVal : int.tryParse(uidVal?.toString() ?? '');
-        if (uid != null) {
+        if (uid != null && uid > 0) {
           futures.add(Future<void>(() async {
             try {
               final profile = await ApiService.getUserProfile(uid);

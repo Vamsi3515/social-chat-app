@@ -750,6 +750,12 @@ class ApiService {
   }
 
   static Future<Map<String, dynamic>> getUserProfile(int userId) async {
+    // Guard against invalid userId
+    if (userId <= 0) {
+      print('[ApiService] ⚠️ Invalid userId: $userId - skipping profile fetch');
+      throw Exception('Invalid userId: $userId');
+    }
+    
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
 

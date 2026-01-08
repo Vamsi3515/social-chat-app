@@ -186,6 +186,12 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
                 final user = list[index];
                 final userId =
                     user['userId'] as int? ?? user['id'] as int? ?? 0;
+                
+                // Skip invalid user IDs
+                if (userId <= 0) {
+                  return const SizedBox.shrink();
+                }
+                
                 return FutureBuilder<Map<String, dynamic>>(
                   future: ApiService.getUserProfile(userId),
                   builder: (context, profileSnapshot) {

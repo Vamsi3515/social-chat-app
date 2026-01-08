@@ -172,7 +172,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   }
 
   Future<UserProfile?> _getUserProfile(int? userId) async {
-    if (userId == null) return null;
+    if (userId == null || userId <= 0) return null;
     if (_profileCache.containsKey(userId)) return _profileCache[userId]!;
     try {
       final data = await ApiService.getUserProfile(userId);
