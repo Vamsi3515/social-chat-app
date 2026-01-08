@@ -231,7 +231,7 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
   }
 
   Future<UserProfile?> _getUserProfile(int? userId) async {
-    if (userId == null) return null;
+    if (userId == null || userId <= 0) return null;
     if (_profileCache.containsKey(userId)) {
       return _profileCache[userId];
     }
