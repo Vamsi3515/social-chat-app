@@ -137,6 +137,37 @@ class ChatWebSocketService {
           beforeConnect: () async {
             print('[ChatWebSocketService] beforeConnect hook called');
           },
+          // === CRITICAL FIX: Add heartbeat configuration ===
+          // Heartbeats keep the connection alive and ensure frames are received
+          heartbeatIncoming: const Duration(milliseconds: 10000),
+          heartbeatOutgoing: const Duration(milliseconds: 10000),
+          // === CRITICAL FIX: Add debug message callback to see all frames ===
+          onDebugMessage: (String message) {
+            // Log all STOMP frames for debugging - reduce noise
+            if (message.contains('MESSAGE') || message.contains('/queue/messages')) {
+              print('[ChatWebSocketService] 🔍 RAW STOMP FRAME: $message');
+            }
+          },
+          // === CRITICAL FIX: Catch unhandled messages ===
+          onUnhandledMessage: (StompFrame frame) {
+            print('[ChatWebSocketService] ⚠️⚠️⚠️ UNHANDLED MESSAGE ⚠️⚠️⚠️');
+            print('[ChatWebSocketService] ⚠️ Destination: ${frame.headers['destination']}');
+            print('[ChatWebSocketService] ⚠️ Subscription: ${frame.headers['subscription']}');
+            print('[ChatWebSocketService] ⚠️ Headers: ${frame.headers}');
+            print('[ChatWebSocketService] ⚠️ Body: ${frame.body?.substring(0, min(200, frame.body?.length ?? 0))}');
+            
+            // Try to handle it manually if it's a message
+            final destination = frame.headers['destination'] ?? '';
+            if (destination.contains('/queue/messages') || destination.contains('messages')) {
+              print('[ChatWebSocketService] 🔄 Attempting to manually process unhandled message...');
+              _handleMessageQueueFrame(frame);
+            }
+          },
+          onUnhandledReceipt: (StompFrame frame) {
+            print('[ChatWebSocketService] 📨 UNHANDLED RECEIPT: ${frame.headers}');
+          },
+          // Reconnect configuration
+          reconnectDelay: const Duration(milliseconds: 5000),
         ),
       );
 
@@ -182,6 +213,10 @@ class ChatWebSocketService {
     // Subscribe to personal message queue
     print('[ChatWebSocketService] 🔔 Subscribing to message queue for user=$_currentUserId...');
     _subscribeToMessageQueue();
+    
+    // === CRITICAL FIX: Also subscribe to explicit user destination as backup ===
+    print('[ChatWebSocketService] 🔔 Subscribing to explicit user destination as backup...');
+    _subscribeToExplicitUserDestination();
     
     // Subscribe to typing indicators
     print('[ChatWebSocketService] 🔔 Subscribing to typing indicators for user=$_currentUserId...');
@@ -287,18 +322,37 @@ class ChatWebSocketService {
     print('[ChatWebSocketService]    └─ Topic: $topic');
     
     try {
+      // === CRITICAL FIX: Use a unique subscription ID ===
+      // Spring STOMP routes messages by subscription ID, not by destination
+      final subscriptionId = 'sub-messages-$_currentUserId-${DateTime.now().millisecondsSinceEpoch}';
+      print('[ChatWebSocketService] 🔑 Using subscription ID: $subscriptionId');
+      
+      // === CRITICAL FIX: Wrap callback with try-catch to catch any errors ===
+      void wrappedCallback(StompFrame frame) {
+        print('[ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨');
+        try {
+          _handleMessageQueueFrame(frame);
+        } catch (e, st) {
+          print('[ChatWebSocketService] ❌ CALLBACK ERROR: $e');
+          print('[ChatWebSocketService] ❌ CALLBACK STACK: $st');
+        }
+      }
+      
       // Store the unsubscribe function to prevent garbage collection
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
-        callback: _handleMessageQueueFrame,
-        headers: {'id': 'sub-messages-${_currentUserId}', 'ack': 'auto'},
+        callback: wrappedCallback,
+        headers: {'id': subscriptionId, 'ack': 'auto'},
       );
       
       // Store handler to prevent GC
       _subscriptionHandlers[topic] = unsubscribeFn;
+      // Also store the callback to prevent GC
+      _subscriptionHandlers['${topic}_callback'] = wrappedCallback;
       _activeSubscriptions.add(topic);
       
       print('[ChatWebSocketService] ✅ SUBSCRIPTION REGISTERED for $topic');
+      print('[ChatWebSocketService] ✅ Subscription ID: $subscriptionId');
       print('[ChatWebSocketService] ✅ Subscription handler stored: ${unsubscribeFn != null}');
       print('[ChatWebSocketService] ✅ Active subscriptions: ${_activeSubscriptions.toList()}');
       print('[ChatWebSocketService] ✅ Total subscriptions: ${_activeSubscriptions.length}');
@@ -306,6 +360,38 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING: $e');
       print('[ChatWebSocketService] ❌ Stack: ${StackTrace.current}');
       rethrow;
+    }
+  }
+  
+  /// === CRITICAL FIX: Backup subscription to explicit user destination ===
+  /// Some STOMP implementations require subscribing to the explicit path
+  void _subscribeToExplicitUserDestination() {
+    // Subscribe to /user/{userId}/queue/messages as a backup
+    final topic = '/user/$_currentUserId/queue/messages';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to explicit destination $topic');
+      return;
+    }
+    
+    try {
+      final subscriptionId = 'sub-explicit-$_currentUserId-${DateTime.now().millisecondsSinceEpoch}';
+      print('[ChatWebSocketService] 📨 SUBSCRIBING to EXPLICIT USER DESTINATION: $topic');
+      print('[ChatWebSocketService] 🔑 Subscription ID: $subscriptionId');
+      
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (StompFrame frame) {
+          print('[ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨');
+          _handleMessageQueueFrame(frame);
+        },
+        headers: {'id': subscriptionId, 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      print('[ChatWebSocketService] ✅ Explicit user destination subscription registered');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error subscribing to explicit destination: $e');
     }
   }
   
