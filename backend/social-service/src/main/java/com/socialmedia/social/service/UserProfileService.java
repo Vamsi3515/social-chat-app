@@ -89,6 +89,12 @@ public class UserProfileService {
         System.out.println("\n===== GET PROFILE =====");
         System.out.println("Requested userId: " + userId);
         
+        // Reject invalid userId values
+        if (userId == null || userId <= 0) {
+            System.out.println("❌ Invalid userId: " + userId);
+            throw new IllegalArgumentException("Invalid userId: " + userId);
+        }
+        
         UserProfile profile = userProfileRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     System.out.println("Profile not found, auto-creating with placeholder");

@@ -79,10 +79,21 @@ class ChatWebSocketService {
 
   /// Connect WebSocket with authentication token
   Future<void> connect(String token, int userId) async {
-    print('[ChatWebSocketService] 🔵 CONNECT CALLED: connected=$_isConnected connecting=$_isConnecting userId=$userId');
+    print('[ChatWebSocketService] 🔵 CONNECT CALLED: connected=$_isConnected connecting=$_isConnecting userId=$userId requestedUserId=$userId');
     
-    if (_isConnected) {
-      print('[ChatWebSocketService] 🟢 Already connected, returning');
+    // If already connected with a DIFFERENT userId, disconnect and reconnect with new user
+    if (_isConnected && _currentUserId != userId) {
+      print('[ChatWebSocketService] ⚠️ User changed from $_currentUserId to $userId - disconnecting and reconnecting');
+      try {
+        await disconnect();
+        print('[ChatWebSocketService] ✅ Disconnected from previous user');
+      } catch (e) {
+        print('[ChatWebSocketService] ❌ Error disconnecting: $e');
+      }
+    }
+    
+    if (_isConnected && _currentUserId == userId) {
+      print('[ChatWebSocketService] 🟢 Already connected with same userId, returning');
       return;
     }
     
@@ -155,7 +166,10 @@ class ChatWebSocketService {
     _isConnected = true;
     _isConnecting = false;
     
-    _connectCompleter?.complete();
+    // Complete the completer only if it hasn't been completed yet
+    if (_connectCompleter != null && !_connectCompleter!.isCompleted) {
+      _connectCompleter?.complete();
+    }
     _notifyConnectionListeners(true);
     
     // Subscribe to personal message queue
@@ -174,14 +188,36 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 🔔 Subscribing to incoming calls for user=$_currentUserId...');
     _subscribeToIncomingCalls();
     
+    // ✅ NEW: Subscribe to presence updates
+    print('[ChatWebSocketService] 🔔 Subscribing to presence updates for user=$_currentUserId...');
+    _subscribeToPresenceUpdates();
+    
     print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
     
-    // Send any queued messages
-    _sendQueuedMessages();
+    // ✅ NEW: Process any queued messages
+    _processOfflineQueue();
+    
+    // ✅ NEW: Notify current presence
+    _notifyPresenceUpdate(true);
+    
+    // ✅ NEW: Periodic subscription health check (every 10 seconds)
+    print('[ChatWebSocketService] ⏱️ Starting periodic subscription health check (every 10s)...');
+    Future.delayed(const Duration(seconds: 10), () {
+      if (_isConnected) {
+        verifySubscriptions();
+        // Schedule next check
+        Future.delayed(const Duration(seconds: 10), () {
+          if (_isConnected) {
+            verifySubscriptions();
+          }
+        });
+      }
+    });
   }
 
   void _onDisconnect(StompFrame frame) {
-    print('[ChatWebSocketService] DISCONNECTED');
+    print('[ChatWebSocketService] 🔴 DISCONNECTED');
+    print('[ChatWebSocketService] ❌ Active subscriptions being cleared: ${_activeSubscriptions.toList()}');
     _isConnected = false;
     _isConnecting = false;
     _activeSubscriptions.clear();
@@ -189,12 +225,12 @@ class ChatWebSocketService {
     
     // Auto-reconnect after 5 seconds if we have credentials
     if (_currentToken != null && _currentUserId > 0) {
-      print('[ChatWebSocketService] Scheduling reconnection in 5s...');
+      print('[ChatWebSocketService] 🔄 Scheduling reconnection in 5s...');
       Future.delayed(const Duration(seconds: 5), () {
         if (!_isConnected && !_isConnecting) {
-          print('[ChatWebSocketService] Attempting reconnection...');
+          print('[ChatWebSocketService] 🔄 Attempting reconnection for userId=$_currentUserId...');
           connect(_currentToken!, _currentUserId).catchError((e) {
-            print('[ChatWebSocketService] Reconnection failed: $e');
+            print('[ChatWebSocketService] ❌ Reconnection failed: $e');
           });
         }
       });
@@ -231,23 +267,30 @@ class ChatWebSocketService {
   void _subscribeToMessageQueue() {
     final topic = '/user/queue/messages';
     if (_activeSubscriptions.contains(topic)) {
-      print('[ChatWebSocketService] Already subscribed to $topic');
+      print('[ChatWebSocketService] ⚠️ Already subscribed to $topic (skipping re-subscription)');
       return;
     }
 
-    print('[ChatWebSocketService] 📨 SUBSCRIBING to $topic...');
-    print('[ChatWebSocketService] 📊 DEBUG: STOMP client active=${_stompClient.isActive} connected=$_isConnected');
-    print('[ChatWebSocketService] 📊 DEBUG: Current user ID=$_currentUserId');
-    print('[ChatWebSocketService] 📊 DEBUG: Expected destination: $topic');
+    print('[ChatWebSocketService] 📨 SUBSCRIBING to $topic');
+    print('[ChatWebSocketService] 🔍 DEBUG INFO:');
+    print('[ChatWebSocketService]    ├─ _currentUserId: $_currentUserId');
+    print('[ChatWebSocketService]    ├─ _isConnected: $_isConnected');
+    print('[ChatWebSocketService]    ├─ _stompClient.isActive: ${_stompClient.isActive}');
+    print('[ChatWebSocketService]    ├─ _stompClient: ${_stompClient.runtimeType}');
+    print('[ChatWebSocketService]    └─ Topic: $topic');
     
     try {
       _stompClient.subscribe(
         destination: topic,
         callback: (frame) {
-          print('[ChatWebSocketService] 🔔🔔🔔 SUBSCRIPTION CALLBACK FIRED for $topic 🔔🔔🔔');
+          print('\n\n[ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔');
+          print('[ChatWebSocketService] 📨 SUBSCRIPTION CALLBACK FIRED for $topic');
+          print('[ChatWebSocketService] Frame type: ${frame.runtimeType}');
           print('[ChatWebSocketService] Frame headers: ${frame.headers}');
           print('[ChatWebSocketService] Frame body length: ${frame.body?.length ?? 0}');
-          print('[ChatWebSocketService] Frame body preview: ${frame.body?.substring(0, min(frame.body?.length ?? 0, 200)) ?? "null"}');
+          if (frame.body != null && frame.body!.isNotEmpty) {
+            print('[ChatWebSocketService] Frame body preview: ${frame.body?.substring(0, min(frame.body?.length ?? 0, 100)) ?? "null"}');
+          }
           
           // Ensure we always process, even if there's an error
           try {
@@ -265,13 +308,15 @@ class ChatWebSocketService {
             // Log the raw frame for debugging
             print('[ChatWebSocketService] ❌ Raw body: ${frame.body}');
           }
+          print('[ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔\n\n');
         },
         headers: {'id': 'sub-messages', 'ack': 'auto'},
       );
       
       _activeSubscriptions.add(topic);
-      print('[ChatWebSocketService] ✅ Subscription request sent for $topic');
-      print('[ChatWebSocketService] ✅ Active subscriptions now: ${_activeSubscriptions.length}');
+      print('[ChatWebSocketService] ✅ SUBSCRIPTION REGISTERED for $topic');
+      print('[ChatWebSocketService] ✅ Active subscriptions: ${_activeSubscriptions.toList()}');
+      print('[ChatWebSocketService] ✅ Total subscriptions: ${_activeSubscriptions.length}');
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING: $e');
       print('[ChatWebSocketService] ❌ Stack: ${StackTrace.current}');
@@ -395,6 +440,26 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] Data keys: ${data.keys.join(", ")}');
       print('[ChatWebSocketService] Full data: $data');
 
+      // FRAME TYPE DETECTION: Check what type of frame this is
+      final frameType = data['type'] as String?;
+      
+      // Handle read receipts (different JSON structure)
+      if (frameType == 'read_receipt') {
+        print('[ChatWebSocketService] 📖 FRAME TYPE: READ_RECEIPT detected');
+        _handleReadReceipt(data);
+        return;
+      }
+
+      // Handle typing indicators (different JSON structure)
+      if (frameType == 'typing' || (data.containsKey('isTyping') && !data.containsKey('senderId'))) {
+        print('[ChatWebSocketService] ⌨️ FRAME TYPE: TYPING_INDICATOR detected');
+        _handleTypingIndicatorFrame(data);
+        return;
+      }
+
+      // Otherwise, parse as regular message
+      print('[ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected');
+      
       // Parse message from server response
       final message = Message.fromJson(data);
       final clientMessageId = data['clientMessageId'] as String?;
@@ -460,12 +525,16 @@ class ChatWebSocketService {
   void _onTypingIndicator(StompFrame frame) {
     try {
       final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
-      final userId = data['userId'] as int?;
+      
+      // Backend sends 'fromUserId', not 'userId'
+      final userId = (data['fromUserId'] as num?)?.toInt() ?? (data['userId'] as int?);
       final isTyping = data['isTyping'] as bool? ?? false;
 
       if (userId != null && userId > 0) {
         _chatStore?.setTyping(userId, isTyping);
-        print('[ChatWebSocketService] Typing indicator: user=$userId isTyping=$isTyping');
+        print('[ChatWebSocketService] ⌨️ Typing indicator: user=$userId isTyping=$isTyping');
+      } else {
+        print('[ChatWebSocketService] ⚠️ Invalid typing indicator - userId=$userId');
       }
     } catch (e) {
       print('[ChatWebSocketService] Error processing typing indicator: $e');
@@ -517,6 +586,23 @@ class ChatWebSocketService {
       }
     } catch (e) {
       print('[ChatWebSocketService] ❌ Error processing read receipt: $e');
+    }
+  }
+
+  /// Handle typing indicator frame (when received via /user/queue/messages)
+  void _handleTypingIndicatorFrame(Map<String, dynamic> data) {
+    try {
+      print('[ChatWebSocketService] ⌨️ TYPING_INDICATOR received via frame');
+      
+      final userId = (data['fromUserId'] as num?)?.toInt() ?? (data['userId'] as int?);
+      final isTyping = data['isTyping'] as bool? ?? false;
+      
+      if (userId != null && userId > 0 && _chatStore != null) {
+        _chatStore!.setTyping(userId, isTyping);
+        print('[ChatWebSocketService] ✅ Typing status updated: user=$userId isTyping=$isTyping');
+      }
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error processing typing indicator frame: $e');
     }
   }
   
@@ -627,12 +713,21 @@ class ChatWebSocketService {
   /// 7. If offline, message queued and auto-retried on reconnect
   String sendChatMessage(int recipientId, String content) {
     print('\n[SENDER] [ChatWebSocketService] ===== SEND_CHAT_MESSAGE =====');
+    print('[SENDER] [ChatWebSocketService] 🔍 DEBUG: recipientId=$recipientId, _currentUserId=$_currentUserId');
     
     if (_currentUserId <= 0) {
       print('[SENDER] [ChatWebSocketService] ❌ ERROR: _currentUserId not set ($_currentUserId)');
       print('[SENDER] [ChatWebSocketService] This means connect(token, userId) was never called or failed!');
       throw Exception('Current user not set. Please reconnect.');
     }
+    
+    if (recipientId == _currentUserId) {
+      print('[SENDER] [ChatWebSocketService] ❌ ERROR: recipientId is SAME as _currentUserId!');
+      print('[SENDER] [ChatWebSocketService] You\'re trying to send a message to yourself!');
+      print('[SENDER] [ChatWebSocketService] This means widget.conversation.userId is wrong!');
+      throw Exception('Cannot send message to yourself! recipientId=$recipientId, sender=$_currentUserId');
+    }
+    
     print('[SENDER] [ChatWebSocketService] ✅ Sender ID: $_currentUserId');
 
     if (_chatStore == null) {
@@ -813,6 +908,119 @@ class ChatWebSocketService {
     }
   }
 
+  /// ✅ NEW: Subscribe to presence updates (Phase 2)
+  void _subscribeToPresenceUpdates() {
+    final topic = '/user/queue/presence';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] Already subscribed to $topic');
+      return;
+    }
+
+    print('[ChatWebSocketService] 👤 SUBSCRIBING to presence updates at $topic...');
+    
+    try {
+      _stompClient.subscribe(
+        destination: topic,
+        callback: (frame) {
+          print('[ChatWebSocketService] 👤 PRESENCE UPDATE RECEIVED');
+          try {
+            _onPresenceUpdate(frame);
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR processing presence: $e');
+          }
+        },
+        headers: {'id': 'sub-presence', 'ack': 'auto'},
+      );
+      
+      _activeSubscriptions.add(topic);
+      print('[ChatWebSocketService] ✅ Subscribed to $topic - Presence updates active');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to presence: $e');
+    }
+  }
+
+  /// ✅ NEW: Handle presence updates (Phase 2)
+  void _onPresenceUpdate(StompFrame frame) {
+    try {
+      final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+      print('[ChatWebSocketService] 👤 Presence update: $data');
+      
+      final userId = data['userId'] as int?;
+      final isOnline = data['isOnline'] as bool?;
+      
+      if (userId != null && isOnline != null) {
+        _chatStore?.setUserOnline(userId, isOnline);
+        print('[ChatWebSocketService] 👤 User $userId now ${isOnline ? "🟢 ONLINE" : "⚫ OFFLINE"}');
+      }
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR in _onPresenceUpdate: $e');
+    }
+  }
+
+  /// ✅ NEW: Notify presence to server (Phase 2)
+  void _notifyPresenceUpdate(bool isOnline) {
+    if (!_isConnected || _currentUserId <= 0) {
+      print('[ChatWebSocketService] Cannot send presence: connected=$_isConnected userId=$_currentUserId');
+      return;
+    }
+
+    try {
+      _stompClient.send(
+        destination: '/app/presence.update',
+        body: jsonEncode({
+          'userId': _currentUserId,
+          'isOnline': isOnline,
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+      final status = isOnline ? '🟢 ONLINE' : '⚫ OFFLINE';
+      print('[ChatWebSocketService] 👤 Presence notified: $status');
+    } catch (e) {
+      print('[ChatWebSocketService] Error notifying presence: $e');
+    }
+  }
+
+  /// ✅ NEW: Process offline queue on reconnect (Phase 1)
+  void _processOfflineQueue() {
+    if (_offlineQueue.isEmpty) {
+      print('[ChatWebSocketService] ✅ No offline messages to process');
+      return;
+    }
+
+    print('[ChatWebSocketService] 📤 Processing ${_offlineQueue.length} offline messages...');
+    
+    final queue = List.from(_offlineQueue);  // Copy to avoid modification
+    _offlineQueue.clear();
+
+    for (final msgData in queue) {
+      try {
+        final destination = msgData['destination'] as String;
+        final body = msgData['body'] as String;
+        
+        print('[ChatWebSocketService] 📤 Sending queued message to $destination');
+        
+        _stompClient.send(
+          destination: destination,
+          body: body,
+          headers: {'content-type': 'application/json'},
+        );
+        
+        print('[ChatWebSocketService] ✅ Queued message sent: $destination');
+      } catch (e) {
+        print('[ChatWebSocketService] ❌ Failed to send queued message: $e');
+        // Re-queue on failure
+        _offlineQueue.add(msgData);
+      }
+    }
+
+    if (_offlineQueue.isNotEmpty) {
+      print('[ChatWebSocketService] ⚠️ ${_offlineQueue.length} messages still queued');
+    } else {
+      print('[ChatWebSocketService] ✅ All offline messages processed');
+    }
+  }
+
   /// Retry all queued messages (called when reconnected)
   void _sendQueuedMessages() {
     if (_offlineQueue.isEmpty) {
@@ -872,6 +1080,50 @@ class ChatWebSocketService {
     _messageStates.clear();
     _offlineQueue.clear();
     disconnect();
+  }
+
+  /// Verify and re-subscribe if subscriptions are lost
+  Future<void> verifySubscriptions() async {
+    print('[ChatWebSocketService] 🔍 VERIFYING SUBSCRIPTIONS...');
+    print('[ChatWebSocketService]    ├─ isConnected: $_isConnected');
+    print('[ChatWebSocketService]    ├─ currentUserId: $_currentUserId');
+    print('[ChatWebSocketService]    ├─ Active subscriptions: ${_activeSubscriptions.toList()}');
+    print('[ChatWebSocketService]    └─ Subscription count: ${_activeSubscriptions.length}');
+    
+    if (!_isConnected) {
+      print('[ChatWebSocketService] ⚠️ NOT CONNECTED - Cannot verify subscriptions');
+      return;
+    }
+
+    // Check if all required subscriptions are present
+    final requiredSubscriptions = [
+      '/user/queue/messages',
+      '/user/queue/typing',
+      '/user/queue/notifications',
+      '/user/queue/incoming-calls',
+      '/user/queue/presence',
+    ];
+
+    for (final subscription in requiredSubscriptions) {
+      if (!_activeSubscriptions.contains(subscription)) {
+        print('[ChatWebSocketService] ⚠️ MISSING SUBSCRIPTION: $subscription');
+        // Re-subscribe based on type
+        if (subscription == '/user/queue/messages') {
+          _subscribeToMessageQueue();
+        } else if (subscription == '/user/queue/typing') {
+          _subscribeToTypingIndicators();
+        } else if (subscription == '/user/queue/notifications') {
+          _subscribeToNotifications();
+        } else if (subscription == '/user/queue/incoming-calls') {
+          _subscribeToIncomingCalls();
+        } else if (subscription == '/user/queue/presence') {
+          _subscribeToPresenceUpdates();
+        }
+      }
+    }
+    
+    print('[ChatWebSocketService] ✅ Subscription verification complete');
+    print('[ChatWebSocketService]    └─ Active subscriptions now: ${_activeSubscriptions.toList()}');
   }
 
   /// Health check endpoint

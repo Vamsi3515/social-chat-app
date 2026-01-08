@@ -61,26 +61,40 @@ public class MessageService {
         
         // Send MESSAGE_RECEIVED confirmation to SENDER so client can replace optimistic message
         try {
+            System.out.println("[MessageService] 📤 SENDING CONFIRMATION TO SENDER:");
+            System.out.println("[MessageService]    ├─ senderId: " + senderId);
+            System.out.println("[MessageService]    ├─ destination: /user/" + senderId + "/queue/messages");
+            System.out.println("[MessageService]    └─ Attempting convertAndSendToUser...");
+            
             messagingTemplate.convertAndSendToUser(
                 senderId.toString(),
                 "/queue/messages",
                 response
             );
-            System.out.println("[MessageService] MESSAGE_RECEIVED confirmation sent to sender /user/" + senderId + "/queue/messages");
+            System.out.println("[MessageService] ✅ Confirmation sent to sender successfully");
         } catch (Exception e) {
-            System.out.println("[MessageService] Error sending confirmation to sender: " + e.getMessage());
+            System.out.println("[MessageService] ❌ Error sending confirmation to sender: " + e.getMessage());
+            e.printStackTrace();
         }
         
         // Send message to RECIPIENT via WebSocket
         try {
+            System.out.println("[MessageService] 📤 SENDING MESSAGE TO RECEIVER:");
+            System.out.println("[MessageService]    ├─ receiverId: " + request.getReceiverId());
+            System.out.println("[MessageService]    ├─ receiverId type: " + request.getReceiverId().getClass().getSimpleName());
+            System.out.println("[MessageService]    ├─ receiverId.toString(): " + request.getReceiverId().toString());
+            System.out.println("[MessageService]    ├─ destination: /user/" + request.getReceiverId().toString() + "/queue/messages");
+            System.out.println("[MessageService]    └─ Attempting convertAndSendToUser...");
+            
             messagingTemplate.convertAndSendToUser(
                 request.getReceiverId().toString(),
                 "/queue/messages",
                 response
             );
-            System.out.println("[MessageService] Message sent to /user/" + request.getReceiverId() + "/queue/messages");
+            System.out.println("[MessageService] ✅ Message sent to receiver successfully (no exception thrown)");
+            System.out.println("[MessageService]    NOTE: If receiver doesn't see callback, Spring had no session for userId=" + request.getReceiverId());
         } catch (Exception e) {
-            System.out.println("[MessageService] Error sending via WebSocket: " + e.getMessage());
+            System.out.println("[MessageService] ❌ Error sending via WebSocket: " + e.getMessage());
             e.printStackTrace();
         }
 
@@ -319,6 +333,44 @@ public class MessageService {
             }
         } catch (Exception e) {
             System.out.println("[MessageService] Error restoring conversation: " + e.getMessage());
+        }
+    }
+
+    @Transactional
+    public void markMessagesAsRead(List<Long> messageIds, Long readBy) {
+        if (messageIds == null || messageIds.isEmpty()) {
+            System.out.println("[MessageService] ⚠️ No message IDs provided for marking as read");
+            return;
+        }
+        
+        // Validate input
+        if (readBy == null || readBy <= 0) {
+            System.out.println("[MessageService] ❌ Invalid readBy userId: " + readBy);
+            return;
+        }
+        
+        System.out.println("[MessageService] 📖 Marking " + messageIds.size() + " messages as read by user " + readBy);
+        
+        try {
+            // Fetch all messages by IDs
+            List<Message> messages = messageRepository.findAllById(messageIds);
+            System.out.println("[MessageService] 📖 Found " + messages.size() + " messages in database");
+            
+            int markedCount = 0;
+            for (Message msg : messages) {
+                // Only mark as read if the current user is the receiver
+                if (msg.getReceiverId().equals(readBy) && msg.getReadAt() == null) {
+                    msg.setReadAt(LocalDateTime.now());
+                    messageRepository.save(msg);
+                    markedCount++;
+                }
+            }
+            
+            System.out.println("[MessageService] ✅ Marked " + markedCount + " messages as read for user " + readBy);
+            
+        } catch (Exception e) {
+            System.out.println("[MessageService] ❌ Error marking messages as read: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

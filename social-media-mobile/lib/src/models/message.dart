@@ -84,9 +84,7 @@ class Message {
         print('[MESSAGE] ✅ Status: SENT (from backend)');
       }
     } else {
-      // Fallback to inference if status field missing"}}]
-
-      
+      // Fallback to inference if status field missing
       if (serverId == 0 && clientId != null) {
         status = MessageStatus.sending;
         print('[MESSAGE] 📤 Status: SENDING (optimistic)');
@@ -99,6 +97,31 @@ class Message {
       }
     }
 
+    // ✅ FIX TIMESTAMP PARSING
+    DateTime parseTimestamp(dynamic ts) {
+      if (ts == null) {
+        print('[MESSAGE] ⚠️ createdAt is null, using epoch');
+        return DateTime(1970, 1, 1).toUtc();
+      }
+      
+      try {
+        if (ts is String) {
+          // Handle ISO 8601 format (with or without Z)
+          final parsed = DateTime.parse(ts);
+          // Ensure it's UTC
+          final result = parsed.isUtc ? parsed : parsed.toUtc();
+          print('[MESSAGE] ✅ Parsed timestamp: $ts → $result (isUtc=${result.isUtc})');
+          return result;
+        }
+      } catch (e) {
+        print('[MESSAGE] ❌ Failed to parse timestamp "$ts": $e');
+      }
+      return DateTime(1970, 1, 1).toUtc();
+    }
+
+    final createdAtParsed = parseTimestamp(json['createdAt']);
+    final readAtParsed = parseTimestamp(json['readAt'] ?? json['read_at']);
+
     return Message(
       id: serverId,
       clientMessageId: clientId,
@@ -109,13 +132,9 @@ class Message {
       content: json['content'] as String? ?? '',
       mediaUrl: json['mediaUrl'] as String?,
       status: status,
-      createdAt: json['createdAt'] != null
-          ? DateTime.parse(json['createdAt'] as String)
-          : DateTime(1970, 1, 1).toUtc(),  // Use epoch as fallback instead of current time
+      createdAt: createdAtParsed,
       isRead: json['isRead'] as bool? ?? false,
-      readAt: json['readAt'] != null
-          ? DateTime.parse(json['readAt'] as String)
-          : (json['read_at'] != null ? DateTime.parse(json['read_at'] as String) : null),
+      readAt: readAtParsed != DateTime(1970, 1, 1).toUtc() ? readAtParsed : null,
     );
   }
 
@@ -142,12 +161,25 @@ class Message {
     final messageTime = createdAt.isUtc ? createdAt : createdAt.toUtc();
     final diff = now.difference(messageTime);
 
-    if (diff.isNegative) return 'now';
+    // ✅ DEBUG: Log if future or negative
+    if (diff.isNegative) {
+      print('[MESSAGE] ⚠️ Future message! now=$now msgTime=$messageTime diff=$diff');
+      return 'now';
+    }
+
     if (diff.inSeconds < 60) return 'now';
     if (diff.inMinutes < 60) return '${diff.inMinutes}m';
     if (diff.inHours < 24) return '${diff.inHours}h';
     if (diff.inDays < 7) return '${diff.inDays}d';
-    return '${messageTime.month}/${messageTime.day}';
+    
+    // Format date as MMM/d (e.g., "Jan/8")
+    return '${_monthName(messageTime.month)}/${messageTime.day}';
+  }
+
+  String _monthName(int month) {
+    const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
+        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
+    return months[month] ?? 'Jan';
   }
 }
 
