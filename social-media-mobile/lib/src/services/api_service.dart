@@ -164,6 +164,54 @@ class ApiService {
     return token != null && token.isNotEmpty;
   }
 
+  /// ✅ NEW: Validate that stored token matches the authenticated user
+  /// This prevents loading stale/friend's credentials after hot restart
+  static Future<bool> validateStoredSession() async {
+    try {
+      final token = await getToken();
+      final storedUserId = await getUserId();
+      
+      if (token == null || storedUserId == null) {
+        print('[SESSION VALIDATION] No stored session');
+        return false;
+      }
+
+      // Verify token is still valid by fetching current user profile
+      print('[SESSION VALIDATION] Validating token for userId=$storedUserId...');
+      final response = await http.get(
+        Uri.parse('$baseUrl/social/profiles/me'),
+        headers: {'Authorization': 'Bearer $token'},
+      ).timeout(const Duration(seconds: 5));
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        final currentUserId = data['userId'];
+        
+        // ✅ CRITICAL: Verify stored userId matches API response userId
+        if (currentUserId == storedUserId) {
+          print('[SESSION VALIDATION] ✅ Token valid for userId=$currentUserId');
+          return true;
+        } else {
+          print('[SESSION VALIDATION] ❌ SECURITY: Token mismatch! Stored=$storedUserId, API=$currentUserId');
+          print('[SESSION VALIDATION] 🔴 Clearing stale session (likely friend'\''s credentials)');
+          await clearSession();
+          return false;
+        }
+      } else if (response.statusCode == 401 || response.statusCode == 403) {
+        print('[SESSION VALIDATION] ❌ Token expired or invalid (status=${response.statusCode})');
+        await clearSession();
+        return false;
+      } else {
+        print('[SESSION VALIDATION] ⚠️ Unexpected status: ${response.statusCode}');
+        return false;
+      }
+    } catch (e) {
+      print('[SESSION VALIDATION] ❌ Error validating session: $e');
+      // On network error, assume session might be valid (user might be offline)
+      return true;
+    }
+  }
+
   static Future<void> logout() async {
     final token = await getToken();
     final userId = await getUserId();

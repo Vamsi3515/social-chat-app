@@ -89,30 +89,39 @@ Future<void> main() async {
     print('[MAIN] 🔄 token=${token?.substring(0, 20) ?? "null"}... userId=$userId');
     
     if (token != null && userId != null && userId > 0) {
-      // Ensure a single websocket connection is established before continuing
-      try {
-        print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
-        await ChatWebSocketService().connect(token, userId);
-        print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
-        
-        // Initialize notification service to listen to real-time notifications
+      // ✅ NEW: Validate stored session to prevent loading friend's credentials after hot restart
+      print('[MAIN] 🔐 Validating stored session credentials...');
+      final isValidSession = await ApiService.validateStoredSession();
+      
+      if (!isValidSession) {
+        print('[MAIN] ❌ Session validation FAILED - stored credentials are invalid or stale');
+        print('[MAIN] 🔴 User will be redirected to login screen');
+      } else {
+        // Ensure a single websocket connection is established before continuing
         try {
-          NotificationService().initialize();
-          print('[MAIN] ✅ NotificationService initialized - real-time notifications active');
-        } catch (e) {
-          print('[MAIN] ⚠️ NotificationService init error: $e');
+          print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
+          await ChatWebSocketService().connect(token, userId);
+          print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
+          
+          // Initialize notification service to listen to real-time notifications
+          try {
+            NotificationService().initialize();
+            print('[MAIN] ✅ NotificationService initialized - real-time notifications active');
+          } catch (e) {
+            print('[MAIN] ⚠️ NotificationService init error: $e');
+          }
+        } catch (e, st) {
+          print('[MAIN] ❌ WebSocket connection failed: $e');
+          print('[MAIN] ❌ Stack: $st');
         }
-      } catch (e, st) {
-        print('[MAIN] ❌ WebSocket connection failed: $e');
-        print('[MAIN] ❌ Stack: $st');
-      }
 
-      // Initialize global call overlay manager so incoming calls are shown from any screen
-      try {
-        CallOverlayManager();
-        print('[MAIN] ✅ CallOverlayManager initialized');
-      } catch (e) {
-        print('[MAIN] ⚠️ CallOverlayManager init error: $e');
+        // Initialize global call overlay manager so incoming calls are shown from any screen
+        try {
+          CallOverlayManager();
+          print('[MAIN] ✅ CallOverlayManager initialized');
+        } catch (e) {
+          print('[MAIN] ⚠️ CallOverlayManager init error: $e');
+        }
       }
     } else {
       print('[MAIN] ⚠️ No existing session (token or userId missing)');

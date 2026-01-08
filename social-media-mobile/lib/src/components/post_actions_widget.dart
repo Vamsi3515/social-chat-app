@@ -241,10 +241,10 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     final previousLikeState = _isLiked;
     final previousLikesCount = _likesCount;
     
-    // Optimistic update
+    // Only update liked state optimistically, NOT the count
+    // The backend handles count increment/decrement, so we don't double count
     setState(() {
       _isLiked = !_isLiked;
-      _likesCount += _isLiked ? 1 : -1;
     });
     
     try {
@@ -258,7 +258,6 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
       // Revert on error
       setState(() {
         _isLiked = previousLikeState;
-        _likesCount = previousLikesCount;
       });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e')),

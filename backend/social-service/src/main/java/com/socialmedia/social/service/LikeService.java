@@ -9,6 +9,7 @@ import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
 import com.socialmedia.social.service.NotificationService;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -40,12 +41,20 @@ public class LikeService {
         like.setTargetType(LikeTargetType.POST);
         like.setTargetId(postId);
         
-        likeRepository.save(like);
-        System.out.println("[LIKE SERVICE] Like entity saved");
+        try {
+            likeRepository.save(like);
+            System.out.println("[LIKE SERVICE] Like entity saved");
+        } catch (DataIntegrityViolationException e) {
+            // ✅ RACE CONDITION HANDLING: Two rapid clicks both passed the existence check
+            // but only one can insert due to unique constraint. Treat as idempotent - just return.
+            System.out.println("[LIKE SERVICE] ⚠️ Unique constraint violation (race condition) - already liked by this user");
+            return;
+        }
         
-        // Use atomic increment to prevent race condition
-        postRepository.incrementLikesCount(postId);
-        System.out.println("[LIKE SERVICE] likesCount incremented");
+        // ✅ FIX: Database trigger automatically increments likes_count when like is inserted
+        // DO NOT manually increment here - it causes double counting!
+        // The trigger trg_after_like_insert handles the increment
+        System.out.println("[LIKE SERVICE] ✅ Database trigger will automatically increment likes_count");
 
         // notify post author
         if (!post.getUserId().equals(userId)) {
@@ -71,9 +80,10 @@ public class LikeService {
         
         likeRepository.delete(like);
         
-        // Use atomic decrement to prevent race condition
-        postRepository.decrementLikesCount(postId);
-        System.out.println("[LIKE SERVICE] unlikePost completed successfully");
+        // ✅ FIX: Database trigger automatically decrements likes_count when like is deleted
+        // DO NOT manually decrement here - it causes double decrement!
+        // The trigger trg_after_like_delete handles the decrement
+        System.out.println("[LIKE SERVICE] ✅ Database trigger will automatically decrement likes_count");
     }
 
     @Transactional
