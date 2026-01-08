@@ -114,7 +114,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
                       context,
                       leading: Icons.lock,
                       title: 'Privacy',
-                      subtitle: 'Account privacy & security',
+                      subtitle: 'Account privacy and settings',
                       trailing: const Icon(Icons.chevron_right),
                       onTap: () {
                         Navigator.of(context).push(

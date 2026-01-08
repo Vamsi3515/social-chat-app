@@ -631,6 +631,33 @@ class ApiService {
     }
   }
 
+  /// Delete user account
+  static Future<void> deleteAccount() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    final response = await http.delete(
+      Uri.parse('$baseUrl/auth/account'),
+      headers: {
+        'Authorization': 'Bearer $token',
+        'Content-Type': 'application/json',
+      },
+    );
+
+    if (response.statusCode == 200 || response.statusCode == 204) {
+      // Clear local storage after successful deletion
+      await clearSession();
+      return;
+    } else {
+      String fallback = 'Failed to delete account';
+      if (response.statusCode == 403) {
+        fallback = 'You do not have permission to delete this account';
+      }
+      final message = _extractErrorMessage(response, fallback);
+      throw Exception(message);
+    }
+  }
+
   static Future<Map<String, dynamic>> getMyProfile() async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');

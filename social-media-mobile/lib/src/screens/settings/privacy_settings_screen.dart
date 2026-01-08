@@ -12,8 +12,6 @@ class PrivacySettingsScreen extends StatefulWidget {
 
 class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   bool isPrivate = false;
-  bool showActivityStatus = true;
-  bool showReadReceipts = true;
   int? _currentUserId;
 
   @override
@@ -39,28 +37,20 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       // Fetch actual privacy settings from backend (source of truth)
       final profile = await ApiService.getMyProfile();
       final backendIsPrivate = profile['isPrivate'] as bool? ?? false;
-      final backendShowReadReceipts = profile['showReadReceipts'] as bool? ?? true;
-      final backendShowActivityStatus = profile['showActivityStatus'] as bool? ?? true;
       
       setState(() {
         isPrivate = backendIsPrivate;
-        showReadReceipts = backendShowReadReceipts;
-        showActivityStatus = backendShowActivityStatus;
       });
       
       // Update local cache to match backend
       final prefs = await SharedPreferences.getInstance();
       await prefs.setBool('isPrivate_$_currentUserId', backendIsPrivate);
-      await prefs.setBool('showReadReceipts_$_currentUserId', backendShowReadReceipts);
-      await prefs.setBool('showActivityStatus_$_currentUserId', backendShowActivityStatus);
     } catch (e) {
       print('Error loading privacy settings: $e');
       // Fallback to local storage if backend fails
       final prefs = await SharedPreferences.getInstance();
       setState(() {
         isPrivate = prefs.getBool('isPrivate_$_currentUserId') ?? false;
-        showActivityStatus = prefs.getBool('showActivityStatus_$_currentUserId') ?? true;
-        showReadReceipts = prefs.getBool('showReadReceipts_$_currentUserId') ?? true;
       });
     }
   }
@@ -70,8 +60,6 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
 
     final prefs = await SharedPreferences.getInstance();
     await prefs.setBool('isPrivate_$_currentUserId', isPrivate);
-    await prefs.setBool('showActivityStatus_$_currentUserId', showActivityStatus);
-    await prefs.setBool('showReadReceipts_$_currentUserId', showReadReceipts);
   }
 
 
@@ -128,56 +116,97 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
     }
   }
 
-  Future<void> _onActivityStatusChanged(bool value) async {
-    try {
-      setState(() => showActivityStatus = value);
-      await _saveSettings();
-      // Also save to backend
-      await ApiService.updateMyProfile(showActivityStatus: value);
+  Future<void> _handleChangePassword() async {
+    // Navigate to forgot password flow
+    final email = await _getUserEmail();
+    if (email == null) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Activity status setting updated'),
-            duration: const Duration(seconds: 2),
+          const SnackBar(content: Text('Unable to retrieve email')),
+        );
+      }
+      return;
+    }
+
+    try {
+      await ApiService.requestPasswordReset(email);
+      if (mounted) {
+        showDialog(
+          context: context,
+          builder: (context) => AlertDialog(
+            title: const Text('Password Reset Sent'),
+            content: Text('A password reset link has been sent to $email'),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.of(context).pop(),
+                child: const Text('OK'),
+              ),
+            ],
           ),
         );
       }
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating activity status: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
-          ),
+          SnackBar(content: Text('Error: $e')),
         );
       }
     }
   }
 
-  Future<void> _onReadReceiptsChanged(bool value) async {
+  Future<String?> _getUserEmail() async {
     try {
-      setState(() => showReadReceipts = value);
-      await _saveSettings();
-      // Also save to backend
-      await ApiService.updateMyProfile(showReadReceipts: value);
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: const Text('Read receipts setting updated'),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
+      final profile = await ApiService.getMyProfile();
+      return profile['email'] as String?;
     } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text('Error updating read receipts: $e'),
-            backgroundColor: Colors.red,
-            duration: const Duration(seconds: 2),
+      print('Error getting user email: $e');
+      return null;
+    }
+  }
+
+  Future<void> _handleDeleteAccount() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Delete Account'),
+        content: const Text(
+          'Are you sure you want to delete your account? This action cannot be undone. All your posts, messages, and data will be permanently deleted.',
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(false),
+            child: const Text('Cancel'),
           ),
-        );
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(true),
+            style: ElevatedButton.styleFrom(
+              backgroundColor: Colors.red,
+            ),
+            child: const Text('Delete Account'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true) {
+      try {
+        await ApiService.deleteAccount();
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            const SnackBar(content: Text('Account deleted successfully')),
+          );
+          // Navigate to login/welcome screen
+          Navigator.of(context).popUntil((route) => route.isFirst);
+        }
+      } catch (e) {
+        if (mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: Text('Error deleting account: $e'),
+              backgroundColor: Colors.red,
+            ),
+          );
+        }
       }
     }
   }
@@ -194,18 +223,15 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
             value: isPrivate,
             onChanged: _onPrivateChanged,
           ),
-          SwitchListTile(
-            title: const Text('Show Activity Status'),
-            subtitle: const Text('Allow others to see when you are active'),
-            value: showActivityStatus,
-            onChanged: _onActivityStatusChanged,
+          const Divider(height: 1),
+          ListTile(
+            leading: const Icon(Icons.lock_reset),
+            title: const Text('Change Password'),
+            subtitle: const Text('Reset your account password'),
+            trailing: const Icon(Icons.chevron_right),
+            onTap: _handleChangePassword,
           ),
-          SwitchListTile(
-            title: const Text('Show Read Receipts'),
-            subtitle: const Text('Allow others to see when you have read their messages'),
-            value: showReadReceipts,
-            onChanged: _onReadReceiptsChanged,
-          ),
+          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.group),
             title: const Text('Close Friends'),
@@ -219,6 +245,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               );
             },
           ),
+          const Divider(height: 1),
           ListTile(
             leading: const Icon(Icons.block),
             title: const Text('Blocked Users'),
@@ -232,6 +259,24 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
               );
             },
           ),
+          const Divider(height: 1),
+          const SizedBox(height: 24),
+          Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 16.0),
+            child: ElevatedButton(
+              onPressed: _handleDeleteAccount,
+              style: ElevatedButton.styleFrom(
+                backgroundColor: Colors.red,
+                foregroundColor: Colors.white,
+                padding: const EdgeInsets.symmetric(vertical: 16),
+              ),
+              child: const Text(
+                'Delete Account',
+                style: TextStyle(fontSize: 16, fontWeight: FontWeight.w600),
+              ),
+            ),
+          ),
+          const SizedBox(height: 16),
         ],
       ),
     );

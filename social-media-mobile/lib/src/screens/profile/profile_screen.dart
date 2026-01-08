@@ -437,9 +437,8 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                               child: GestureDetector(
                                 onTap: () async {
                                   setState(() => _selectedTab = 1);
-                                  if (_savedPosts.isEmpty && !_isLoadingSavedPosts) {
-                                    await _loadSavedPosts();
-                                  }
+                                  // Always reload saved posts when switching to this tab
+                                  await _loadSavedPosts();
                                 },
                                 child: Container(
                                   padding: const EdgeInsets.symmetric(vertical: 10),

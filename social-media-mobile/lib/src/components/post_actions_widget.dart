@@ -43,6 +43,22 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     _commentsCount = widget.post.comments;
   }
 
+  @override
+  void didUpdateWidget(PostActionsWidget oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    // Always sync with server data when post data changes (e.g., after refresh)
+    // This ensures we show the correct counts from the backend
+    if (widget.post.id == oldWidget.post.id) {
+      setState(() {
+        _isLiked = widget.post.isLiked;
+        _isSaved = widget.post.isSaved;
+        _likesCount = widget.post.likes;
+        _savesCount = widget.post.saves;
+        _commentsCount = widget.post.comments;
+      });
+    }
+  }
+
   Future<void> _openForwardSheet() async {
     final theme = Theme.of(context);
     showModalBottomSheet(
@@ -221,19 +237,29 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     if (_liking) return;
     
     setState(() => _liking = true);
+    
+    final previousLikeState = _isLiked;
+    final previousLikesCount = _likesCount;
+    
+    // Optimistic update
+    setState(() {
+      _isLiked = !_isLiked;
+      _likesCount += _isLiked ? 1 : -1;
+    });
+    
     try {
-      if (_isLiked) {
+      if (previousLikeState) {
         await PostInteractionService.unlikePost(widget.post.id);
       } else {
         await PostInteractionService.likePost(widget.post.id);
       }
-      
-      setState(() {
-        _isLiked = !_isLiked;
-        _likesCount += _isLiked ? 1 : -1;
-      });
       widget.onLikeChanged?.call(_isLiked);
     } catch (e) {
+      // Revert on error
+      setState(() {
+        _isLiked = previousLikeState;
+        _likesCount = previousLikesCount;
+      });
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(content: Text('Error: $e')),
       );

@@ -23,12 +23,17 @@ public class LikeService {
 
     @Transactional
     public void likePost(Long postId, Long userId) {
+        System.out.println("[LIKE SERVICE] likePost called - postId: " + postId + ", userId: " + userId);
+        
         if (likeRepository.existsByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.POST, postId)) {
-            throw new RuntimeException("Post already liked");
+            System.out.println("[LIKE SERVICE] Post already liked - returning silently");
+            return; // Idempotent: if already liked, just return success
         }
         
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        System.out.println("[LIKE SERVICE] Post found - current likes_count: " + post.getLikesCount());
         
         Like like = new Like();
         like.setUserId(userId);
@@ -36,21 +41,30 @@ public class LikeService {
         like.setTargetId(postId);
         
         likeRepository.save(like);
+        System.out.println("[LIKE SERVICE] Like entity saved");
         
         // Use atomic increment to prevent race condition
         postRepository.incrementLikesCount(postId);
+        System.out.println("[LIKE SERVICE] likesCount incremented");
 
         // notify post author
         if (!post.getUserId().equals(userId)) {
             String body = "liked your post";
             notificationService.createNotification(post.getUserId(), "LIKE", userId, postId, body);
         }
+        System.out.println("[LIKE SERVICE] likePost completed successfully");
     }
 
     @Transactional
     public void unlikePost(Long postId, Long userId) {
         Like like = likeRepository.findByUserIdAndTargetTypeAndTargetId(userId, LikeTargetType.POST, postId)
-                .orElseThrow(() -> new RuntimeException("Like not found"));
+                .orElse(null);
+        
+        // If like doesn't exist, it's already unliked - just return silently
+        if (like == null) {
+            System.out.println("[LIKE SERVICE] unlikePost called but like not found - already unliked");
+            return;
+        }
         
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
@@ -59,6 +73,7 @@ public class LikeService {
         
         // Use atomic decrement to prevent race condition
         postRepository.decrementLikesCount(postId);
+        System.out.println("[LIKE SERVICE] unlikePost completed successfully");
     }
 
     @Transactional

@@ -6,6 +6,7 @@ import com.socialmedia.social.entity.Save;
 import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
 import com.socialmedia.social.repository.SaveRepository;
+import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
@@ -23,6 +24,7 @@ public class SaveService {
     private final SaveRepository saveRepository;
     private final PostRepository postRepository;
     private final LikeRepository likeRepository;
+    private final UserProfileRepository userProfileRepository;
 
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -92,6 +94,30 @@ public class SaveService {
         response.setSavesCount(post.getSavesCount());
         response.setCreatedAt(post.getCreatedAt());
         response.setUpdatedAt(post.getUpdatedAt());
+        
+        // Fetch and populate author information
+        userProfileRepository.findByUserId(post.getUserId()).ifPresent(profile -> {
+            String name = profile.getFullName() != null && !profile.getFullName().isBlank()
+                    ? profile.getFullName()
+                    : profile.getUsername();
+            response.setAuthorName(name);
+            
+            // Construct full S3 URL for profile picture
+            String profilePictureUrl = profile.getProfilePictureUrl();
+            if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+                // Only construct URL if it's not already a full URL
+                if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                    profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                        bucketName, region, profilePictureUrl);
+                }
+            }
+            response.setAuthorProfilePictureUrl(profilePictureUrl);
+        });
+        
+        // Fallback if profile not found
+        if (response.getAuthorName() == null || response.getAuthorName().isBlank()) {
+            response.setAuthorName("User " + post.getUserId());
+        }
         
         if (userId != null) {
             response.setIsLikedByCurrentUser(
