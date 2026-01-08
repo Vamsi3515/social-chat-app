@@ -30,6 +30,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   bool _selectionMode = false;
   final Set<int> _selectedUserIds = {};
   late ChatWebSocketService _webSocketService;
+  Timer? _timestampRefreshTimer;
 
   @override
   void initState() {
@@ -50,6 +51,15 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
     // Listen for new conversation notifications
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _webSocketService.subscribeToNotifications(_handleNotification);
+    });
+
+    // ✅ NEW: Refresh timestamps every minute so they stay accurate (just now → 1m → 2m, etc)
+    _timestampRefreshTimer = Timer.periodic(const Duration(minutes: 1), (_) {
+      if (mounted) {
+        setState(() {
+          // Trigger rebuild to recalculate timeAgo for all conversations
+        });
+      }
     });
   }
 
@@ -187,6 +197,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     _searchController.dispose();
+    _timestampRefreshTimer?.cancel();  // ✅ Cancel timestamp refresh timer
     try {
       final chatStore = Provider.of<ChatStore>(context, listen: false);
       chatStore.removeListener(_onChatStoreChanged);

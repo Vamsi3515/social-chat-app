@@ -226,12 +226,7 @@ class Conversation {
     final messageTime = lastMessageTime!.isUtc ? lastMessageTime! : lastMessageTime!.toUtc();
     final diff = now.difference(messageTime);
 
-    if (diff.isNegative) return 'now';
-    if (diff.inSeconds < 60) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-
-    return '${messageTime.month}/${messageTime.day}';
+    // ✅ Use the utility function for consistent formatting (just like Message)
+    return formatTimeAgo(diff);
   }
 }

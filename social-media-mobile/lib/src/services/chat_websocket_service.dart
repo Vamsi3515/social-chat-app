@@ -230,9 +230,13 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 🔔 Subscribing to incoming calls for user=$_currentUserId...');
     _subscribeToIncomingCalls();
     
-    // ✅ NEW: Subscribe to presence updates
+    // ✅ NEW: Subscribe to presence updates (personal queue for own status)
     print('[ChatWebSocketService] 🔔 Subscribing to presence updates for user=$_currentUserId...');
     _subscribeToPresenceUpdates();
+    
+    // ✅ NEW: Subscribe to ALL USERS presence broadcasts (to see when other users come online/offline)
+    print('[ChatWebSocketService] 🔔 Subscribing to all users presence broadcasts...');
+    _subscribeToAllUsersPresence();
     
     print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
     
@@ -1197,6 +1201,39 @@ class ChatWebSocketService {
     }
   }
 
+  /// ✅ NEW: Subscribe to ALL USERS' presence broadcasts
+  /// This receives presence updates for other users, not just our own
+  void _subscribeToAllUsersPresence() {
+    final topic = '/topic/presence';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to $topic');
+      return;
+    }
+
+    print('[ChatWebSocketService] 👥 SUBSCRIBING to all users presence broadcasts at $topic...');
+    
+    try {
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (frame) {
+          try {
+            _onPresenceUpdate(frame);  // Reuse same handler
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR processing broadcast presence: $e');
+          }
+        },
+        headers: {'id': 'sub-broadcast-presence-${_currentUserId}', 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      
+      print('[ChatWebSocketService] ✅ Subscribed to $topic - All users presence updates active');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to broadcast presence: $e');
+    }
+  }
+
   /// ✅ NEW: Notify presence to server (Phase 2)
   void _notifyPresenceUpdate(bool isOnline) {
     if (!_isConnected || _currentUserId <= 0) {
@@ -1388,7 +1425,8 @@ class ChatWebSocketService {
       '/user/queue/typing',
       '/user/queue/notifications',
       '/topic/calls.$_currentUserId',  // FIXED: Use the actual topic format
-      '/user/queue/presence',
+      '/user/queue/presence',  // Personal presence updates (own status)
+      '/topic/presence',        // ✅ NEW: Broadcast presence updates (all users)
     ];
 
     final List<String> missingSubscriptions = [];
@@ -1415,6 +1453,8 @@ class ChatWebSocketService {
           _subscribeToIncomingCalls();
         } else if (subscription == '/user/queue/presence') {
           _subscribeToPresenceUpdates();
+        } else if (subscription == '/topic/presence') {
+          _subscribeToAllUsersPresence();  // ✅ NEW: Re-subscribe to broadcast presence if missing
         }
       }
     } else {
