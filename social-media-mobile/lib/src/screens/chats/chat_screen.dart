@@ -70,6 +70,16 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           try {
           chatStore.setActiveChat(widget.conversation.userId);
           print('[ChatDetailScreen] setActiveChat=${chatStore.activeChatUserId} currentUser=$_currentUserId other=${widget.conversation.userId} activeSince=${chatStore.activeSinceFor(widget.conversation.userId)}');
+            
+            // Load cached messages first (if any)
+            try {
+              chatStore.loadCachedMessagesForUser(widget.conversation.userId).then((_) {
+                print('[ChatDetailScreen] ✅ Loaded cached messages for user=${widget.conversation.userId}');
+              });
+            } catch (e) {
+              print('[ChatDetailScreen] cached load failed (non-blocking): $e');
+            }
+
             // If ChatStore has no messages for this conversation, load initial
             // history once so past messages appear in the UI.
             try {
@@ -137,11 +147,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       if (mounted) setState(() {}); // ensure UI alignment updates with current user id
 
       if (token != null && _currentUserId > 0) {
-        // Wait for the global websocket service to be ready (connect initiated at app start/login)
+        print('[ChatDetailScreen] WebSocket: connecting with userId=$_currentUserId');
+        // CRITICAL: Explicitly connect WebSocket for this user
+        // This ensures proper connection/reconnection on app restart or user change
         try {
-          await _webSocketService.readyFuture;
+          await _webSocketService.connect(token, _currentUserId);
+          print('[ChatDetailScreen] ✅ WebSocket connected for userId=$_currentUserId');
         } catch (e) {
-          print('[Chat] WebSocket readyFuture failed: $e');
+          print('[ChatDetailScreen] ❌ WebSocket connection failed: $e');
         }
       }
       // Inform ChatStore of current user id so markMessagesRead can run safely.

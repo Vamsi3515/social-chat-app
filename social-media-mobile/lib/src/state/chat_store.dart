@@ -2,6 +2,7 @@ import 'dart:async';
 import 'package:flutter/foundation.dart';
 import '../models/message.dart';
 import '../services/chat_websocket_service.dart';
+import '../services/message_persistence_service.dart';
 
 /// Global reactive state store for chat messages, presence, and typing indicators.
 /// WebSocketService updates this store; UI consumes via ChangeNotifier/Provider.
@@ -20,6 +21,9 @@ class ChatStore extends ChangeNotifier {
   
   // Typing indicator timeout timers
   final Map<int, Timer> _typingTimers = {};
+
+  // ✅ NEW: Persistence service
+  final MessagePersistenceService _persistence = MessagePersistenceService();
 
   // Currently open/active chat otherUserId. UI (ChatDetailScreen) sets this
   // when the chat view is visible; the store will not auto-mark incoming
@@ -56,6 +60,39 @@ class ChatStore extends ChangeNotifier {
   /// the current user as read when no explicit ids are supplied).
   void setCurrentUserId(int id) {
     _currentUserId = id;
+  }
+
+  /// ✅ NEW: Load cached messages from persistence layer
+  Future<void> loadCachedMessagesForUser(int otherUserId) async {
+    try {
+      if (_currentUserId == null) {
+        print('[CHATSTORE] Cannot load cached messages without currentUserId');
+        return;
+      }
+
+      final cached = await _persistence.getMessagesForUser(otherUserId, _currentUserId!);
+      if (cached.isNotEmpty) {
+        _messagesByUser[otherUserId] = cached;
+        print('[CHATSTORE] ✅ Loaded ${cached.length} cached messages for user=$otherUserId');
+        notifyListeners();
+      }
+    } catch (e) {
+      print('[CHATSTORE] Error loading cached messages: $e');
+    }
+  }
+
+  /// ✅ NEW: Load all cached conversations
+  Future<void> loadAllCachedConversations() async {
+    try {
+      final conversationIds = await _persistence.getConversationList();
+      print('[CHATSTORE] Found ${conversationIds.length} cached conversations');
+      
+      for (final otherId in conversationIds) {
+        await loadCachedMessagesForUser(otherId);
+      }
+    } catch (e) {
+      print('[CHATSTORE] Error loading cached conversations: $e');
+    }
   }
 
   bool _sameMessage(Message a, Message b) {
@@ -186,6 +223,11 @@ class ChatStore extends ChangeNotifier {
     // Do not mutate read state here. The UI (ChatDetailScreen) is responsible
     // for calling `markMessagesRead` when the conversation becomes visible.
 
+    // ✅ NEW: Persist message to local storage
+    _persistence.saveMessage(incoming, otherUserId).catchError((e) {
+      print('[CHATSTORE] Failed to persist message: $e');
+    });
+
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
     print('[$senderLabel] [ChatStore] 📢 notifyListeners() called (UI will rebuild)');
@@ -279,10 +321,11 @@ class ChatStore extends ChangeNotifier {
       if (idsSet.isNotEmpty || clientIdsSet.isNotEmpty) {
         final matchesId = idsSet.isNotEmpty && idsSet.contains(m.id);
         final matchesClientId = clientIdsSet.isNotEmpty && m.clientMessageId != null && clientIdsSet.contains(m.clientMessageId);
+        // Mark if it matches AND is unread
         shouldMark = (matchesId || matchesClientId) && m.readAt == null;
       } else {
         // No ids provided: mark ALL unread messages in this conversation
-        // that were addressed to the current user.
+        // that were addressed to the current user (received messages only).
         shouldMark = (m.recipientId == effCurrentUserId && m.readAt == null);
       }
 
@@ -290,6 +333,7 @@ class ChatStore extends ChangeNotifier {
         changed = true;
         markedCount += 1;
         markedMessageIds.add(m.id);  // COLLECT ID (NEW)
+        print('[CHATSTORE] 📖 Marking message as read: id=${m.id}, clientId=${m.clientMessageId}, senderId=${m.senderId}, recipientId=${m.recipientId}');
         return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
       }
       return m;
