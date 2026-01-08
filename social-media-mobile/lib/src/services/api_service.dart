@@ -193,7 +193,7 @@ class ApiService {
           return true;
         } else {
           print('[SESSION VALIDATION] ❌ SECURITY: Token mismatch! Stored=$storedUserId, API=$currentUserId');
-          print('[SESSION VALIDATION] 🔴 Clearing stale session (likely friend'\''s credentials)');
+          print("[SESSION VALIDATION] 🔴 Clearing stale session (likely friend's credentials)");
           await clearSession();
           return false;
         }
