@@ -32,6 +32,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
   bool _uploading = false;
   double _progress = 0.0;
   List<UserSearch> _taggedUsers = [];
+  
+  // User profile data
+  String _fullName = '';
+  String? _profilePicUrl;
 
   @override
   void dispose() {
@@ -45,6 +49,31 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
     if (widget.initialContent != null) {
       _controller.text = widget.initialContent!;
     }
+    _loadUserProfile();
+  }
+  
+  Future<void> _loadUserProfile() async {
+    try {
+      final profile = await ApiService.getMyProfile();
+      if (mounted) {
+        setState(() {
+          _fullName = profile['fullName'] ?? '';
+          _profilePicUrl = profile['profilePictureUrl'];
+        });
+      }
+    } catch (e) {
+      print('Error loading profile: $e');
+    }
+  }
+  
+  String _getInitials(String name) {
+    final trimmed = name.trim();
+    if (trimmed.isEmpty) return '?';
+    final parts = trimmed.split(' ');
+    if (parts.length >= 2) {
+      return '${parts[0][0]}${parts[1][0]}'.toUpperCase();
+    }
+    return parts[0][0].toUpperCase();
   }
 
   Future<void> _openPickerSheet() async {
@@ -257,14 +286,25 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                 Row(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    // Avatar initial simple circle
-                    CircleAvatar(
-                        radius: 22,
-                        backgroundColor: primary,
-                        child: Text('AJ',
-                            style: TextStyle(
+                    // Avatar with profile picture
+                    _profilePicUrl != null && _profilePicUrl!.isNotEmpty
+                        ? CircleAvatar(
+                            radius: 22,
+                            backgroundImage: NetworkImage(
+                              _profilePicUrl!.startsWith('http')
+                                  ? _profilePicUrl!
+                                  : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                            ),
+                          )
+                        : CircleAvatar(
+                            radius: 22,
+                            backgroundColor: primary,
+                            child: Text(
+                              _getInitials(_fullName),
+                              style: TextStyle(
                                 color: theme.textTheme.bodyLarge?.color ??
-                                    Colors.white))),
+                                    Colors.white),
+                            )),
                     const SizedBox(width: 12),
                     Expanded(
                       child: Column(

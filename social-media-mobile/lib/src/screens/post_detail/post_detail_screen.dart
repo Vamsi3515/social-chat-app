@@ -1,6 +1,8 @@
 import 'package:go_router/go_router.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:video_thumbnail/video_thumbnail.dart';
+import 'dart:typed_data';
 import '../../models/post.dart';
 import '../../components/post_actions_widget.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
@@ -11,6 +13,7 @@ import '../../services/post_service.dart';
 import 'package:share_plus/share_plus.dart';
 import '../create_post/create_post_screen.dart';
 import '../../utils/time_utils.dart';
+import '../../state/saved_posts_notifier.dart';
 
 class PostDetailScreen extends ConsumerStatefulWidget {
   final Post post;
@@ -188,6 +191,10 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                   if (_currentLikeCount < 0) _currentLikeCount = 0;
                 });
               },
+              onSaveChanged: (isSaved) {
+                // Notify that saved posts have changed
+                ref.read(savedPostsNotifierProvider.notifier).notifySaveChanged();
+              },
             ),
 
             const SizedBox(height: 16),
@@ -213,30 +220,46 @@ class _MediaDisplay extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     if (_isVideo) {
-      return Container(
-        color: Colors.black,
-        child: const Center(
-          child: Stack(
-            alignment: Alignment.center,
+      return FutureBuilder<Uint8List?>(
+        future: VideoThumbnail.thumbnailData(
+          video: url,
+          imageFormat: ImageFormat.JPEG,
+          maxWidth: 800,
+          quality: 75,
+        ),
+        builder: (context, snapshot) {
+          return Stack(
+            fit: StackFit.expand,
             children: [
-              Icon(
-                Icons.play_circle_filled,
-                color: Colors.white,
-                size: 64,
-              ),
-              Positioned(
-                bottom: 16,
-                child: Text(
-                  'Tap to watch video',
-                  style: TextStyle(
-                    color: Colors.white,
-                    fontSize: 12,
+              if (snapshot.hasData && snapshot.data != null)
+                Image.memory(
+                  snapshot.data!,
+                  fit: BoxFit.cover,
+                )
+              else if (snapshot.connectionState == ConnectionState.waiting)
+                Container(
+                  color: Colors.grey[800],
+                  child: const Center(
+                    child: CircularProgressIndicator(
+                      color: Colors.white,
+                    ),
                   ),
+                )
+              else
+                Container(
+                  color: Colors.grey[800],
+                ),
+              // Play icon overlay
+              Center(
+                child: Icon(
+                  Icons.play_circle_filled,
+                  color: Colors.white.withValues(alpha: 0.9),
+                  size: 64,
                 ),
               ),
             ],
-          ),
-        ),
+          );
+        },
       );
     }
 

@@ -265,6 +265,50 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     return parts[0][0].toUpperCase();
   }
 
+  Future<void> _showBlockConfirmation() async {
+    final confirmed = await showDialog<bool>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Block User'),
+        content: Text('Are you sure you want to block @$_username? They will no longer be able to see your posts or interact with you.'),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(context, false),
+            child: const Text('Cancel'),
+          ),
+          TextButton(
+            onPressed: () => Navigator.pop(context, true),
+            style: TextButton.styleFrom(foregroundColor: Colors.red),
+            child: const Text('Block'),
+          ),
+        ],
+      ),
+    );
+
+    if (confirmed == true && mounted) {
+      await _blockUser();
+    }
+  }
+
+  Future<void> _blockUser() async {
+    try {
+      await ApiService.blockUser(widget.userId);
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('@$_username has been blocked')),
+        );
+        // Go back to previous screen
+        Navigator.pop(context);
+      }
+    } catch (e) {
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Failed to block user: ${e.toString()}')),
+        );
+      }
+    }
+  }
+
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
@@ -304,7 +348,44 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                           ),
                         ),
                       ),
-                      SizedBox(width: 48),
+                      if (!isOwnProfile)
+                        PopupMenuButton<String>(
+                          icon: Icon(Icons.more_vert, color: theme.iconTheme.color),
+                          onSelected: (value) async {
+                            if (value == 'block') {
+                              await _showBlockConfirmation();
+                            } else if (value == 'report') {
+                              // TODO: Implement report functionality
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Report feature coming soon')),
+                              );
+                            }
+                          },
+                          itemBuilder: (context) => [
+                            const PopupMenuItem(
+                              value: 'block',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.block, color: Colors.red),
+                                  SizedBox(width: 12),
+                                  Text('Block User', style: TextStyle(color: Colors.red)),
+                                ],
+                              ),
+                            ),
+                            const PopupMenuItem(
+                              value: 'report',
+                              child: Row(
+                                children: [
+                                  Icon(Icons.report, color: Colors.orange),
+                                  SizedBox(width: 12),
+                                  Text('Report'),
+                                ],
+                              ),
+                            ),
+                          ],
+                        )
+                      else
+                        SizedBox(width: 48),
                     ],
                   ),
                 ),
