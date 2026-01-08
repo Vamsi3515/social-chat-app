@@ -446,13 +446,29 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 Consumer<ChatStore>(
                   builder: (context, chatStore, child) {
                     final isOnline = chatStore.isUserOnline(conv.userId);
+                    final isTyping = chatStore.isUserTyping(conv.userId);
+                    
+                    // Show typing status first, then online/offline
+                    String statusText;
+                    Color statusColor;
+                    
+                    if (isTyping) {
+                      statusText = 'typing...';
+                      statusColor = Colors.green;
+                    } else if (_targetShowActivityStatus) {
+                      statusText = isOnline ? 'Online' : 'Offline';
+                      statusColor = isOnline ? Colors.green : Colors.grey;
+                    } else {
+                      statusText = 'Active now';
+                      statusColor = Colors.green;
+                    }
+                    
                     return Text(
-                      _targetShowActivityStatus
-                          ? (isOnline ? 'Online' : 'Offline')
-                          : 'Active now',
+                      statusText,
                       style: TextStyle(
-                        color: theme.textTheme.bodySmall?.color,
+                        color: statusColor,
                         fontSize: 12,
+                        fontStyle: isTyping ? FontStyle.italic : FontStyle.normal,
                       ),
                     );
                   },

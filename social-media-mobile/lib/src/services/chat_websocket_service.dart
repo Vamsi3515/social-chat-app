@@ -234,9 +234,11 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 🔔 Subscribing to presence updates for user=$_currentUserId...');
     _subscribeToPresenceUpdates();
     
-    // ✅ NEW: Subscribe to ALL USERS presence broadcasts (to see when other users come online/offline)
+    // ✅ TEMPORARY: Subscribe to ALL users broadcast for now
+    // Backend endpoint /app/presence.subscribe-contacts not implemented yet
+    // TODO: Implement contact-based presence on backend for scalability
     print('[ChatWebSocketService] 🔔 Subscribing to all users presence broadcasts...');
-    _subscribeToAllUsersPresence();
+    _subscribeToAllUsersPresence();  // ✅ ENABLED temporarily - will optimize after backend ready
     
     print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
     
@@ -1201,13 +1203,50 @@ class ChatWebSocketService {
     }
   }
 
-  /// ✅ NEW: Subscribe to ALL USERS' presence broadcasts
-  /// This receives presence updates for other users, not just our own
+  /// ✅ PRODUCTION: Subscribe to presence of CHAT CONTACTS ONLY (not all users)
+  /// This is scalable: instead of 10,000 broadcasts, only get updates for ~500 chat contacts
+  /// Reduces server load, bandwidth, and AWS costs significantly
+  Future<void> subscribeToContactsPresence(List<int> contactUserIds) async {
+    if (contactUserIds.isEmpty) {
+      print('[ChatWebSocketService] ℹ️ No contacts to track presence for');
+      return;
+    }
+
+    if (!_isConnected) {
+      print('[ChatWebSocketService] ❌ Cannot subscribe to contacts presence - not connected');
+      return;
+    }
+
+    print('[ChatWebSocketService] 👥 Subscribing to presence of ${contactUserIds.length} chat contacts...');
+    
+    try {
+      // Send backend a list of contact IDs to track
+      _stompClient.send(
+        destination: '/app/presence.subscribe-contacts',
+        body: jsonEncode({
+          'userId': _currentUserId,
+          'contactIds': contactUserIds,
+          'timestamp': DateTime.now().toUtc().toIso8601String(),
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+      
+      print('[ChatWebSocketService] ✅ Sent contact presence subscription request');
+      print('[ChatWebSocketService]    └─ Tracking ${contactUserIds.length} contacts');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error subscribing to contacts presence: $e');
+    }
+  }
+
+  /// ⚠️ OLD (EXPENSIVE): Subscribe to ALL USERS' presence broadcasts
+  /// DO NOT USE IN PRODUCTION - causes socket floods and high AWS costs
+  /// Kept for reference only
   void _subscribeToAllUsersPresence() {
     final topic = '/topic/presence';
     if (_activeSubscriptions.contains(topic)) {
       print('[ChatWebSocketService] ⚠️ Already subscribed to $topic');
       return;
+
     }
 
     print('[ChatWebSocketService] 👥 SUBSCRIBING to all users presence broadcasts at $topic...');

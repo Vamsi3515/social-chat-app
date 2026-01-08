@@ -133,6 +133,12 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
         _conversations = conversations;
         _filteredConversations = conversations;
       });
+      
+      // TODO: When backend endpoint ready, use contact-based subscription
+      // For now, broadcast approach is active - optimize after backend implementation
+      // final contactIds = conversations.map((c) => c.userId).toList();
+      // _webSocketService.subscribeToContactsPresence(contactIds);
+      
       return conversations;
     } catch (e) {
       print('Error loading conversations: $e');
