@@ -1,3 +1,5 @@
+import '../utils/time_utils.dart';
+
 enum MessageStatus { sending, sent, read }
 
 class Message {
@@ -100,8 +102,11 @@ class Message {
     // ✅ FIX TIMESTAMP PARSING
     DateTime parseTimestamp(dynamic ts) {
       if (ts == null) {
-        print('[MESSAGE] ⚠️ createdAt is null, using epoch');
-        return DateTime(1970, 1, 1).toUtc();
+        // ⚠️ If timestamp is null, use CURRENT TIME instead of epoch
+        // This ensures messages sort to the end, not the beginning
+        final now = DateTime.now().toUtc();
+        print('[MESSAGE] ⚠️ createdAt is null, using current time as fallback: $now');
+        return now;
       }
       
       try {
@@ -116,7 +121,10 @@ class Message {
       } catch (e) {
         print('[MESSAGE] ❌ Failed to parse timestamp "$ts": $e');
       }
-      return DateTime(1970, 1, 1).toUtc();
+      // Fallback to current time if parsing fails
+      final now = DateTime.now().toUtc();
+      print('[MESSAGE] ⚠️ Timestamp parsing failed, using current time: $now');
+      return now;
     }
 
     final createdAtParsed = parseTimestamp(json['createdAt']);
@@ -160,26 +168,9 @@ class Message {
     final now = DateTime.now().toUtc();
     final messageTime = createdAt.isUtc ? createdAt : createdAt.toUtc();
     final diff = now.difference(messageTime);
-
-    // ✅ DEBUG: Log if future or negative
-    if (diff.isNegative) {
-      print('[MESSAGE] ⚠️ Future message! now=$now msgTime=$messageTime diff=$diff');
-      return 'now';
-    }
-
-    if (diff.inSeconds < 60) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
     
-    // Format date as MMM/d (e.g., "Jan/8")
-    return '${_monthName(messageTime.month)}/${messageTime.day}';
-  }
-
-  String _monthName(int month) {
-    const months = ['', 'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-        'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
-    return months[month] ?? 'Jan';
+    // ✅ Use the utility function for consistent formatting
+    return formatTimeAgo(diff);
   }
 }
 

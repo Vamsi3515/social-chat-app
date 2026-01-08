@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../models/post.dart';
+import '../models/user_profile.dart';
 import '../services/post_interaction_service.dart';
 import '../services/api_service.dart';
 import '../screens/comments/comments_screen.dart';
@@ -8,7 +9,8 @@ import '../state/saved_posts_notifier.dart';
 
 class PostActionsWidget extends ConsumerStatefulWidget {
   final Post post;
-  final Function(bool)? onLikeChanged;
+  final Function(int)? onLikeChanged;  // Passes like count
+  final Function(List<UserProfile>)? onLikersUpdated;  // Passes updated sampleLikers
   final Function(bool)? onSaveChanged;
   final Function(int)? onCommentAdded;
 
@@ -16,6 +18,7 @@ class PostActionsWidget extends ConsumerStatefulWidget {
     super.key,
     required this.post,
     this.onLikeChanged,
+    this.onLikersUpdated,
     this.onSaveChanged,
     this.onCommentAdded,
   });
@@ -46,9 +49,9 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
   @override
   void didUpdateWidget(PostActionsWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // Always sync with server data when post data changes (e.g., after refresh)
-    // This ensures we show the correct counts from the backend
-    if (widget.post.id == oldWidget.post.id) {
+    // ✅ FIX: Only sync if we're showing a DIFFERENT post
+    // If same post ID, keep our local updated state from like/unlike actions
+    if (widget.post.id != oldWidget.post.id) {
       setState(() {
         _isLiked = widget.post.isLiked;
         _isSaved = widget.post.isSaved;
@@ -248,22 +251,58 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     });
     
     try {
+      print('[POST ACTIONS] 🔄 Toggling like for postId=${widget.post.id}');
+      Map<String, dynamic> result;
       if (previousLikeState) {
-        await PostInteractionService.unlikePost(widget.post.id);
+        print('[POST ACTIONS] 🔄 Calling unlikePost...');
+        result = await PostInteractionService.unlikePost(widget.post.id);
       } else {
-        await PostInteractionService.likePost(widget.post.id);
+        print('[POST ACTIONS] 🔄 Calling likePost...');
+        result = await PostInteractionService.likePost(widget.post.id);
       }
-      widget.onLikeChanged?.call(_isLiked);
+      
+      // Update UI with the exact data from backend
+      print('[POST ACTIONS] 📝 Result from API: isLiked=${result['isLiked']}, count=${result['likesCount']}');
+      setState(() {
+        _isLiked = result['isLiked'] as bool? ?? !previousLikeState;
+        _likesCount = result['likesCount'] as int? ?? previousLikesCount;
+      });
+      
+      // Pass actual count to parent widget
+      widget.onLikeChanged?.call(_likesCount);
+      
+      // Also pass updated likers list (already UserProfile objects, not JSON)
+      final sampleLikers = result['sampleLikers'] as List? ?? [];
+      if (sampleLikers.isNotEmpty) {
+        // sampleLikers are already UserProfile objects from the Post model
+        final likersList = sampleLikers.cast<UserProfile>();
+        widget.onLikersUpdated?.call(likersList);
+      } else {
+        widget.onLikersUpdated?.call([]);
+      }
+      
+      print('[POST ACTIONS] ✅ Like updated - isLiked: $_isLiked, count: $_likesCount');
     } catch (e) {
       // Revert on error
+      print('[POST ACTIONS] ❌ Error during like: $e');
+      print('[POST ACTIONS] ↩️ Reverting to previous state - isLiked: $previousLikeState, count: $previousLikesCount');
       setState(() {
         _isLiked = previousLikeState;
+        _likesCount = previousLikesCount;
       });
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Error: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text('Error: $e'),
+            backgroundColor: Colors.red,
+            duration: const Duration(seconds: 3),
+          ),
+        );
+      }
     } finally {
-      setState(() => _liking = false);
+      if (mounted) {
+        setState(() => _liking = false);
+      }
     }
   }
 

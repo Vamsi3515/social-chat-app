@@ -185,11 +185,13 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
             // Post Actions
             PostActionsWidget(
               post: widget.post,
-              onLikeChanged: (isLiked) {
+              onLikeChanged: (newLikeCount) {
                 setState(() {
-                  _currentLikeCount += isLiked ? 1 : -1;
-                  if (_currentLikeCount < 0) _currentLikeCount = 0;
+                  _currentLikeCount = newLikeCount;
                 });
+              },
+              onLikersUpdated: (newLikers) {
+                // Update likers in post detail (if needed)
               },
               onSaveChanged: (isSaved) {
                 // Notify that saved posts have changed

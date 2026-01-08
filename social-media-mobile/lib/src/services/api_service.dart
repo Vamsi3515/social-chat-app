@@ -383,17 +383,25 @@ class ApiService {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
 
+    print('[GET POST] Fetching post $postId...');
     final response = await http.get(
       Uri.parse('$baseUrl/social/posts/$postId'),
       headers: {'Authorization': 'Bearer $token'},
     );
 
+    print('[GET POST] Status: ${response.statusCode}');
+    print('[GET POST] Body: ${response.body.substring(0, response.body.length > 500 ? 500 : response.body.length)}...');
+    
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      return Post.fromJson(data as Map<String, dynamic>);
+      print('[GET POST] Parsed data - isLikedByCurrentUser: ${data['isLikedByCurrentUser']}, likesCount: ${data['likesCount']}');
+      final post = Post.fromJson(data as Map<String, dynamic>);
+      print('[GET POST] Post object - isLiked: ${post.isLiked}, likes: ${post.likes}');
+      return post;
     }
 
     final message = _extractErrorMessage(response, 'Failed to load post');
+    print('[GET POST] ❌ Error: $message');
     throw Exception(message);
   }
 

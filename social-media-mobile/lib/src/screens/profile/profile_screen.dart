@@ -47,14 +47,6 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
     super.initState();
     _loadProfile();
     WidgetsBinding.instance.addObserver(this);
-    // Listen for saved posts changes - ALWAYS reload, not just when on saved tab
-    WidgetsBinding.instance.addPostFrameCallback((_) {
-      ref.listen(savedPostsNotifierProvider, (previous, next) {
-        // Always refresh saved posts when notifier changes
-        print('[ProfileScreen] SavedPostsNotifier changed, reloading saved posts...');
-        _loadSavedPosts();
-      });
-    });
   }
 
   @override
@@ -234,6 +226,13 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
     super.build(context);
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
+    
+    // ✅ Listen for saved posts changes in build method (proper Riverpod usage)
+    ref.listen(savedPostsNotifierProvider, (previous, next) {
+      print('[ProfileScreen] SavedPostsNotifier changed, reloading saved posts...');
+      _loadSavedPosts();
+    });
+    
     return Scaffold(
       backgroundColor: theme.scaffoldBackgroundColor,
       body: SafeArea(

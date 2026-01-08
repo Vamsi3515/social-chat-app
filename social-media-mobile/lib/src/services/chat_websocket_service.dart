@@ -396,6 +396,7 @@ class ChatWebSocketService {
   }
   
   /// Handle incoming frame from /user/queue/messages
+  /// === CRITICAL FIX: Deduplicate at frame level to prevent multiple callbacks ===
   void _handleMessageQueueFrame(StompFrame frame) {
     print('\n\n[ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔');
     print('[ChatWebSocketService] 📨 Frame received on /user/queue/messages');
@@ -414,6 +415,27 @@ class ChatWebSocketService {
       if (frame.body == null || frame.body!.isEmpty) {
         print('[ChatWebSocketService] ⚠️ Empty frame body received');
         return;
+      }
+      
+      // === FRAME-LEVEL DEDUPLICATION: Check message-id header ===
+      // This prevents duplicate processing when multiple subscriptions deliver the same frame
+      final messageId = frame.headers['message-id'] as String?;
+      final subscription = frame.headers['subscription'] as String?;
+      
+      if (messageId != null && subscription != null) {
+        final frameDedupeKey = '${subscription}_${messageId}';
+        
+        if (_recentlyProcessedMessages.contains(frameDedupeKey)) {
+          print('[ChatWebSocketService] ⚠️⚠️⚠️ DUPLICATE FRAME DETECTED (multiple subscriptions) ⚠️⚠️⚠️');
+          print('[ChatWebSocketService]    ├─ message-id: $messageId');
+          print('[ChatWebSocketService]    ├─ subscription: $subscription');
+          print('[ChatWebSocketService]    └─ dedupeKey: $frameDedupeKey (SKIPPING - already processed)');
+          return;
+        }
+        
+        // Mark this frame as processed
+        _recentlyProcessedMessages.add(frameDedupeKey);
+        print('[ChatWebSocketService] ✅ Frame added to processed set: $frameDedupeKey');
       }
       
       _onMessageReceived(frame);

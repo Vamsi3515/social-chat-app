@@ -33,11 +33,13 @@ class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderSt
   late final Animation<Offset> _offsetAnim;
   late final Animation<double> _opacityAnim;
   late int _currentLikeCount;
+  late List<UserProfile> _currentSampleLikers;
 
   @override
   void initState() {
     super.initState();
     _currentLikeCount = widget.post.likes;
+    _currentSampleLikers = List.from(widget.post.sampleLikers ?? []);
     _ctl = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 420),
@@ -126,23 +128,24 @@ class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderSt
                   child: FutureBuilder<int?>(
                     future: ApiService.getUserId(),
                     builder: (context, snapshot) {
-                      final likers = widget.post.sampleLikers;
+                      final likers = _currentSampleLikers;  // Use local state instead of widget.post
                       final likeCount = _currentLikeCount;
                       final currentUserId = snapshot.data;
+                      
+                      // ✅ FIX Issue 1: Only show "Liked by" when both count > 0 AND sampleLikers has data
+                      if (likeCount <= 0 || likers.isEmpty) {
+                        return Text(
+                          'No likes yet',
+                          style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
+                        );
+                      }
+                      
                       List<String> likerNames = likers.map((u) {
                         if (currentUserId != null && u.userId == currentUserId) {
                           return 'You';
                         }
                         return u.fullName;
                       }).toList();
-                      if (likerNames.isEmpty || likeCount <= 0) {
-                        return Text(
-                          likeCount <= 0 ? 'No likes yet' : (likeCount == 1
-                              ? 'Liked by 1 person'
-                              : 'Liked by $likeCount others'),
-                          style: theme.textTheme.bodySmall?.copyWith(color: theme.textTheme.bodySmall?.color),
-                        );
-                      }
                       String text = '';
                       if (likerNames.length == 1) {
                         text = 'Liked by ${likerNames[0]}';
@@ -173,10 +176,14 @@ class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderSt
                 const Divider(height: 1),
                 PostActionsWidget(
                   post: widget.post,
-                  onLikeChanged: (isLiked) {
+                  onLikeChanged: (newLikeCount) {
                     setState(() {
-                      _currentLikeCount += isLiked ? 1 : -1;
-                      if (_currentLikeCount < 0) _currentLikeCount = 0;
+                      _currentLikeCount = newLikeCount;
+                    });
+                  },
+                  onLikersUpdated: (newLikers) {
+                    setState(() {
+                      _currentSampleLikers = newLikers;
                     });
                   },
                   onSaveChanged: (isSaved) {

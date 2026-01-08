@@ -18,6 +18,7 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.stream.Collectors;
@@ -144,7 +145,8 @@ public class MessageService {
         
         if (!message.getIsRead()) {
             message.setIsRead(true);
-            message.setReadAt(LocalDateTime.now());
+            // ✅ Set readAt timestamp in UTC
+            message.setReadAt(LocalDateTime.now(ZoneId.of("UTC")));
             messageRepository.save(message);
 
             // Notify the original sender that this message was read
@@ -154,7 +156,7 @@ public class MessageService {
                 payload.put("messageIds", java.util.List.of(message.getId()));
                 payload.put("fromUserId", userId);
                 payload.put("toUserId", message.getSenderId());
-                payload.put("timestamp", LocalDateTime.now());
+                payload.put("timestamp", LocalDateTime.now(ZoneId.of("UTC")));
                 messagingTemplate.convertAndSendToUser(
                         message.getSenderId().toString(),
                         "/queue/notifications",
@@ -175,7 +177,8 @@ public class MessageService {
         
         for (Message message : unreadMessages) {
             message.setIsRead(true);
-            message.setReadAt(LocalDateTime.now());
+            // ✅ Set readAt timestamp in UTC
+            message.setReadAt(LocalDateTime.now(ZoneId.of("UTC")));
         }
         
         if (!unreadMessages.isEmpty()) {
@@ -188,7 +191,7 @@ public class MessageService {
                 payload.put("messageIds", unreadMessages.stream().map(Message::getId).collect(java.util.stream.Collectors.toList()));
                 payload.put("fromUserId", userId);
                 payload.put("toUserId", otherUserId);
-                payload.put("timestamp", LocalDateTime.now());
+                payload.put("timestamp", LocalDateTime.now(ZoneId.of("UTC")));
                 messagingTemplate.convertAndSendToUser(
                         otherUserId.toString(),
                         "/queue/notifications",

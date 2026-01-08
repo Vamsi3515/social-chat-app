@@ -119,7 +119,14 @@ class ChatStore extends ChangeNotifier {
 
   /// Get messages for a specific user conversation
   List<Message> messagesForUser(int otherUserId) {
-    return _messagesByUser[otherUserId] ?? [];
+    final msgs = _messagesByUser[otherUserId] ?? [];
+    if (msgs.isNotEmpty) {
+      print('[CHATSTORE] ✅ messagesForUser($otherUserId): returning ${msgs.length} messages');
+      print('[CHATSTORE]    ├─ First: id=${msgs.first.id}, clientId=${msgs.first.clientMessageId}');
+      print('[CHATSTORE]    ├─ Last: id=${msgs.last.id}, clientId=${msgs.last.clientMessageId}');
+      print('[CHATSTORE]    └─ createdAt range: ${msgs.first.createdAt} → ${msgs.last.createdAt}');
+    }
+    return msgs;
   }
 
   /// Get all conversations (map of otherUserId → messages)

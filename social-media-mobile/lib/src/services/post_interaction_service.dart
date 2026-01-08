@@ -8,7 +8,7 @@ class PostInteractionService {
 
   static Future<String?> _getToken() => ApiService.getToken();
 
-  static Future<void> likePost(int postId) async {
+  static Future<Map<String, dynamic>> likePost(int postId) async {
     final token = await _getToken();
     if (token == null) throw Exception('Not authenticated');
 
@@ -18,14 +18,33 @@ class PostInteractionService {
       headers: {'Authorization': 'Bearer $token'},
     );
 
+    print('[LIKE POST] Response status: ${response.statusCode}');
+    print('[LIKE POST] Response body: ${response.body}');
+    
     if (response.statusCode != 200) {
       final message = ApiService.extractErrorMessage(response, 'Failed to like post');
+      print('[LIKE POST] ❌ ERROR: $message');
       throw Exception(message);
     }
-    print('[LIKE POST] Success');
+    
+    // Fetch updated post data to get correct like count and likers
+    print('[LIKE POST] ✅ Like created, fetching updated post data...');
+    try {
+      final updatedPost = await ApiService.getPost(postId);
+      final result = {
+        'likesCount': updatedPost.likes,
+        'isLiked': updatedPost.isLiked,
+        'sampleLikers': updatedPost.sampleLikers,
+      };
+      print('[LIKE POST] ✅ Post fetched - isLiked: ${result['isLiked']}, count: ${result['likesCount']}');
+      return result;
+    } catch (e) {
+      print('[LIKE POST] ❌ Error fetching post: $e');
+      rethrow;
+    }
   }
 
-  static Future<void> unlikePost(int postId) async {
+  static Future<Map<String, dynamic>> unlikePost(int postId) async {
     final token = await _getToken();
     if (token == null) throw Exception('Not authenticated');
 
@@ -35,11 +54,30 @@ class PostInteractionService {
       headers: {'Authorization': 'Bearer $token'},
     );
 
+    print('[UNLIKE POST] Response status: ${response.statusCode}');
+    print('[UNLIKE POST] Response body: ${response.body}');
+    
     if (response.statusCode != 204 && response.statusCode != 200) {
       final message = ApiService.extractErrorMessage(response, 'Failed to unlike post');
+      print('[UNLIKE POST] ❌ ERROR: $message');
       throw Exception(message);
     }
-    print('[UNLIKE POST] Success');
+    
+    // Fetch updated post data to get correct like count and likers
+    print('[UNLIKE POST] ✅ Unlike removed, fetching updated post data...');
+    try {
+      final updatedPost = await ApiService.getPost(postId);
+      final result = {
+        'likesCount': updatedPost.likes,
+        'isLiked': updatedPost.isLiked,
+        'sampleLikers': updatedPost.sampleLikers,
+      };
+      print('[UNLIKE POST] ✅ Post fetched - isLiked: ${result['isLiked']}, count: ${result['likesCount']}');
+      return result;
+    } catch (e) {
+      print('[UNLIKE POST] ❌ Error fetching post: $e');
+      rethrow;
+    }
   }
 
   static Future<void> savePost(int postId) async {
