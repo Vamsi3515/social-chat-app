@@ -104,7 +104,7 @@ class Message {
       if (ts == null) {
         // ⚠️ If timestamp is null, use CURRENT TIME instead of epoch
         // This ensures messages sort to the end, not the beginning
-        final now = DateTime.now().toUtc();
+        final now = DateTime.now();
         print('[MESSAGE] ⚠️ createdAt is null, using current time as fallback: $now');
         return now;
       }
@@ -113,16 +113,16 @@ class Message {
         if (ts is String) {
           // Handle ISO 8601 format (with or without Z)
           final parsed = DateTime.parse(ts);
-          // Ensure it's UTC
-          final result = parsed.isUtc ? parsed : parsed.toUtc();
-          print('[MESSAGE] ✅ Parsed timestamp: $ts → $result (isUtc=${result.isUtc})');
+          // Convert to local time for proper display
+          final result = parsed.toLocal();
+          print('[MESSAGE] ✅ Parsed timestamp: $ts → $result (local)');
           return result;
         }
       } catch (e) {
         print('[MESSAGE] ❌ Failed to parse timestamp "$ts": $e');
       }
       // Fallback to current time if parsing fails
-      final now = DateTime.now().toUtc();
+      final now = DateTime.now();
       print('[MESSAGE] ⚠️ Timestamp parsing failed, using current time: $now');
       return now;
     }
@@ -142,7 +142,7 @@ class Message {
       status: status,
       createdAt: createdAtParsed,
       isRead: json['isRead'] as bool? ?? false,
-      readAt: readAtParsed != DateTime(1970, 1, 1).toUtc() ? readAtParsed : null,
+      readAt: readAtParsed.year != 1970 ? readAtParsed : null,
     );
   }
 
@@ -158,15 +158,15 @@ class Message {
       'content': content,
       'mediaUrl': mediaUrl,
       'status': status.toString().split('.').last,
-      'createdAt': createdAt.toIso8601String(),
+      'createdAt': createdAt.toUtc().toIso8601String(),
       'isRead': isRead,
-      'readAt': readAt?.toIso8601String(),
+      'readAt': readAt?.toUtc().toIso8601String(),
     };
   }
 
   String get timeAgo {
-    final now = DateTime.now().toUtc();
-    final messageTime = createdAt.isUtc ? createdAt : createdAt.toUtc();
+    final now = DateTime.now();
+    final messageTime = createdAt.toLocal();
     final diff = now.difference(messageTime);
     
     // ✅ Use the utility function for consistent formatting
@@ -222,16 +222,11 @@ class Conversation {
   String get timeAgo {
     if (lastMessageTime == null) return '';
 
-    final now = DateTime.now().toUtc();
-    final messageTime = lastMessageTime!.isUtc ? lastMessageTime! : lastMessageTime!.toUtc();
+    final now = DateTime.now();
+    final messageTime = lastMessageTime!.toLocal();
     final diff = now.difference(messageTime);
 
-    if (diff.isNegative) return 'now';
-    if (diff.inSeconds < 60) return 'now';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-
-    return '${messageTime.month}/${messageTime.day}';
+    // ✅ Use the utility function for consistent formatting
+    return formatTimeAgo(diff);
   }
 }
