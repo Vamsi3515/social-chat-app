@@ -7,6 +7,7 @@ import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../services/call_signaling_service.dart';
 import '../../state/app_state_manager.dart';
+import '../forgot_password/forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -183,7 +184,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
                         Align(
                           alignment: Alignment.centerLeft,
                           child: TextButton(
-                            onPressed: () {},
+                            onPressed: () {
+                              Navigator.of(context).push(
+                                MaterialPageRoute(
+                                  builder: (context) => const ForgotPasswordScreen(),
+                                ),
+                              );
+                            },
                             child: const Text('Forgot Password?'),
                           ),
                         ),
