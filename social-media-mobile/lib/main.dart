@@ -10,9 +10,39 @@ import 'src/services/notification_service.dart';
 import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
 
+/// App lifecycle observer to handle presence updates (PHASE 3 - NEW)
+class _AppLifecycleObserver extends WidgetsBindingObserver {
+  final ChatWebSocketService _wsService = ChatWebSocketService();
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    switch (state) {
+      case AppLifecycleState.resumed:
+        print('[AppLifecycle] APP RESUMED - Sending ONLINE status');
+        _wsService.sendPresenceUpdate(true);
+        break;
+      case AppLifecycleState.paused:
+      case AppLifecycleState.detached:
+        print('[AppLifecycle] APP PAUSED/DETACHED - Sending OFFLINE status');
+        _wsService.sendPresenceUpdate(false);
+        break;
+      case AppLifecycleState.hidden:
+        print('[AppLifecycle] APP HIDDEN - Sending OFFLINE status');
+        _wsService.sendPresenceUpdate(false);
+        break;
+      case AppLifecycleState.inactive:
+        break;
+    }
+  }
+}
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   print('\n\n===== [MAIN] ===== APP STARTING =====');
+
+  // Register app lifecycle observer for presence updates (PHASE 3 - NEW)
+  WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
+  print('[MAIN] ✅ App lifecycle observer registered for presence updates');
 
   // Create global ChatStore instance
   final chatStore = ChatStore();
@@ -56,14 +86,14 @@ Future<void> main() async {
     print('[MAIN] 🔄 Checking for existing session...');
     final token = await ApiService.getToken();
     final userId = await ApiService.getUserId();
-    print('[MAIN] token=$token userId=$userId');
+    print('[MAIN] 🔄 token=${token?.substring(0, 20) ?? "null"}... userId=$userId');
     
     if (token != null && userId != null && userId > 0) {
       // Ensure a single websocket connection is established before continuing
       try {
-        print('[MAIN] 🔌 Connecting WebSocket for user=$userId...');
+        print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
         await ChatWebSocketService().connect(token, userId);
-        print('[MAIN] ✅ WebSocket CONNECTED');
+        print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
         
         // Initialize notification service to listen to real-time notifications
         try {
@@ -72,8 +102,9 @@ Future<void> main() async {
         } catch (e) {
           print('[MAIN] ⚠️ NotificationService init error: $e');
         }
-      } catch (e) {
-        print('[MAIN] ⚠️ WebSocket connection failed: $e');
+      } catch (e, st) {
+        print('[MAIN] ❌ WebSocket connection failed: $e');
+        print('[MAIN] ❌ Stack: $st');
       }
 
       // Initialize global call overlay manager so incoming calls are shown from any screen

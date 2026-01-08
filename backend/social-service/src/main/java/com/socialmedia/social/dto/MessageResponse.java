@@ -21,5 +21,6 @@ public class MessageResponse {
     private LocalDateTime readAt;
     private LocalDateTime createdAt;
     private String clientMessageId;  // ← Echo back client's optimistic ID for reconciliation
+    private String status;  // "sending", "sent", or "read"
 }
 

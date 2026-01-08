@@ -170,7 +170,7 @@ public class MessageService {
             // Notify the other participant that messages were read
             try {
                 java.util.Map<String, Object> payload = new java.util.HashMap<>();
-                payload.put("type", "read_receipts");
+                payload.put("type", "read_receipt");  // Match frontend handler expectation
                 payload.put("messageIds", unreadMessages.stream().map(Message::getId).collect(java.util.stream.Collectors.toList()));
                 payload.put("fromUserId", userId);
                 payload.put("toUserId", otherUserId);
@@ -255,13 +255,14 @@ public class MessageService {
         MessageResponse response = new MessageResponse();
         response.setId(message.getId());
         response.setSenderId(message.getSenderId());
-        response.setReceiverId(message.getReceiverId());
+        response.setReceiverId(message.getReceiverId());  // ← Verify always set from message entity
         response.setContent(message.getContent());
         response.setMediaUrl(message.getMediaUrl());
         response.setIsRead(message.getIsRead());
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
         response.setClientMessageId(message.getClientMessageId());  // ← Echo back client ID for reconciliation
+        response.setStatus(message.getIsRead() ? "read" : "sent");  // Set explicit status for frontend
         
         // Fetch sender details
         try {

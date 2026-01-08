@@ -166,9 +166,9 @@ public class MessageController {
                 payload.put("isTyping", request.getIsTyping() == Boolean.TRUE);
                 payload.put("timestamp", java.time.LocalDateTime.now());
 
-                // Forward typing event to the recipient's notifications queue
+                // Forward typing event to the recipient's typing queue
                 try {
-                    messagingTemplate.convertAndSendToUser(request.getReceiverId().toString(), "/queue/notifications", payload);
+                    messagingTemplate.convertAndSendToUser(request.getReceiverId().toString(), "/queue/typing", payload);
                 } catch (Exception ex) {
                     System.out.println("[MessageController] Error forwarding typing event: " + ex.getMessage());
                 }

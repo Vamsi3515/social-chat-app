@@ -271,6 +271,7 @@ class ChatStore extends ChangeNotifier {
     }
 
     int markedCount = 0;
+    final markedMessageIds = <int>[];  // COLLECT ALL MARKED IDs (NEW)
     final newList = messages.map((m) {
       bool shouldMark = false;
 
@@ -288,6 +289,7 @@ class ChatStore extends ChangeNotifier {
       if (shouldMark) {
         changed = true;
         markedCount += 1;
+        markedMessageIds.add(m.id);  // COLLECT ID (NEW)
         return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
       }
       return m;
@@ -295,13 +297,14 @@ class ChatStore extends ChangeNotifier {
 
     if (changed) {
       _messagesByUser[otherUserId] = newList..sort((a, b) => a.createdAt.compareTo(b.createdAt));
-      print('[CHATSTORE] markMessagesRead applied for otherUserId=$otherUserId marked=$markedCount');
+      print('[CHATSTORE] markMessagesRead applied for otherUserId=$otherUserId marked=$markedCount ids=${markedMessageIds.length}');
       
-      // Send read receipt to server via WebSocket
+      // Send read receipt to server via WebSocket with ALL marked message IDs (FIX)
       try {
         final wsService = ChatWebSocketService();
-        if (wsService.isConnected && idsSet.isNotEmpty) {
-          wsService.sendReadReceipt(otherUserId, idsSet.toList());
+        if (wsService.isConnected && markedMessageIds.isNotEmpty) {
+          wsService.sendReadReceipt(otherUserId, markedMessageIds);  // Send collected IDs
+          print('[CHATSTORE] ✅ Sent read receipts for ${markedMessageIds.length} messages');
         }
       } catch (e) {
         print('[CHATSTORE] Failed to send read receipt: $e');

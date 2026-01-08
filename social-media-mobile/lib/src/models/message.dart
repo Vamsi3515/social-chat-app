@@ -63,22 +63,40 @@ class Message {
     // Debug logging
     print('[MESSAGE] 📨 Parsing message JSON: id=${json['id']}, clientMessageId=${json['clientMessageId']}, senderId=${json['senderId']}');
 
+    // Extract id and clientMessageId early (needed for Message constructor)
+    final serverId = json['id'] as int? ?? 0;
+    final clientId = (json['messageId'] ?? json['clientMessageId'])?.toString();
+
     // Determine message status
     MessageStatus status = MessageStatus.sent;
     
-    // If client message ID is present and server ID is 0, it's still sending (optimistic)
-    final serverId = json['id'] as int? ?? 0;
-    final clientId = (json['messageId'] ?? json['clientMessageId'])?.toString();
-    
-    if (serverId == 0 && clientId != null) {
-      status = MessageStatus.sending;
-      print('[MESSAGE] 📤 Status: SENDING (optimistic)');
-    } else if (json['isRead'] == true) {
-      status = MessageStatus.read;
-      print('[MESSAGE] 📖 Status: READ');
+    // First, check if backend sends explicit status field (NEW)
+    final statusField = json['status'] as String?;
+    if (statusField != null) {
+      if (statusField == 'sending') {
+        status = MessageStatus.sending;
+        print('[MESSAGE] 📤 Status: SENDING (from backend)');
+      } else if (statusField == 'read') {
+        status = MessageStatus.read;
+        print('[MESSAGE] 📖 Status: READ (from backend)');
+      } else {
+        status = MessageStatus.sent;
+        print('[MESSAGE] ✅ Status: SENT (from backend)');
+      }
     } else {
-      status = MessageStatus.sent;
-      print('[MESSAGE] ✅ Status: SENT');
+      // Fallback to inference if status field missing"}}]
+
+      
+      if (serverId == 0 && clientId != null) {
+        status = MessageStatus.sending;
+        print('[MESSAGE] 📤 Status: SENDING (optimistic)');
+      } else if (json['isRead'] == true) {
+        status = MessageStatus.read;
+        print('[MESSAGE] 📖 Status: READ');
+      } else {
+        status = MessageStatus.sent;
+        print('[MESSAGE] ✅ Status: SENT');
+      }
     }
 
     return Message(
@@ -93,7 +111,7 @@ class Message {
       status: status,
       createdAt: json['createdAt'] != null
           ? DateTime.parse(json['createdAt'] as String)
-          : DateTime.now().toUtc(),
+          : DateTime(1970, 1, 1).toUtc(),  // Use epoch as fallback instead of current time
       isRead: json['isRead'] as bool? ?? false,
       readAt: json['readAt'] != null
           ? DateTime.parse(json['readAt'] as String)

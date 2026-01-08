@@ -56,7 +56,7 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   void _onChatStoreChanged() {
     // When ChatStore changes (new message arrives), update conversation previews
     // Extract latest message data from ChatStore for each conversation
-    if (_conversations.isEmpty) return;
+    if (_conversations.isEmpty || !mounted) return;
     
     try {
       final chatStore = Provider.of<ChatStore>(context, listen: false);
@@ -80,7 +80,10 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
         setState(() {});
       }
     } catch (e) {
-      print('[ChatsScreen] Error updating from ChatStore: $e');
+      // Silently ignore errors when widget is unmounting
+      if (mounted) {
+        print('[ChatsScreen] Error updating from ChatStore: $e');
+      }
     }
   }
 
