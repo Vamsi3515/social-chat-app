@@ -41,10 +41,10 @@ public class CallSignalingController {
                 return;
             }
 
-            // Extract event type
-            String eventType = (String) message.get("type");
+            // Extract event type (frontend sends "signalType")
+            String eventType = (String) message.get("signalType");
             if (eventType == null) {
-                logError("handleCallSignal", "Missing event type in message");
+                logError("handleCallSignal", "Missing signalType in message");
                 return;
             }
 

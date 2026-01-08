@@ -212,13 +212,10 @@ class CallSignalingService {
   Future<void> _logCall(int fromUserId, int toUserId, String channelName, bool isVideo, String status, {int duration = 0}) async {
     try {
       await CallApi.logCall({
-        'initiatorId': fromUserId,
-        'callerId': fromUserId,
-        'calleeId': toUserId,
-        'type': isVideo ? 'video' : 'audio',
-        'status': status,
-        'channel': channelName,
-        'duration': duration,
+        'fromUserId': fromUserId,
+        'toUserId': toUserId,
+        'channelName': channelName,
+        'isVideo': isVideo,
       });
       print('[CallSignalingService] ✅ Call logged: fromUserId=$fromUserId toUserId=$toUserId status=$status');
     } catch (e) {

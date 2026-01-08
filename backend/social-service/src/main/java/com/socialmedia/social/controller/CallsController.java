@@ -35,20 +35,29 @@ public class CallsController {
 
     @PostMapping
     @Operation(summary = "Log call start. Requires authentication.")
-    public ResponseEntity<CallLog> logCall(@RequestAttribute("userId") Long userId, @RequestBody CallLog payload) {
+    public ResponseEntity<CallLog> logCall(@RequestAttribute("userId") Long userId, @RequestBody Map<String, Object> payload) {
         if (userId == null) return ResponseEntity.status(401).build();
-        // Ensure the callerId matches authenticated user for security
-        if (payload.getCallerId() == null) {
-            payload.setCallerId(userId);
-        } else if (!payload.getCallerId().equals(userId)) {
-            return ResponseEntity.status(403).build();
+        
+        CallLog call = new CallLog();
+        call.setInitiatorId(userId);
+        
+        // Map toUserId from payload
+        if (payload.get("toUserId") != null) {
+            call.setReceiverId(((Number) payload.get("toUserId")).longValue());
         }
-        payload.setInitiatorId(userId);
-        // Set default status if not provided
-        if (payload.getStatus() == null || payload.getStatus().isEmpty()) {
-            payload.setStatus("initiated");
+        
+        // Map isVideo to callType
+        if (payload.get("isVideo") != null) {
+            boolean isVideo = (Boolean) payload.get("isVideo");
+            call.setCallType(isVideo ? "VIDEO" : "AUDIO");
+        } else {
+            call.setCallType("AUDIO"); // Default to AUDIO
         }
-        CallLog saved = callLogRepository.save(payload);
+        
+        // Set default status
+        call.setStatus("INITIATED");
+        
+        CallLog saved = callLogRepository.save(call);
         return ResponseEntity.ok(saved);
     }
 
@@ -67,8 +76,8 @@ public class CallsController {
         
         CallLog call = callOptional.get();
         
-        // Only allow callers to update their own calls
-        if (!call.getCallerId().equals(userId) && !call.getCalleeId().equals(userId)) {
+        // Only allow initiator or receiver to update the call
+        if (!call.getInitiatorId().equals(userId) && !call.getReceiverId().equals(userId)) {
             return ResponseEntity.status(403).build();
         }
         
@@ -110,11 +119,11 @@ public class CallsController {
         
         CallLog call = callOptional.get();
         
-        // Only allow caller or callee to delete their own call history
-        if (call.getCallerId().equals(userId)) {
-            call.setDeletedForCaller(true);
-        } else if (call.getCalleeId().equals(userId)) {
-            call.setDeletedForCallee(true);
+        // Only allow initiator or receiver to delete their own call history
+        if (call.getInitiatorId().equals(userId)) {
+            call.setDeletedForInitiator(true);
+        } else if (call.getReceiverId().equals(userId)) {
+            call.setDeletedForReceiver(true);
         } else {
             return ResponseEntity.status(403).build();
         }

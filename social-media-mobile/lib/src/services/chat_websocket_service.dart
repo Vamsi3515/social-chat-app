@@ -153,6 +153,10 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 🔔 Subscribing to notifications...');
     _subscribeToNotifications();
     
+    // Subscribe to incoming call signals
+    print('[ChatWebSocketService] 🔔 Subscribing to incoming calls...');
+    _subscribeToIncomingCalls();
+    
     print('[ChatWebSocketService] ✅ ALL SUBSCRIPTIONS REGISTERED');
     
     // Send any queued messages
@@ -268,6 +272,74 @@ class ChatWebSocketService {
     
     _activeSubscriptions.add(topic);
     print('[ChatWebSocketService] Subscribed to $topic - Real-time notifications active');
+  }
+
+  /// Subscribe to incoming call signals: /topic/calls.{userId}
+  /// Receives: CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END
+  void _subscribeToIncomingCalls() {
+    final topic = '/topic/calls.$_currentUserId';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] Already subscribed to $topic');
+      return;
+    }
+
+    print('[ChatWebSocketService] 📞 SUBSCRIBING to incoming calls at $topic...');
+    
+    _stompClient.subscribe(
+      destination: topic,
+      callback: (frame) {
+        print('[ChatWebSocketService] 📞📞📞 INCOMING CALL RECEIVED on $topic 📞📞📞');
+        print('[ChatWebSocketService] Frame body: ${frame.body}');
+        try {
+          _onIncomingCallSignal(frame);
+        } catch (e) {
+          print('[ChatWebSocketService] ❌ ERROR processing incoming call: $e');
+        }
+      },
+      headers: {'id': 'sub-calls', 'ack': 'auto'},
+    );
+    
+    _activeSubscriptions.add(topic);
+    print('[ChatWebSocketService] ✅ Subscribed to $topic - Incoming calls active');
+  }
+
+  /// Handle incoming call signals (CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END)
+  void _onIncomingCallSignal(StompFrame frame) {
+    try {
+      final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+      print('[ChatWebSocketService] 📞 _onIncomingCallSignal CALLED');
+      print('[ChatWebSocketService] 📞 Call signal data: $data');
+
+      // The backend sends: {type: "CALL_INVITE", payload: {...}}
+      // or legacy format: {payload: {...}, type: "CALL_INVITE"}
+      final signalType = (data['type'] ?? data['signalType']) as String?;
+      final payload = (data['payload'] is Map<String, dynamic>)
+          ? data['payload'] as Map<String, dynamic>
+          : data;
+
+      print('[ChatWebSocketService] 📞 signalType=$signalType payload=$payload');
+
+      // Emit as notification to subscribers
+      final notification = {
+        'type': signalType ?? 'UNKNOWN',
+        'payload': payload,
+      };
+      
+      print('[ChatWebSocketService] 📞 Emitting as notification: $notification');
+      _notificationController.add(notification);
+
+      // Also notify legacy listeners
+      for (final listener in _notificationListeners) {
+        try {
+          listener(notification);
+        } catch (e) {
+          print('[ChatWebSocketService] ❌ Error in listener: $e');
+        }
+      }
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR in _onIncomingCallSignal: $e');
+      print('[ChatWebSocketService] ❌ Stack: ${StackTrace.current}');
+    }
   }
 
   /// Handle incoming MESSAGE_RECEIVED from server
