@@ -68,6 +68,16 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
   void clearPosts() {
     state = const AsyncValue.data([]);
   }
+
+  Future<void> refreshPosts() async {
+    state = const AsyncValue.loading();
+    try {
+      final posts = await ApiService.getPosts();
+      state = AsyncValue.data(posts);
+    } catch (e) {
+      state = AsyncValue.error(e, StackTrace.current);
+    }
+  }
 }
 
 final postProvider = StateNotifierProvider<PostNotifier, AsyncValue<List<Post>>>((ref) => PostNotifier());

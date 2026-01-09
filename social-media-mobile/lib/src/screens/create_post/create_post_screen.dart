@@ -220,6 +220,12 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
       }
       success = true;
       Fluttertoast.showToast(msg: widget.editingPostId != null ? 'Post updated successfully' : 'Posted successfully');
+      
+      // ✅ Auto-refresh posts to show new post with correct timestamp
+      if (mounted) {
+        ref.read(postProvider.notifier).refreshPosts();
+      }
+      
       if (mounted) {
         // If editing, navigate back to previous screen then go to home
         if (widget.editingPostId != null) {

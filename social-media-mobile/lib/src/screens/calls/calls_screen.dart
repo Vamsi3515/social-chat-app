@@ -109,17 +109,13 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                             String displayName;
                             if (profile != null && profile.fullName.isNotEmpty) {
                               displayName = profile.fullName;
-                            } else if (profile != null && profile.username.isNotEmpty) {
-                              displayName = profile.username;
                             } else {
                               displayName = 'Unknown User';
                             }
                             
                             final initials = profile?.fullName.isNotEmpty == true
                                 ? _initials(profile!.fullName)
-                                : (profile?.username.isNotEmpty == true
-                                    ? _initials(profile!.username)
-                                    : 'U');
+                                : 'U';
                             final avatar = profile?.profilePictureUrl;
                             
                             // WhatsApp-style color coding:
@@ -186,24 +182,34 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                                     ),
                                     const SizedBox(width: 8),
                                     // Timestamp only
-                                    Expanded(
-                                      child: Text(
-                                        timestamp,
-                                        overflow: TextOverflow.ellipsis,
-                                        maxLines: 1,
-                                        style: TextStyle(
-                                          fontSize: 13,
-                                          color: isMissed ? Colors.red.shade600 : Colors.grey[600],
-                                        ),
+                                    Text(
+                                      timestamp,
+                                      style: TextStyle(
+                                        fontSize: 13,
+                                        color: isMissed ? Colors.red.shade600 : Colors.grey[600],
                                       ),
                                     ),
                                   ],
                                 ),
-                                trailing: Padding(
-                                  padding: const EdgeInsets.only(right: 8),
-                                  child: Icon(callTypeIcon, size: 22, color: isMissed ? Colors.red : (directionColor == Colors.green ? Colors.green : Colors.blue)),
+                                trailing: Row(
+                                  mainAxisSize: MainAxisSize.min,
+                                  children: [
+                                    // Audio call button
+                                    IconButton(
+                                      icon: Icon(Icons.phone, size: 22, color: Colors.green),
+                                      onPressed: () => _startCall(context, otherUserId, false),
+                                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                    // Video call button
+                                    IconButton(
+                                      icon: Icon(Icons.videocam, size: 22, color: Colors.green),
+                                      onPressed: () => _startCall(context, otherUserId, true),
+                                      constraints: const BoxConstraints(minWidth: 40, minHeight: 40),
+                                      padding: EdgeInsets.zero,
+                                    ),
+                                  ],
                                 ),
-                                onTap: () => _startCall(context, otherUserId, callHistory.type == CallType.video),
                               ),
                             );
                           },

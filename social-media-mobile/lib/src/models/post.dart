@@ -1,4 +1,5 @@
 import 'selected_media.dart';
+import '../utils/post_timestamp_utils.dart';
 
 import 'user_profile.dart';
 
@@ -45,19 +46,15 @@ class Post {
   }
 
   String get timeAgo {
-    final diff = DateTime.now().difference(timestamp);
-    if (diff.inSeconds < 60) return '${diff.inSeconds}s';
-    if (diff.inMinutes < 60) return '${diff.inMinutes}m';
-    if (diff.inHours < 24) return '${diff.inHours}h';
-    if (diff.inDays < 7) return '${diff.inDays}d';
-    return '${(diff.inDays / 7).floor()}w';
+    // Use the new post timestamp utility for consistent IST formatting
+    return formatPostTimestamp(timestamp);
   }
 
   factory Post.fromJson(Map<String, dynamic> json) {
-    // Use updatedAt if available (for edited posts), otherwise use createdAt
-    final updatedAt = json['updatedAt']?.toString();
+    // ✅ FIX: Use createdAt ONLY for post timestamp (when it was created)
+    // Do NOT use updatedAt - that changes when people like/edit, not when post was created
     final createdAt = json['createdAt']?.toString();
-    final timestampStr = updatedAt ?? createdAt;
+    final timestampStr = createdAt;
     final imageUrls = (json['imageUrls'] as List?)
             ?.whereType<String>()
             .toList() ??

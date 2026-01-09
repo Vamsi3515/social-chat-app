@@ -3,7 +3,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../state/app_state_manager.dart';
 import '../screens/home/home_screen.dart';
 import '../screens/chats/chats_screen.dart';
-import '../screens/calls/calls_screen_v2.dart';
+import '../screens/calls/calls_screen.dart';
 import '../screens/profile/profile_screen.dart';
 import '../screens/welcome/welcome_screen.dart';
 
@@ -26,7 +26,7 @@ class MainApp extends ConsumerWidget {
     final screens = [
       const HomeScreen(),
       const ChatsScreen(),
-      const CallsScreenV2(),
+      CallsScreen(),
       const ProfileScreen(),
     ];
 

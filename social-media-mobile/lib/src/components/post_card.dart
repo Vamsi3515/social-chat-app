@@ -15,7 +15,7 @@ import '../screens/fullscreen_media/fullscreen_image_viewer.dart';
 import '../screens/fullscreen_media/fullscreen_video_player.dart';
  import 'post_actions_widget.dart';
 import '../screens/user_profile_screen.dart';
-import '../utils/time_utils.dart';
+import '../utils/post_timestamp_widget.dart';
 import '../state/saved_posts_notifier.dart';
 
 class PostCard extends ConsumerStatefulWidget {
@@ -60,6 +60,24 @@ class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderSt
   void dispose() {
     _ctl.dispose();
     super.dispose();
+  }
+
+  @override
+  void didUpdateWidget(PostCard oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // ✅ FIX: When post object changes (due to list reordering/deletion),
+    // update local state to match the new post data
+    // This prevents the "No likes yet" bug when posts are deleted
+    if (oldWidget.post.id != widget.post.id || 
+        oldWidget.post.likes != widget.post.likes ||
+        oldWidget.post.sampleLikers != widget.post.sampleLikers) {
+      print('[PostCard] 🔄 Post updated: old=${oldWidget.post.id}, new=${widget.post.id}');
+      
+      // Update local state to match new post
+      _currentLikeCount = widget.post.likes;
+      _currentSampleLikers = List.from(widget.post.sampleLikers ?? []);
+    }
   }
 
   @override
@@ -345,16 +363,31 @@ class _PostHeader extends ConsumerStatefulWidget {
 
 class _PostHeaderState extends ConsumerState<_PostHeader> {
   int? _currentUserId;
+  DateTime? _cachedTimestamp;  // ✅ Nullable to ensure safe initialization
 
   @override
   void initState() {
     super.initState();
+    _cachedTimestamp = widget.post.timestamp;  // ✅ Cache timestamp on init
     _loadUserId();
   }
 
   Future<void> _loadUserId() async {
     final id = await ApiService.getUserId();
     if (mounted) setState(() => _currentUserId = id);
+  }
+
+  @override
+  void didUpdateWidget(_PostHeader oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    
+    // ✅ FIX: When post object changes (due to list reordering/deletion),
+    // update cached timestamp to match the new post
+    if (oldWidget.post.id != widget.post.id ||
+        oldWidget.post.timestamp != widget.post.timestamp) {
+      print('[PostHeader] 🔄 Post updated: old=${oldWidget.post.id}, new=${widget.post.id}, timestamp=${widget.post.timestamp}');
+      _cachedTimestamp = widget.post.timestamp;  // ✅ Update cached timestamp
+    }
   }
 
   @override
@@ -403,7 +436,7 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                 const SizedBox(height: 2),
                 Row(
                   children: [
-                    TimeAgoWidget(timestamp: post.timestamp, style: theme.textTheme.bodySmall),
+                    PostTimestampWidget(timestamp: _cachedTimestamp ?? widget.post.timestamp, style: theme.textTheme.bodySmall),
                     // NEW: Show privacy badge for close-friends posts
                     if (false) ...[  // Privacy feature pending backend implementation
                       const SizedBox(width: 8),
