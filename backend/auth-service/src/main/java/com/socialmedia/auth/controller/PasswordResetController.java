@@ -80,10 +80,9 @@ public class PasswordResetController {
         @ApiResponse(responseCode = "400", description = "Invalid request or user not found")
     })
     public ResponseEntity<Map<String, String>> resetPassword(
-            @RequestParam String email,
-            @RequestParam String newPassword) {
+            @Valid @RequestBody PasswordResetRequest request) {
         try {
-            authService.resetPasswordWithEmail(email, newPassword);
+            authService.resetPasswordWithEmail(request.getEmail(), request.getNewPassword());
             return ResponseEntity.ok(Map.of(
                 "message", "Password has been reset successfully"
             ));
