@@ -13,6 +13,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.transaction.annotation.Transactional;
 
 import java.time.LocalDateTime;
+import java.time.ZoneId;
 
 @Controller
 @RequiredArgsConstructor
@@ -117,7 +118,7 @@ public class ChatEventController {
 
             // Persist read state after broadcasting
             try {
-                final java.time.LocalDateTime now = java.time.LocalDateTime.now();
+                final java.time.LocalDateTime now = java.time.LocalDateTime.now(ZoneId.of("UTC"));
                 if (payload.getMessageIds() != null && !payload.getMessageIds().isEmpty()) {
                     messageRepository.markMessagesReadByIds(payload.getMessageIds(), now);
                     System.out.println("[READ] MESSAGE_READ saved for ids=" + payload.getMessageIds());

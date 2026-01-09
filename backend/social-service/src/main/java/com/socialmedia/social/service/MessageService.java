@@ -113,7 +113,7 @@ public class MessageService {
             conversationNotification.put("userId", senderId);
             conversationNotification.put("username", sender != null ? sender.getUsername() : "Unknown");
             conversationNotification.put("profilePictureUrl", sender != null ? sender.getProfilePictureUrl() : null);
-            conversationNotification.put("timestamp", java.time.LocalDateTime.now());
+            conversationNotification.put("timestamp", java.time.LocalDateTime.now(ZoneId.of("UTC")));
             
             messagingTemplate.convertAndSendToUser(
                 request.getReceiverId().toString(),
@@ -363,7 +363,7 @@ public class MessageService {
             for (Message msg : messages) {
                 // Only mark as read if the current user is the receiver
                 if (msg.getReceiverId().equals(readBy) && msg.getReadAt() == null) {
-                    msg.setReadAt(LocalDateTime.now());
+                    msg.setReadAt(LocalDateTime.now(ZoneId.of("UTC")));
                     messageRepository.save(msg);
                     markedCount++;
                 }

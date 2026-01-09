@@ -17,6 +17,7 @@ import org.springframework.transaction.annotation.Transactional;
 
 import java.util.List;
 import java.util.stream.Collectors;
+import java.time.ZoneId;
 
 @Service
 @RequiredArgsConstructor
@@ -370,7 +371,7 @@ public class UserProfileService {
         if (profile != null) {
             profile.setIsOnline(isOnline);
             if (isOnline) {
-                profile.setLastSeenAt(java.time.LocalDateTime.now());
+                profile.setLastSeenAt(java.time.LocalDateTime.now(ZoneId.of("UTC")));
             }
             userProfileRepository.save(profile);
             System.out.println("[UserProfileService] User " + userId + " online status set to " + isOnline);
@@ -381,7 +382,7 @@ public class UserProfileService {
                 payload.put("userId", userId);
                 payload.put("isOnline", isOnline);
                 payload.put("lastSeenAt", profile.getLastSeenAt());
-                payload.put("timestamp", java.time.LocalDateTime.now());
+                payload.put("timestamp", java.time.LocalDateTime.now(ZoneId.of("UTC")));
 
                 // Send presence update to all followers of this user
                 java.util.List<Long> followerIds = followerRepository.findFollowerIdsByUserId(userId);
