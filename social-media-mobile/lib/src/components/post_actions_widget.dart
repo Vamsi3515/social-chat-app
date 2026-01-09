@@ -33,6 +33,8 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
   late int _likesCount;
   late int _savesCount;
   late int _commentsCount;
+  late List<UserProfile> _sampleLikers;  // ✅ Cache sample likers
+  int? _currentUserId;  // ✅ Current user ID for filtering
   bool _liking = false;
   bool _saving = false;
 
@@ -44,6 +46,15 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     _likesCount = widget.post.likes;
     _savesCount = widget.post.saves;
     _commentsCount = widget.post.comments;
+    _sampleLikers = List.from(widget.post.sampleLikers ?? []);  // ✅ Initialize likers
+    _loadCurrentUserId();  // ✅ Load current user ID
+  }
+
+  Future<void> _loadCurrentUserId() async {
+    final id = await ApiService.getUserId();
+    if (mounted) {
+      setState(() => _currentUserId = id);
+    }
   }
 
   @override
@@ -58,6 +69,7 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
         _likesCount = widget.post.likes;
         _savesCount = widget.post.saves;
         _commentsCount = widget.post.comments;
+        _sampleLikers = List.from(widget.post.sampleLikers ?? []);  // ✅ Sync likers
       });
     }
   }
@@ -243,12 +255,23 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
     
     final previousLikeState = _isLiked;
     final previousLikesCount = _likesCount;
+    final previousLikers = List<UserProfile>.from(_sampleLikers);
     
-    // Only update liked state optimistically, NOT the count
-    // The backend handles count increment/decrement, so we don't double count
+    // ✅ OPTIMISTIC UPDATE: Update count, likers, and heart immediately
+    final newLikesCount = _isLiked ? previousLikesCount - 1 : previousLikesCount + 1;
+    final newLikersList = _isLiked 
+        ? previousLikers.where((u) => u.userId != _currentUserId).toList()
+        : previousLikers;
+    
     setState(() {
       _isLiked = !_isLiked;
+      _likesCount = newLikesCount;
+      _sampleLikers = newLikersList;
     });
+    
+    // ✅ OPTIMISTIC UPDATE: Notify parent immediately
+    widget.onLikeChanged?.call(newLikesCount);
+    widget.onLikersUpdated?.call(newLikersList);
     
     try {
       print('[POST ACTIONS] 🔄 Toggling like for postId=${widget.post.id}');
@@ -261,15 +284,16 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
         result = await PostInteractionService.likePost(widget.post.id);
       }
       
-      // Update UI with the exact data from backend
+      // ✅ CONFIRM: Update with exact data from backend
       print('[POST ACTIONS] 📝 Result from API: isLiked=${result['isLiked']}, count=${result['likesCount']}');
       setState(() {
         _isLiked = result['isLiked'] as bool? ?? !previousLikeState;
-        _likesCount = result['likesCount'] as int? ?? previousLikesCount;
+        _likesCount = result['likesCount'] as int? ?? newLikesCount;
       });
       
-      // Pass actual count to parent widget
+      // ✅ CONFIRM: Pass confirmed count and likers to parent
       widget.onLikeChanged?.call(_likesCount);
+
       
       // Also pass updated likers list (already UserProfile objects, not JSON)
       final sampleLikers = result['sampleLikers'] as List? ?? [];
