@@ -1,16 +1,19 @@
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 import '../../services/api_service.dart';
+import '../../services/post_service.dart';
+import '../../state/app_state_manager.dart';
 import 'blocked_users_screen.dart';
 
-class PrivacySettingsScreen extends StatefulWidget {
+class PrivacySettingsScreen extends ConsumerStatefulWidget {
   const PrivacySettingsScreen({super.key});
 
   @override
-  State<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
+  ConsumerState<PrivacySettingsScreen> createState() => _PrivacySettingsScreenState();
 }
 
-class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
+class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
   bool isPrivate = false;
   int? _currentUserId;
 
@@ -165,6 +168,7 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
   }
 
   Future<void> _handleDeleteAccount() async {
+    // First show confirmation dialog
     final confirmed = await showDialog<bool>(
       context: context,
       builder: (context) => AlertDialog(
@@ -188,25 +192,91 @@ class _PrivacySettingsScreenState extends State<PrivacySettingsScreen> {
       ),
     );
 
-    if (confirmed == true) {
-      try {
-        await ApiService.deleteAccount();
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Account deleted successfully')),
-          );
-          // Navigate to login/welcome screen
-          Navigator.of(context).popUntil((route) => route.isFirst);
-        }
-      } catch (e) {
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text('Error deleting account: $e'),
+    if (confirmed != true) return;
+
+    // Show password confirmation dialog
+    final passwordController = TextEditingController();
+    final password = await showDialog<String>(
+      context: context,
+      builder: (context) => AlertDialog(
+        title: const Text('Confirm Password'),
+        content: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const Text('Please enter your password to confirm account deletion:'),
+            const SizedBox(height: 16),
+            TextField(
+              controller: passwordController,
+              obscureText: true,
+              decoration: const InputDecoration(
+                labelText: 'Password',
+                border: OutlineInputBorder(),
+              ),
+            ),
+          ],
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.of(context).pop(null),
+            child: const Text('Cancel'),
+          ),
+          ElevatedButton(
+            onPressed: () => Navigator.of(context).pop(passwordController.text),
+            style: ElevatedButton.styleFrom(
               backgroundColor: Colors.red,
             ),
-          );
-        }
+            child: const Text('Confirm Delete'),
+          ),
+        ],
+      ),
+    );
+
+    if (password == null || password.isEmpty) return;
+
+    // Show loading dialog
+    if (mounted) {
+      showDialog(
+        context: context,
+        barrierDismissible: false,
+        builder: (context) => const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
+    }
+
+    try {
+      await ApiService.deleteAccount(password);
+      
+      if (mounted) {
+        // Get app state notifier
+        final appNotifier = ref.read(appStateProvider.notifier);
+        
+        // Close loading dialog and this screen
+        Navigator.of(context).pop(); // Close loading
+        Navigator.of(context).pop(); // Close privacy settings screen
+        
+        // Clear app state providers
+        ref.read(postProvider.notifier).clearPosts();
+        
+        // Small delay to let screens pop
+        await Future.delayed(const Duration(milliseconds: 100));
+        
+        // Close modal and navigate to welcome screen
+        appNotifier.closeModal();
+        appNotifier.goToGetStarted();
+      }
+    } catch (e) {
+      if (mounted) {
+        // Close loading dialog
+        Navigator.of(context).pop();
+        
+        // Show error message
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(e.toString().replaceAll('Exception: ', '')),
+            backgroundColor: Colors.red,
+          ),
+        );
       }
     }
   }

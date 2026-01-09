@@ -33,7 +33,8 @@ public class SecurityConfig {
                         "/otp/send", "/otp/verify", "/password-reset/**",
                         "/check-availability", "/auth/check-availability",
                         "/error", "/refresh", "/health", "/actuator/**",
-                        "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html"
+                        "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html",
+                        "/account", "/logout"
                 ).permitAll()
                 .anyRequest().authenticated()
                 );

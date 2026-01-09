@@ -32,12 +32,16 @@ public class OtpController {
     @PostMapping("/send-otp")
     public ResponseEntity<?> sendOtp(@Valid @RequestBody OtpRequest request) {
         try {
+            System.out.println("[OTP] Received send-otp request for email: " + request.getEmail());
             otpService.sendOtp(request.getEmail());
             Map<String, Object> response = new HashMap<>();
             response.put("success", true);
             response.put("message", "OTP sent successfully to your email");
+            System.out.println("[OTP] Successfully processed OTP request for: " + request.getEmail());
             return ResponseEntity.ok(response);
         } catch (Exception e) {
+            System.err.println("[OTP] Error sending OTP: " + e.getMessage());
+            e.printStackTrace();
             Map<String, Object> error = new HashMap<>();
             error.put("success", false);
             error.put("message", e.getMessage());
