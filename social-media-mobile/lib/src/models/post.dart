@@ -97,16 +97,17 @@ class Post {
     );
   }
 
-  /// Parse timestamp from backend and convert to local time
-  /// Backend sends LocalDateTime which should be treated as server time
+  /// Parse timestamp from backend (UTC) and convert to local time
+  /// Backend sends UTC timestamps without 'Z' suffix
   static DateTime _parseUtcTimestamp(String timestamp) {
     try {
-      // Parse the timestamp and convert to local time for display
-      if (timestamp.endsWith('Z') || timestamp.contains('+') || timestamp.contains('T') && timestamp.split('T').last.contains('-')) {
+      // If timestamp has timezone info (Z or +/-), parse and convert to local
+      if (timestamp.endsWith('Z') || timestamp.contains('+') || 
+          (timestamp.contains('T') && timestamp.split('T').last.contains('-') && timestamp.split('T').last.length > 8)) {
         return DateTime.parse(timestamp).toLocal();
       }
-      // Otherwise, add 'Z' to indicate it's UTC time from server, then convert to local
-      return DateTime.parse(timestamp + 'Z').toLocal();
+      // Backend sends UTC without 'Z', add it and convert to local
+      return DateTime.parse('${timestamp}Z').toLocal();
     } catch (e) {
       print('Error parsing timestamp: $timestamp, error: $e');
       return DateTime.now();
