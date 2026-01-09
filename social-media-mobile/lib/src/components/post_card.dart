@@ -401,7 +401,21 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                     style: theme.textTheme.titleMedium
                         ?.copyWith(fontWeight: FontWeight.w700)),
                 const SizedBox(height: 2),
-                TimeAgoWidget(timestamp: post.timestamp, style: theme.textTheme.bodySmall),
+                Row(
+                  children: [
+                    TimeAgoWidget(timestamp: post.timestamp, style: theme.textTheme.bodySmall),
+                    // NEW: Show privacy badge for close-friends posts
+                    if (post.visibility == PostVisibility.closeFriends) ...[
+                      const SizedBox(width: 8),
+                      Icon(Icons.people, size: 12, color: theme.hintColor),
+                      const SizedBox(width: 4),
+                      Text(
+                        'Close Friends',
+                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11, color: theme.hintColor),
+                      ),
+                    ],
+                  ],
+                ),
               ],
             ),
           ),
