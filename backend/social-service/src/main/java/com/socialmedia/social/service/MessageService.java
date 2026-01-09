@@ -47,10 +47,18 @@ public class MessageService {
         message.setMediaUrl(request.getMediaUrl());
         message.setClientMessageId(request.getClientMessageId());
         
+        System.out.println("[MessageService] 💾 SAVING MESSAGE:");
+        System.out.println("[MessageService]    ├─ senderId: " + senderId);
+        System.out.println("[MessageService]    ├─ receiverId: " + request.getReceiverId());
+        System.out.println("[MessageService]    ├─ content: " + request.getContent());
+        System.out.println("[MessageService]    └─ mediaUrl: " + request.getMediaUrl());
+        
         // Get sender details for the response
         UserProfile sender = userProfileRepository.findByUserId(senderId).orElse(null);
         
         Message savedMessage = messageRepository.save(message);
+        
+        System.out.println("[MessageService] ✅ MESSAGE SAVED with id=" + savedMessage.getId() + ", mediaUrl=" + savedMessage.getMediaUrl());
         
         MessageResponse response = mapToResponse(savedMessage);
         

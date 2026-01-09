@@ -116,6 +116,7 @@ public class MessageController {
             if (request != null) {
                 System.out.println("[MessageController] Request receiverId: " + request.getReceiverId());
                 System.out.println("[MessageController] Request content: " + request.getContent());
+                System.out.println("[MessageController] Request mediaUrl: " + request.getMediaUrl());
                 System.out.println("[MessageController] Request clientMessageId: " + request.getClientMessageId());
             } else {
                 System.out.println("[MessageController] Request is NULL!");

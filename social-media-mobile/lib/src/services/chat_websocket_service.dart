@@ -948,7 +948,7 @@ class ChatWebSocketService {
     String content, {
     String? mediaUrl,
   }) async {
-    return sendChatMessage(recipientId, content);
+    return sendChatMessage(recipientId, content, mediaUrl: mediaUrl);
   }
   
   /// Send typing start indicator
@@ -1003,7 +1003,7 @@ class ChatWebSocketService {
   /// 5. On success, message transitions to "sent"
   /// 6. When server broadcasts MESSAGE_RECEIVED, transitions to "delivered"
   /// 7. If offline, message queued and auto-retried on reconnect
-  String sendChatMessage(int recipientId, String content) {
+  String sendChatMessage(int recipientId, String content, {String? mediaUrl}) {
     print('\n[SENDER] [ChatWebSocketService] ===== SEND_CHAT_MESSAGE =====');
     print('[SENDER] [ChatWebSocketService] 🔍 DEBUG: recipientId=$recipientId, _currentUserId=$_currentUserId');
     
@@ -1044,7 +1044,7 @@ class ChatWebSocketService {
       senderProfilePic: null,
       recipientId: recipientId,
       content: content,
-      mediaUrl: null,
+      mediaUrl: mediaUrl,
       createdAt: DateTime.now().toUtc(),
       isRead: false,
       status: MessageStatus.sending,
@@ -1066,11 +1066,12 @@ class ChatWebSocketService {
     _messageStates[clientMessageId] = MessageState.sending;
 
     // Queue or send immediately
-    final messageData = {
+    final messageData = <String, dynamic>{
       'clientMessageId': clientMessageId,
       'recipientId': recipientId,
       'content': content,
       'timestamp': DateTime.now().toUtc().toIso8601String(),
+      if (mediaUrl != null) 'mediaUrl': mediaUrl,
     };
 
     if (_isConnected) {
