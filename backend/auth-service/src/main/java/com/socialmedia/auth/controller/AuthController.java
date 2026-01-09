@@ -1,6 +1,8 @@
 package com.socialmedia.auth.controller;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
+import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.web.bind.annotation.DeleteMapping;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
@@ -13,6 +15,8 @@ import org.springframework.web.bind.annotation.RestController;
 import com.socialmedia.auth.dto.AuthResponse;
 import com.socialmedia.auth.dto.LoginRequest;
 import com.socialmedia.auth.dto.RegisterRequest;
+import com.socialmedia.auth.entity.User;
+import com.socialmedia.auth.repository.UserRepository;
 import com.socialmedia.auth.service.AuthService;
 
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,16 +26,23 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import lombok.extern.slf4j.Slf4j;
+import java.util.Map;
 
+@Slf4j
 @RestController
 @RequestMapping("/")
 @Tag(name = "Authentication", description = "User authentication and registration endpoints")
 public class AuthController {
 
     private final AuthService authService;
+    private final UserRepository userRepository;
+    private final PasswordEncoder passwordEncoder;
 
-    public AuthController(AuthService authService) {
+    public AuthController(AuthService authService, UserRepository userRepository, PasswordEncoder passwordEncoder) {
         this.authService = authService;
+        this.userRepository = userRepository;
+        this.passwordEncoder = passwordEncoder;
     }
 
     @Operation(summary = "Register new user", description = "Create a new user account and receive JWT tokens")
@@ -124,18 +135,43 @@ public class AuthController {
         return ResponseEntity.ok(result);
     }
 
-    @Operation(summary = "Delete user account", description = "Delete the authenticated user's account")
+    @Operation(summary = "Delete user account", description = "Delete the user's account with email and password verification")
     @ApiResponses(value = {
-        @ApiResponse(responseCode = "204", description = "Account deleted successfully"),
-        @ApiResponse(responseCode = "403", description = "Forbidden - user not authenticated")
+        @ApiResponse(responseCode = "200", description = "Account deleted successfully"),
+        @ApiResponse(responseCode = "401", description = "Invalid credentials"),
+        @ApiResponse(responseCode = "404", description = "User not found")
     })
     @DeleteMapping("/account")
-    public ResponseEntity<Void> deleteAccount(@RequestHeader("X-User-Id") Long userId) {
+    public ResponseEntity<?> deleteAccount(@RequestBody Map<String, String> request) {
         try {
-            authService.deleteAccount(userId);
-            return ResponseEntity.noContent().build();
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(403).build();
+            log.info("Delete account request received");
+            String email = request.get("email");
+            String password = request.get("password");
+            
+            if (email == null || password == null) {
+                log.warn("Missing email or password in delete request");
+                return ResponseEntity.badRequest()
+                        .body(Map.of("error", "Email and password are required"));
+            }
+            
+            // Verify user credentials before deletion
+            User user = userRepository.findByEmail(email)
+                    .orElseThrow(() -> new RuntimeException("User not found"));
+            
+            if (!passwordEncoder.matches(password, user.getPassword())) {
+                log.warn("Invalid password for user: {}", email);
+                return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
+                        .body(Map.of("error", "Invalid password"));
+            }
+            
+            log.info("Deleting account for user: {}", email);
+            authService.deleteAccount(user.getId());
+            log.info("Account deleted successfully for user: {}", email);
+            return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
+        } catch (Exception e) {
+            log.error("Error deleting account", e);
+            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
+                    .body(Map.of("error", "Failed to delete account: " + e.getMessage()));
         }
     }
 }

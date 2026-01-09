@@ -691,29 +691,38 @@ class ApiService {
   }
 
   /// Delete user account
-  static Future<void> deleteAccount() async {
-    final token = await getToken();
-    if (token == null) throw Exception('Not authenticated');
+  static Future<void> deleteAccount(String password) async {
+    final email = await getEmail();
+    if (email == null) throw Exception('Email not found');
 
     final response = await http.delete(
       Uri.parse('$baseUrl/auth/account'),
       headers: {
-        'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
+      body: jsonEncode({
+        'email': email,
+        'password': password,
+      }),
     );
 
-    if (response.statusCode == 200 || response.statusCode == 204) {
+    if (response.statusCode == 200) {
       // Clear local storage after successful deletion
       await clearSession();
       return;
+    } else if (response.statusCode == 401) {
+      throw Exception('Invalid password');
+    } else if (response.statusCode == 404) {
+      throw Exception('User not found');
     } else {
-      String fallback = 'Failed to delete account';
-      if (response.statusCode == 403) {
-        fallback = 'You do not have permission to delete this account';
+      final body = response.body;
+      try {
+        final json = jsonDecode(body);
+        final message = json['error'] ?? json['message'] ?? 'Failed to delete account';
+        throw Exception(message);
+      } catch (e) {
+        throw Exception('Failed to delete account');
       }
-      final message = _extractErrorMessage(response, fallback);
-      throw Exception(message);
     }
   }
 

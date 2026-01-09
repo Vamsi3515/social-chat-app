@@ -240,7 +240,14 @@ public class EmailService {
     @Async
     public void sendOtpEmail(String toEmail, String otp) {
         if (!mailEnabled) {
-            log.info("Mail disabled; skipping OTP email to {}", toEmail);
+            log.warn("⚠️ EMAIL DISABLED - OTP would be sent to {}: {}", toEmail, otp);
+            System.out.println("\n" + "=".repeat(60));
+            System.out.println("⚠️  EMAIL SERVICE DISABLED");
+            System.out.println("=".repeat(60));
+            System.out.println("OTP for " + toEmail + ": " + otp);
+            System.out.println("To enable email, set: app.mail.enabled=true");
+            System.out.println("And configure SMTP settings in application.properties");
+            System.out.println("=".repeat(60) + "\n");
             return;
         }
         try {
