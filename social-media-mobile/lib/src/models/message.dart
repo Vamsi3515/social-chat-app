@@ -102,13 +102,12 @@ class Message {
     }
 
     // ✅ FIX TIMESTAMP PARSING
-    DateTime parseTimestamp(dynamic ts) {
+    DateTime? parseTimestamp(dynamic ts) {
       if (ts == null) {
-        // ⚠️ If timestamp is null, use CURRENT TIME instead of epoch
-        // This ensures messages sort to the end, not the beginning
-        final now = DateTime.now();
-        print('[MESSAGE] ⚠️ createdAt is null, using current time as fallback: $now');
-        return now;
+        // Return null if timestamp is null - don't use current time as fallback
+        // This allows proper status inference based on readAt being null
+        print('[MESSAGE] ⚠️ Timestamp is null, returning null');
+        return null;
       }
       
       try {
@@ -123,13 +122,12 @@ class Message {
       } catch (e) {
         print('[MESSAGE] ❌ Failed to parse timestamp "$ts": $e');
       }
-      // Fallback to current time if parsing fails
-      final now = DateTime.now();
-      print('[MESSAGE] ⚠️ Timestamp parsing failed, using current time: $now');
-      return now;
+      // Return null if parsing fails - don't fallback to current time
+      print('[MESSAGE] ⚠️ Timestamp parsing failed, returning null');
+      return null;
     }
 
-    final createdAtParsed = parseTimestamp(json['createdAt']);
+    final createdAtParsed = parseTimestamp(json['createdAt']) ?? DateTime.now();
     final readAtParsed = parseTimestamp(json['readAt'] ?? json['read_at']);
 
     return Message(
@@ -144,7 +142,7 @@ class Message {
       status: status,
       createdAt: createdAtParsed,
       isRead: json['isRead'] as bool? ?? false,
-      readAt: readAtParsed.year != 1970 ? readAtParsed : null,
+      readAt: readAtParsed,  // Now properly null if not in JSON
     );
   }
 

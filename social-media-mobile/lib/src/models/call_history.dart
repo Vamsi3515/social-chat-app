@@ -44,10 +44,14 @@ class CallHistory {
       print('[CallHistory] ⚠️ WARNING: Invalid ID found in response: $json');
     }
 
+    // Parse initiator and receiver - backend returns as fromUserId/toUserId
+    final initiatorId = json['initiatorId'] as int? ?? json['fromUserId'] as int? ?? 0;
+    final receiverId = json['receiverId'] as int? ?? json['toUserId'] as int? ?? 0;
+
     return CallHistory(
       id: id,
-      initiatorId: json['initiatorId'] as int? ?? 0,
-      receiverId: json['receiverId'] as int? ?? 0,
+      initiatorId: initiatorId,
+      receiverId: receiverId,
       type: callTypeEnum,
       status: statusEnum,
       duration: json['duration'] is int ? json['duration'] as int : (json['duration'] == null ? 0 : int.tryParse(json['duration'].toString()) ?? 0),
@@ -68,18 +72,30 @@ class CallHistory {
       return statusInput;
     }
     
-    // Convert to string and uppercase
-    String statusStr = statusInput.toString().toUpperCase();
+    // Convert to string and uppercase, handle backend's enum format
+    String statusStr = statusInput.toString().toUpperCase().trim();
+    
+    // Handle enum-like strings from backend (e.g., "CallStatus.rejected")
+    if (statusStr.contains('.')) {
+      statusStr = statusStr.split('.').last;
+    }
+    
     print('[CallHistory] 🔍 Parsing status from: "$statusInput" → "$statusStr"');
     
     switch (statusStr) {
       case 'ACCEPTED':
+        print('[CallHistory] ✅ Parsed as ACCEPTED');
         return CallStatus.accepted;
+      case 'REJECTED':
       case 'DECLINED':
+        print('[CallHistory] ✅ Parsed as DECLINED (from $statusStr)');
         return CallStatus.declined;
       case 'ENDED':
+        print('[CallHistory] ✅ Parsed as ENDED');
         return CallStatus.ended;
       case 'INITIATED':
+        print('[CallHistory] ✅ Parsed as INITIATED');
+        return CallStatus.initiated;
       default:
         print('[CallHistory] ⚠️ Unknown status "$statusStr", defaulting to INITIATED');
         return CallStatus.initiated;
