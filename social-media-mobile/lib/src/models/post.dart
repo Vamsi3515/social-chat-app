@@ -97,19 +97,19 @@ class Post {
     );
   }
 
-  /// Parse timestamp from backend as UTC
-  /// Backend sends LocalDateTime without timezone, which is in UTC
+  /// Parse timestamp from backend and convert to local time
+  /// Backend sends LocalDateTime which should be treated as server time
   static DateTime _parseUtcTimestamp(String timestamp) {
     try {
-      // If timestamp already has 'Z' or timezone info, parse normally
+      // Parse the timestamp and convert to local time for display
       if (timestamp.endsWith('Z') || timestamp.contains('+') || timestamp.contains('T') && timestamp.split('T').last.contains('-')) {
-        return DateTime.parse(timestamp).toUtc();
+        return DateTime.parse(timestamp).toLocal();
       }
-      // Otherwise, add 'Z' to indicate it's UTC time
-      return DateTime.parse(timestamp + 'Z');
+      // Otherwise, add 'Z' to indicate it's UTC time from server, then convert to local
+      return DateTime.parse(timestamp + 'Z').toLocal();
     } catch (e) {
       print('Error parsing timestamp: $timestamp, error: $e');
-      return DateTime.now().toUtc();
+      return DateTime.now();
     }
   }
 }
