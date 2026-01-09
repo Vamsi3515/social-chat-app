@@ -3,6 +3,7 @@ package com.socialmedia.social.service;
 import com.socialmedia.social.dto.FollowerResponse;
 import com.socialmedia.social.dto.FollowerStatsResponse;
 import com.socialmedia.social.entity.Follower;
+import com.socialmedia.social.entity.UserProfile;
 import com.socialmedia.social.repository.FollowerRepository;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -19,9 +20,38 @@ public class FollowerService {
     private final FollowerRepository followerRepository;
     private final BlockService blockService;
     private final NotificationService notificationService;
+    private final UserProfileService userProfileService;
     
     @Transactional
     public void followUser(Long followerId, Long followingId) {
+        if (followerId.equals(followingId)) {
+            throw new IllegalArgumentException("Cannot follow yourself");
+        }
+        
+        if (blockService.isEitherBlocked(followerId, followingId)) {
+            throw new IllegalArgumentException("Cannot follow this user due to block");
+        }
+        
+        if (followerRepository.existsByFollowerIdAndFollowingId(followerId, followingId)) {
+            throw new IllegalArgumentException("Already following this user");
+        }
+        
+        // Check if target user has a private account
+        UserProfile targetProfile = userProfileService.getUserProfileById(followingId);
+        if (targetProfile != null && Boolean.TRUE.equals(targetProfile.getIsPrivate())) {
+            throw new IllegalArgumentException("Cannot follow a private account directly. Please send a follow request instead.");
+        }
+        
+        // Create the follower relationship
+        createFollowerRelationship(followerId, followingId);
+    }
+    
+    /**
+     * Internal method to create a follower relationship without privacy checks.
+     * Used by FollowRequestService when accepting a follow request.
+     */
+    @Transactional
+    public void createFollowerRelationship(Long followerId, Long followingId) {
         if (followerId.equals(followingId)) {
             throw new IllegalArgumentException("Cannot follow yourself");
         }

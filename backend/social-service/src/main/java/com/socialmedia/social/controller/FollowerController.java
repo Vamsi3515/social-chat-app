@@ -41,13 +41,19 @@ public class FollowerController {
             @Parameter(description = "ID of the user to follow") @PathVariable Long userId,
             @Parameter(hidden = true) @RequestAttribute("userId") Long followerId) {
         
-        followerService.followUser(followerId, userId);
-        
-        Map<String, String> response = new HashMap<>();
-        response.put("message", "Successfully followed user");
-        response.put("followingUserId", userId.toString());
-        
-        return ResponseEntity.ok(response);
+        try {
+            followerService.followUser(followerId, userId);
+            
+            Map<String, String> response = new HashMap<>();
+            response.put("message", "Successfully followed user");
+            response.put("followingUserId", userId.toString());
+            
+            return ResponseEntity.ok(response);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> errorResponse = new HashMap<>();
+            errorResponse.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(errorResponse);
+        }
     }
     
     @DeleteMapping("/{userId}")

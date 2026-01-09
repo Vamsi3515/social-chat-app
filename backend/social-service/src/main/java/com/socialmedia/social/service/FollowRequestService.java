@@ -80,7 +80,8 @@ public class FollowRequestService {
         }
 
         Long requesterId = fr.getRequesterId();
-        followerService.followUser(requesterId, targetId);
+        // Use createFollowerRelationship to bypass privacy checks since request was already approved
+        followerService.createFollowerRelationship(requesterId, targetId);
         followRequestRepository.delete(fr);
 
         // Send notification to the requester (who sent the follow request)

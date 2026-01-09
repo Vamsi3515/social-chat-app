@@ -129,6 +129,14 @@ public class UserProfileService {
         return mapToResponseWithStats(profile, requestingUserId);
     }
 
+    @Transactional(readOnly = true)
+    public UserProfile getUserProfileById(Long userId) {
+        if (userId == null || userId <= 0) {
+            return null;
+        }
+        return userProfileRepository.findByUserId(userId).orElse(null);
+    }
+
     @Transactional
     public UserProfileResponse initializeProfile(Long userId) {
         // Check if profile already exists

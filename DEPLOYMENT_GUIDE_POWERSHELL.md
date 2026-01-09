@@ -165,8 +165,8 @@ From your **local PowerShell**:
 # Build and deploy social-service
 cd "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\social-service"
 .\build.bat
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\social-service-1.0.0.jar" ec2-user@3.215.183.220:~
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "sudo systemctl stop social-service && sudo cp social-service-1.0.0.jar /opt/social-service/social-service.jar && sudo systemctl start social-service"
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\social-service-1.0.0.jar" ec2-user@3.215.183.220:/home/ec2-user/social-service.jar
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "sudo systemctl stop social-service && sudo cp /home/ec2-user/social-service.jar /opt/social-service/social-service.jar && sudo systemctl start social-service"
 ```
 
 ## 5. Verify Deployment
