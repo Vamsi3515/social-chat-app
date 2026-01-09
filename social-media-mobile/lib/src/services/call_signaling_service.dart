@@ -222,4 +222,26 @@ class CallSignalingService {
       print('[CallSignalingService] ❌ Failed to log call: $e');
     }
   }
+
+  // Log call end with duration
+  Future<void> updateCallEnded({
+    required int fromUserId,
+    required int toUserId,
+    required String channelName,
+    required bool isVideo,
+    required int durationSeconds,
+  }) async {
+    try {
+      await CallApi.logCall({
+        'fromUserId': fromUserId,
+        'toUserId': toUserId,
+        'channelName': channelName,
+        'isVideo': isVideo,
+        'durationSeconds': durationSeconds,
+      });
+      print('[CallSignalingService] ✅ Call ended logged: fromUserId=$fromUserId toUserId=$toUserId duration=${durationSeconds}s');
+    } catch (e) {
+      print('[CallSignalingService] ❌ Failed to log call end: $e');
+    }
+  }
 }

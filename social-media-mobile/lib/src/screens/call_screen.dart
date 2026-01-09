@@ -232,12 +232,28 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
 
   Future<void> _endCall() async {
     _callTimer?.stop();
+    
+    // Calculate call duration in seconds
+    final durationSeconds = _callTimer?.elapsedMilliseconds ?? 0 ~/ 1000;
+    
     try {
+      // Send end signal to other user
       CallSignalingService().sendCallEnd(
           fromUserId: _myUserId,
           toUserId: widget.otherUserId,
           channelName: widget.channelName);
-    } catch (_) {}
+      
+      // Log the call end with duration immediately
+      await CallSignalingService().updateCallEnded(
+        fromUserId: _myUserId,
+        toUserId: widget.otherUserId,
+        channelName: widget.channelName,
+        isVideo: widget.isVideo,
+        durationSeconds: durationSeconds,
+      );
+    } catch (e) {
+      print('[CallScreen] ❌ Error ending call: $e');
+    }
 
     // Update global state only; UI will react to CallStateManager changes.
     try {

@@ -405,7 +405,7 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                   children: [
                     TimeAgoWidget(timestamp: post.timestamp, style: theme.textTheme.bodySmall),
                     // NEW: Show privacy badge for close-friends posts
-                    if (post.visibility == PostVisibility.closeFriends) ...[
+                    if (false) ...[  // Privacy feature pending backend implementation
                       const SizedBox(width: 8),
                       Icon(Icons.people, size: 12, color: theme.hintColor),
                       const SizedBox(width: 4),
