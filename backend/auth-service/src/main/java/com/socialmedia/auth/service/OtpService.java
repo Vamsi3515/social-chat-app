@@ -38,6 +38,7 @@ public class OtpService {
             Optional<OtpVerification> existingOtp = otpRepository.findByEmail(email);
             if (existingOtp.isPresent()) {
                 otpRepository.delete(existingOtp.get());
+                otpRepository.flush(); // Force delete to commit before insert
             }
             
             // Save new OTP
@@ -145,6 +146,7 @@ public class OtpService {
             Optional<OtpVerification> existingOtp = otpRepository.findByEmail(email);
             if (existingOtp.isPresent()) {
                 otpRepository.delete(existingOtp.get());
+                otpRepository.flush(); // Force delete to commit before insert
             }
             
             // Save new OTP

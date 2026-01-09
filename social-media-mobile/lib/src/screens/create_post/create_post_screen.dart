@@ -260,7 +260,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
         : (_selected.isNotEmpty && !_uploading);
 
     void _handleBack() {
-      Navigator.pop(context);
+      // Check if we can pop (opened via Navigator.push)
+      if (Navigator.of(context).canPop()) {
+        Navigator.of(context).pop();
+      } else {
+        // Opened as modal, close the modal
+        ref.read(appStateProvider.notifier).closeModal();
+      }
     }
 
     return PopScope(
