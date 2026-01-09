@@ -1,6 +1,8 @@
 package com.socialmedia.auth.client;
 
 import org.springframework.cloud.openfeign.FeignClient;
+import org.springframework.web.bind.annotation.DeleteMapping;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 
@@ -9,6 +11,9 @@ public interface SocialServiceClient {
     
     @PostMapping("/profiles/create")
     void createUserProfile(@RequestBody CreateProfileRequest request);
+    
+    @DeleteMapping("/profiles/user/{userId}")
+    void deleteUserProfile(@PathVariable("userId") Long userId);
     
     class CreateProfileRequest {
         public Long userId;

@@ -298,14 +298,22 @@ public class UserProfileService {
         response.setEmail(profile.getEmail());
         response.setBio(profile.getBio());
         
-        // Convert S3 keys to full URLs
+        // Convert S3 keys to full URLs (only if not already full URLs)
         if (profile.getProfilePictureUrl() != null && !profile.getProfilePictureUrl().isEmpty()) {
-            response.setProfilePictureUrl(String.format("https://%s.s3.%s.amazonaws.com/%s", 
-                bucketName, region, profile.getProfilePictureUrl()));
+            String profilePicUrl = profile.getProfilePictureUrl();
+            if (!profilePicUrl.startsWith("http://") && !profilePicUrl.startsWith("https://")) {
+                profilePicUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                    bucketName, region, profilePicUrl);
+            }
+            response.setProfilePictureUrl(profilePicUrl);
         }
         if (profile.getCoverPhotoUrl() != null && !profile.getCoverPhotoUrl().isEmpty()) {
-            response.setCoverPhotoUrl(String.format("https://%s.s3.%s.amazonaws.com/%s", 
-                bucketName, region, profile.getCoverPhotoUrl()));
+            String coverPhotoUrl = profile.getCoverPhotoUrl();
+            if (!coverPhotoUrl.startsWith("http://") && !coverPhotoUrl.startsWith("https://")) {
+                coverPhotoUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                    bucketName, region, coverPhotoUrl);
+            }
+            response.setCoverPhotoUrl(coverPhotoUrl);
         }
         
         response.setLocation(profile.getLocation());
@@ -347,7 +355,18 @@ public class UserProfileService {
         result.setUsername(profile.getUsername());
         result.setFullName(profile.getFullName());
         result.setBio(profile.getBio());
-        result.setProfilePictureUrl(profile.getProfilePictureUrl());
+        
+        // Construct full S3 URL for profile picture
+        String profilePictureUrl = profile.getProfilePictureUrl();
+        if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+            // Only construct URL if it's not already a full URL
+            if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                    bucketName, region, profilePictureUrl);
+            }
+        }
+        result.setProfilePictureUrl(profilePictureUrl);
+        
         result.setIsPrivate(profile.getIsPrivate());
         result.setIsVerified(profile.getIsVerified());
         
@@ -403,4 +422,37 @@ public class UserProfileService {
     public Boolean isUserOnline(Long userId) {
         UserProfile profile = userProfileRepository.findByUserId(userId).orElse(null);
         return profile != null && profile.getIsOnline();
-    }}
+    }
+    
+    @Transactional
+    public void deleteUserProfile(Long userId) {
+        System.out.println("\n===== DELETE USER PROFILE =====");
+        System.out.println("Deleting profile for user ID: " + userId);
+        
+        try {
+            UserProfile profile = userProfileRepository.findByUserId(userId)
+                .orElseThrow(() -> new RuntimeException("Profile not found for user: " + userId));
+            
+            // Delete all posts by this user (cascade will handle likes, comments, etc.)
+            System.out.println("Deleting posts for user: " + userId);
+            postRepository.deleteByUserProfileId(profile.getId());
+            
+            // Delete all follower relationships (both following and followers)
+            System.out.println("Deleting follower relationships for user: " + userId);
+            followerRepository.deleteByFollowerIdOrFollowingId(userId, userId);
+            
+            // Note: Messages, blocked users, follow requests, etc. will be handled by DB cascade
+            // or need to be deleted by their respective services if needed
+            
+            // Finally delete the profile
+            System.out.println("Deleting user profile: " + userId);
+            userProfileRepository.delete(profile);
+            
+            System.out.println("Successfully deleted user profile: " + userId);
+        } catch (Exception e) {
+            System.err.println("Error deleting user profile: " + e.getMessage());
+            e.printStackTrace();
+            throw new RuntimeException("Failed to delete user profile: " + e.getMessage());
+        }
+    }
+}

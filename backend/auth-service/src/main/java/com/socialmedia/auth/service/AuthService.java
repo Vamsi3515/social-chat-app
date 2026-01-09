@@ -368,4 +368,34 @@ public class AuthService {
      */
     public boolean usernameExists(String username) {
         return userRepository.existsByUsername(username);
-    }}
+    }
+    
+    /**
+     * Delete user account
+     */
+    @Transactional
+    public void deleteAccount(Long userId) {
+        User user = userRepository.findById(userId)
+                .orElseThrow(() -> new RuntimeException("User not found"));
+        
+        logger.info("Deleting account for user ID: {}", userId);
+        
+        // Delete user data from social service
+        try {
+            socialServiceClient.deleteUserProfile(userId);
+            logger.info("Deleted user profile from social service for user ID: {}", userId);
+        } catch (Exception e) {
+            logger.warn("Failed to delete user profile from social service: {}", e.getMessage());
+            // Continue with auth service deletion even if social service fails
+        }
+        
+        // Delete user from auth database
+        userRepository.delete(user);
+        
+        // Clear refresh tokens from Redis
+        String refreshTokenKey = "refresh_token:" + userId;
+        redisTemplate.delete(refreshTokenKey);
+        
+        logger.info("Successfully deleted account for user ID: {}", userId);
+    }
+}

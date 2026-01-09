@@ -24,6 +24,10 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Long countByUserId(Long userId);
     
     @Modifying
+    @Query("DELETE FROM Post p WHERE p.userId = :userId")
+    void deleteByUserProfileId(@Param("userId") Long userId);
+    
+    @Modifying
     @Query("UPDATE Post p SET p.likesCount = p.likesCount + 1 WHERE p.id = :postId")
     void incrementLikesCount(@Param("postId") Long postId);
     

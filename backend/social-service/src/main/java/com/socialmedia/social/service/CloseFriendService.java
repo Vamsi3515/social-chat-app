@@ -6,6 +6,7 @@ import com.socialmedia.social.repository.CloseFriendRepository;
 import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
@@ -19,6 +20,12 @@ public class CloseFriendService {
 
     private final CloseFriendRepository closeFriendRepository;
     private final UserProfileRepository userProfileRepository;
+    
+    @Value("${aws.s3.bucket-name}")
+    private String bucketName;
+
+    @Value("${aws.s3.region}")
+    private String region;
 
     /**
      * Get all close friends of the authenticated user
@@ -38,7 +45,18 @@ public class CloseFriendService {
                 response.setUsername(profile.getUsername());
                 response.setFullName(profile.getFullName());
                 response.setBio(profile.getBio());
-                response.setProfilePictureUrl(profile.getProfilePictureUrl());
+                
+                // Construct full S3 URL for profile picture
+                String profilePictureUrl = profile.getProfilePictureUrl();
+                if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+                    // Only construct URL if it's not already a full URL
+                    if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                        profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                            bucketName, region, profilePictureUrl);
+                    }
+                }
+                response.setProfilePictureUrl(profilePictureUrl);
+                
                 response.setIsPrivate(profile.getIsPrivate());
                 response.setIsVerified(profile.getIsVerified());
                 return response;

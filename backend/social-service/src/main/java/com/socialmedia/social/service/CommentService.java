@@ -11,6 +11,7 @@ import com.socialmedia.social.repository.LikeRepository;
 import com.socialmedia.social.repository.PostRepository;
 import com.socialmedia.social.repository.UserProfileRepository;
 import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
@@ -28,6 +29,12 @@ public class CommentService {
     private final LikeRepository likeRepository;
     private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
+    
+    @Value("${aws.s3.bucket-name}")
+    private String bucketName;
+
+    @Value("${aws.s3.region}")
+    private String region;
 
     @Transactional
     public CommentResponse createComment(CommentRequest request, Long userId) {
@@ -111,7 +118,17 @@ public class CommentService {
             response.setAuthorName(userProfile.getFullName() != null && !userProfile.getFullName().isEmpty() 
                 ? userProfile.getFullName() 
                 : userProfile.getUsername());
-            response.setAuthorProfilePictureUrl(userProfile.getProfilePictureUrl());
+            
+            // Construct full S3 URL for profile picture
+            String profilePictureUrl = userProfile.getProfilePictureUrl();
+            if (profilePictureUrl != null && !profilePictureUrl.isEmpty()) {
+                // Only construct URL if it's not already a full URL
+                if (!profilePictureUrl.startsWith("http://") && !profilePictureUrl.startsWith("https://")) {
+                    profilePictureUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                        bucketName, region, profilePictureUrl);
+                }
+            }
+            response.setAuthorProfilePictureUrl(profilePictureUrl);
         });
         
         if (userId != null) {

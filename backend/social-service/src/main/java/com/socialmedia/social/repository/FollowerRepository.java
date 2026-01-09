@@ -34,6 +34,8 @@ public interface FollowerRepository extends JpaRepository<Follower, Long> {
     
     void deleteByFollowerIdAndFollowingId(Long followerId, Long followingId);
     
+    void deleteByFollowerIdOrFollowingId(Long followerId, Long followingId);
+    
     @Query("SELECT f FROM Follower f WHERE f.followerId = :userId AND " +
            "EXISTS (SELECT f2 FROM Follower f2 WHERE f2.followerId = f.followingId AND f2.followingId = :userId)")
     Page<Follower> findMutualFollowers(@Param("userId") Long userId, Pageable pageable);

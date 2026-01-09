@@ -234,4 +234,18 @@ public class UserProfileController {
         UserProfileResponse profile = userProfileService.initializeProfile(userId);
         return ResponseEntity.ok(profile);
     }
+    
+    @DeleteMapping("/user/{userId}")
+    @Operation(
+        summary = "Delete user profile",
+        description = "Delete a user's profile and all associated data (called by auth-service during account deletion)"
+    )
+    @ApiResponses({
+        @ApiResponse(responseCode = "204", description = "Profile deleted successfully"),
+        @ApiResponse(responseCode = "404", description = "Profile not found")
+    })
+    public ResponseEntity<Void> deleteUserProfile(@PathVariable Long userId) {
+        userProfileService.deleteUserProfile(userId);
+        return ResponseEntity.noContent().build();
+    }
 }

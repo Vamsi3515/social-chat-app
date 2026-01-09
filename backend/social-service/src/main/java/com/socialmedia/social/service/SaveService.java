@@ -81,9 +81,16 @@ public class SaveService {
         response.setUserId(post.getUserId());
         response.setContent(post.getContent());
         
-        // Convert S3 keys to full URLs
+        // Convert S3 keys to full URLs (only if not already full URLs)
         List<String> fullImageUrls = post.getImageUrls().stream()
-            .map(key -> String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key))
+            .map(key -> {
+                // If already a full URL, return as is
+                if (key.startsWith("http://") || key.startsWith("https://")) {
+                    return key;
+                }
+                // Otherwise construct the full URL
+                return String.format("https://%s.s3.%s.amazonaws.com/%s", bucketName, region, key);
+            })
             .collect(Collectors.toList());
         response.setImageUrls(fullImageUrls);
         
