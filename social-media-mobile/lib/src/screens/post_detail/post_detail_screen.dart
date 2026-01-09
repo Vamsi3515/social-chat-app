@@ -335,13 +335,16 @@ class _PostDetailMenuState extends ConsumerState<_PostDetailMenu> {
       onSelected: (value) async {
         final isAuthor = _currentUserId != null && _currentUserId == post.userId;
         if (value == 'edit' && isAuthor) {
-                try {
-                  context.push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
-                } catch (_) {
-                  try {
-                    GoRouter.of(context).push('/create', extra: {'editingPostId': post.id, 'initialContent': post.content});
-                  } catch (_) {}
-                }
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => CreatePostScreen(
+                editingPostId: post.id,
+                initialContent: post.content,
+                initialImageUrls: post.imageUrls,
+              ),
+            ),
+          );
           return;
         }
         if (value == 'delete' && isAuthor) {

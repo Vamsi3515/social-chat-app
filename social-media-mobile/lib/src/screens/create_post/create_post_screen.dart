@@ -18,7 +18,13 @@ import '../../state/app_state_manager.dart';
 class CreatePostScreen extends ConsumerStatefulWidget {
   final int? editingPostId;
   final String? initialContent;
-  const CreatePostScreen({super.key, this.editingPostId, this.initialContent});
+  final List<String>? initialImageUrls; // Add this to pass existing media URLs
+  const CreatePostScreen({
+    super.key, 
+    this.editingPostId, 
+    this.initialContent,
+    this.initialImageUrls,
+  });
 
   @override
   ConsumerState<CreatePostScreen> createState() => _CreatePostScreenState();
@@ -32,6 +38,9 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
   bool _uploading = false;
   double _progress = 0.0;
   List<UserSearch> _taggedUsers = [];
+  
+  // Track existing media URLs (for editing)
+  List<String> _existingMediaUrls = [];
   
   // User profile data
   String _fullName = '';
@@ -48,6 +57,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
     super.initState();
     if (widget.initialContent != null) {
       _controller.text = widget.initialContent!;
+    }
+    // Load existing media URLs for editing
+    if (widget.initialImageUrls != null) {
+      _existingMediaUrls = List.from(widget.initialImageUrls!);
     }
     _loadUserProfile();
   }
@@ -131,9 +144,18 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
 
   Future<void> _post() async {
     final content = _controller.text.trim();
-    if (_selected.isEmpty) {
+    
+    // For editing, allow posting if there's existing media (even after deletions)
+    // For new posts, require at least one media
+    if (widget.editingPostId == null && _selected.isEmpty) {
       Fluttertoast.showToast(
           msg: 'Please attach at least one photo or video to post');
+      return;
+    }
+    
+    if (widget.editingPostId != null && _selected.isEmpty && _existingMediaUrls.isEmpty) {
+      Fluttertoast.showToast(
+          msg: 'Post must have at least one media item');
       return;
     }
 
@@ -172,8 +194,16 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
     try {
       final actorName = await ApiService.getFullName() ?? 'Someone';
       if (widget.editingPostId != null) {
-        await ref.read(postProvider.notifier).editPost(widget.editingPostId!,
-            content: content, imageUrls: uploadedUrls);
+        // For editing, use newly uploaded media OR keep existing if no new media
+        final List<String> finalUrls = uploadedUrls.isNotEmpty 
+            ? uploadedUrls  // Use new media (replaces old)
+            : _existingMediaUrls; // Keep existing media if no new uploads
+        
+        await ref.read(postProvider.notifier).editPost(
+          widget.editingPostId!,
+          content: content,
+          imageUrls: finalUrls,
+        );
       } else {
         final currentUserId = await ApiService.getUserId();
         final filteredTaggedUserIds = _taggedUsers
@@ -188,10 +218,20 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
             );
       }
       success = true;
-      Fluttertoast.showToast(msg: 'Posted successfully');
+      Fluttertoast.showToast(msg: widget.editingPostId != null ? 'Post updated successfully' : 'Posted successfully');
       if (mounted) {
-        // Use closeModal instead of Navigator.pop to prevent black screen
-        ref.read(appStateProvider.notifier).closeModal();
+        // If editing, navigate back to previous screen then go to home
+        if (widget.editingPostId != null) {
+          Navigator.of(context).popUntil((route) => route.isFirst);
+          ref.read(appStateProvider.notifier).goToHomeTab();
+        } else {
+          // For new posts, just close the modal/screen
+          if (Navigator.of(context).canPop()) {
+            Navigator.of(context).pop();
+          } else {
+            ref.read(appStateProvider.notifier).closeModal();
+          }
+        }
       }
     } catch (e) {
       Fluttertoast.showToast(msg: 'Failed to post: $e');
@@ -213,19 +253,18 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
     final primary = theme.colorScheme.primary;
-    final canPost = _selected.isNotEmpty && !_uploading;
+    // For editing, allow posting if there's existing media or new media
+    // For new posts, require new media
+    final canPost = widget.editingPostId != null 
+        ? (!_uploading && (_existingMediaUrls.isNotEmpty || _selected.isNotEmpty))
+        : (_selected.isNotEmpty && !_uploading);
 
     void _handleBack() {
-      ref.read(appStateProvider.notifier).closeModal();
+      Navigator.pop(context);
     }
 
     return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, result) {
-        if (!didPop) {
-          _handleBack();
-        }
-      },
+      canPop: true,
       child: Scaffold(
         appBar: PreferredSize(
           preferredSize: const Size.fromHeight(kToolbarHeight),
@@ -243,9 +282,13 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                   const SizedBox(width: 8),
                   Expanded(
                     child: Center(
-                      child: Text('Create Post',
-                          style: TextStyle(
-                              color: primary, fontWeight: FontWeight.w700)),
+                      child: Text(
+                        widget.editingPostId != null ? 'Edit Post' : 'Create Post',
+                        style: TextStyle(
+                          color: primary, 
+                          fontWeight: FontWeight.w700
+                        )
+                      ),
                     ),
                   ),
                   Padding(
@@ -341,7 +384,113 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                 ),
                 const SizedBox(height: 12),
 
+                // Display existing media when editing
+                if (widget.editingPostId != null && _existingMediaUrls.isNotEmpty)
+                  Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Text(
+                        'Current Media',
+                        style: TextStyle(
+                          fontWeight: FontWeight.w600,
+                          color: theme.textTheme.bodyLarge?.color,
+                        ),
+                      ),
+                      const SizedBox(height: 8),
+                      SizedBox(
+                        height: 120,
+                        child: ListView.builder(
+                          scrollDirection: Axis.horizontal,
+                          itemCount: _existingMediaUrls.length,
+                          itemBuilder: (context, index) {
+                            final url = _existingMediaUrls[index];
+                            final isVideo = url.toLowerCase().endsWith('.mp4') ||
+                                url.toLowerCase().endsWith('.mov') ||
+                                url.toLowerCase().endsWith('.webm');
+                            
+                            return Container(
+                              width: 120,
+                              margin: const EdgeInsets.only(right: 8),
+                              child: Stack(
+                                children: [
+                                  Container(
+                                    decoration: BoxDecoration(
+                                      borderRadius: BorderRadius.circular(8),
+                                      border: Border.all(color: Colors.grey.shade300),
+                                    ),
+                                    child: ClipRRect(
+                                      borderRadius: BorderRadius.circular(8),
+                                      child: isVideo
+                                          ? Container(
+                                              color: Colors.black,
+                                              child: const Center(
+                                                child: Icon(
+                                                  Icons.play_circle_filled,
+                                                  color: Colors.white,
+                                                  size: 40,
+                                                ),
+                                              ),
+                                            )
+                                          : Image.network(
+                                              url,
+                                              fit: BoxFit.cover,
+                                              errorBuilder: (context, error, stackTrace) {
+                                                return Container(
+                                                  color: Colors.grey.shade200,
+                                                  child: const Center(
+                                                    child: Icon(Icons.broken_image),
+                                                  ),
+                                                );
+                                              },
+                                            ),
+                                    ),
+                                  ),
+                                  // Delete button
+                                  Positioned(
+                                    top: 4,
+                                    right: 4,
+                                    child: GestureDetector(
+                                      onTap: () {
+                                        setState(() {
+                                          _existingMediaUrls.removeAt(index);
+                                        });
+                                      },
+                                      child: Container(
+                                        padding: const EdgeInsets.all(4),
+                                        decoration: BoxDecoration(
+                                          color: Colors.red,
+                                          shape: BoxShape.circle,
+                                        ),
+                                        child: const Icon(
+                                          Icons.close,
+                                          color: Colors.white,
+                                          size: 16,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ],
+                              ),
+                            );
+                          },
+                        ),
+                      ),
+                      const SizedBox(height: 12),
+                    ],
+                  ),
+
                 // Media area
+                if (widget.editingPostId != null && _existingMediaUrls.isNotEmpty)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: 8),
+                    child: Text(
+                      'Upload New Media (Replaces Current)',
+                      style: TextStyle(
+                        fontWeight: FontWeight.w600,
+                        color: theme.textTheme.bodyLarge?.color,
+                      ),
+                    ),
+                  ),
                 GestureDetector(
                   onTap: _openPickerSheet,
                   child: DottedBox(

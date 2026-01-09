@@ -159,11 +159,8 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         snack.showSnackBar(const SnackBar(content: Text('Profile updated successfully')));
-        Navigator.of(context).pop({
-          'fullName': _fullNameCtrl.text.trim(),
-          'username': _usernameCtrl.text.trim(),
-          'bio': _bioCtrl.text.trim(),
-        });
+        // Return true to trigger profile screen refresh
+        Navigator.of(context).pop(true);
       }
     } catch (e) {
       if (mounted) {

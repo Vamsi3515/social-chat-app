@@ -1,9 +1,10 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:go_router/go_router.dart';
 import '../../models/post.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
+import '../followers_list_screen.dart';
+import '../post_detail/post_detail_screen.dart';
 
 class UserProfileScreen extends ConsumerStatefulWidget {
   final int userId;
@@ -467,11 +468,35 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
                             Row(
                               mainAxisAlignment: MainAxisAlignment.spaceEvenly,
                               children: [
-                                _buildStat(_postsCount.toString(), 'Posts'),
-                                _buildStat(
-                                    _followersCount.toString(), 'Followers'),
-                                _buildStat(
-                                    _followingCount.toString(), 'Following'),
+                                _buildStat(_postsCount.toString(), 'Posts', null),
+                                _buildStat(_followersCount.toString(), 'Followers', () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FollowersListScreen(
+                                        userId: widget.userId,
+                                        title: 'Followers',
+                                        isFollowing: true,
+                                      ),
+                                    ),
+                                  );
+                                  // Refresh profile after returning
+                                  await _loadUserProfile();
+                                }),
+                                _buildStat(_followingCount.toString(), 'Following', () async {
+                                  await Navigator.push(
+                                    context,
+                                    MaterialPageRoute(
+                                      builder: (context) => FollowersListScreen(
+                                        userId: widget.userId,
+                                        title: 'Following',
+                                        isFollowing: false,
+                                      ),
+                                    ),
+                                  );
+                                  // Refresh profile after returning
+                                  await _loadUserProfile();
+                                }),
                               ],
                             ),
                             const SizedBox(height: 18),
@@ -618,18 +643,28 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     );
   }
 
-  Widget _buildStat(String value, String label) {
-    return Column(
-      mainAxisSize: MainAxisSize.min,
-      children: [
-        Text(value,
-            style: const TextStyle(
-                color: Colors.green,
-                fontSize: 18,
-                fontWeight: FontWeight.w800)),
-        const SizedBox(height: 6),
-        Text(label, style: const TextStyle(color: Colors.grey, fontSize: 12)),
-      ],
+  Widget _buildStat(String value, String label, VoidCallback? onTap) {
+    return GestureDetector(
+      onTap: onTap,
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            Text(value,
+                style: const TextStyle(
+                    color: Colors.green,
+                    fontSize: 18,
+                    fontWeight: FontWeight.w800)),
+            const SizedBox(height: 6),
+            Text(label, 
+                style: TextStyle(
+                  color: onTap != null ? Colors.green : Colors.grey, 
+                  fontSize: 12
+                )),
+          ],
+        ),
+      ),
     );
   }
 
@@ -645,7 +680,12 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
       borderRadius: BorderRadius.circular(12),
       child: GestureDetector(
         onTap: () {
-          // TODO: Navigate to post detail
+          Navigator.push(
+            context,
+            MaterialPageRoute(
+              builder: (context) => PostDetailScreen(post: post),
+            ),
+          );
         },
         child: hasMedia
             ? Stack(

@@ -62,6 +62,10 @@ class _NewChatScreenState extends State<NewChatScreen> {
     _debounce = Timer(const Duration(milliseconds: 500), () async {
       try {
         final results = await ApiService.searchUsers(_searchController.text);
+        print('[NEW_CHAT] Search results: ${results.length} users');
+        if (results.isNotEmpty) {
+          print('[NEW_CHAT] First user data: ${results.first}');
+        }
         // Determine my user id with a quick fallback to stored session
         final myId = _currentUserId > 0
             ? _currentUserId
@@ -258,6 +262,8 @@ class _NewChatScreenState extends State<NewChatScreen> {
         final username = user['username'] as String? ?? 'unknown';
         final profilePictureUrl = user['profilePictureUrl'] as String?;
         final isVerified = user['isVerified'] as bool? ?? false;
+        
+        print('[NEW_CHAT] User $username: profilePictureUrl = $profilePictureUrl');
 
         return GestureDetector(
           onTap: () => _startChat(user),
@@ -266,24 +272,28 @@ class _NewChatScreenState extends State<NewChatScreen> {
             child: Row(
               children: [
                 // Avatar
-                if (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundImage: NetworkImage(profilePictureUrl),
-                  )
-                else
-                  CircleAvatar(
-                    radius: 28,
-                    backgroundColor: theme.colorScheme.primary,
-                    child: Text(
-                      fullName.isNotEmpty ? fullName[0].toUpperCase() : 'U',
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontWeight: FontWeight.w700,
-                        fontSize: 16,
-                      ),
-                    ),
-                  ),
+                CircleAvatar(
+                  radius: 28,
+                  backgroundColor: theme.colorScheme.primary,
+                  backgroundImage: (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
+                      ? NetworkImage(profilePictureUrl)
+                      : null,
+                  onBackgroundImageError: (profilePictureUrl != null && profilePictureUrl.isNotEmpty)
+                      ? (exception, stackTrace) {
+                          print('Error loading profile picture: $exception');
+                        }
+                      : null,
+                  child: (profilePictureUrl == null || profilePictureUrl.isEmpty)
+                      ? Text(
+                          fullName.isNotEmpty ? fullName[0].toUpperCase() : 'U',
+                          style: const TextStyle(
+                            color: Colors.white,
+                            fontWeight: FontWeight.w700,
+                            fontSize: 16,
+                          ),
+                        )
+                      : null,
+                ),
                 const SizedBox(width: 12),
                 // User info
                 Expanded(

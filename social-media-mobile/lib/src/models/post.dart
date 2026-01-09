@@ -54,7 +54,10 @@ class Post {
   }
 
   factory Post.fromJson(Map<String, dynamic> json) {
+    // Use updatedAt if available (for edited posts), otherwise use createdAt
+    final updatedAt = json['updatedAt']?.toString();
     final createdAt = json['createdAt']?.toString();
+    final timestampStr = updatedAt ?? createdAt;
     final imageUrls = (json['imageUrls'] as List?)
             ?.whereType<String>()
             .toList() ??
@@ -78,8 +81,8 @@ class Post {
           ? authorName
           : 'User${json['userId'] ?? ''}',
       profilePicUrl: profilePic,
-      timestamp: createdAt != null 
-          ? _parseUtcTimestamp(createdAt)
+      timestamp: timestampStr != null 
+          ? _parseUtcTimestamp(timestampStr)
           : DateTime.now().toUtc(),
       content: (json['content'] ?? '').toString(),
       imageUrls: imageUrls,
