@@ -6,6 +6,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../models/post.dart';
 import '../config/api_config.dart';
 import '../models/message.dart';
+import 'message_persistence_service.dart';
 
 class ApiService {
   /// Delete a notification by its ID
@@ -237,8 +238,10 @@ class ApiService {
     } catch (e) {
       print('[LOGOUT] Network error during logout: $e');
     } finally {
+      // Clear cached messages
+      await MessagePersistenceService().clearAll();
       await clearSession();
-      print('[LOGOUT] Local session cleared');
+      print('[LOGOUT] Local session and cached messages cleared');
     }
   }
 

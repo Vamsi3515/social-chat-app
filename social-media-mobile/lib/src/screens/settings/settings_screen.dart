@@ -1,10 +1,12 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart' as provider;
 import '../../theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
+import '../../state/chat_store.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_settings_screen.dart';
 
@@ -29,7 +31,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         await ApiService.logout();
         // Clear all cached state to prevent cross-user data leaks
         ref.read(postProvider.notifier).clearPosts();
-        print('[LOGOUT] Session cleared, providers reset');
+        provider.Provider.of<ChatStore>(context, listen: false).clear();
+        print('[LOGOUT] Session cleared, providers and chat store reset');
         messenger.showSnackBar(const SnackBar(content: Text('Logged out')));
       } catch (e) {
         print('[LOGOUT] Error during logout: $e');

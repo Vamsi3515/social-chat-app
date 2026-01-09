@@ -1,12 +1,15 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:provider/provider.dart' as provider;
 import '../../components/app_logo.dart';
 import '../../components/custom_text_field.dart';
 import '../../theme/colors.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../services/call_signaling_service.dart';
+import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
+import '../../state/chat_store.dart';
 import '../forgot_password/forgot_password_screen.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
@@ -60,6 +63,10 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
     }
     setState(() => _isLoading = true);
     try {
+      // Clear cached data from previous user before login
+      ref.read(postProvider.notifier).clearPosts();
+      provider.Provider.of<ChatStore>(context, listen: false).clear();
+      
       await ApiService.login(_userCtrl.text, _passCtrl.text);
 
       // After login, fetch the latest profile from social-service
