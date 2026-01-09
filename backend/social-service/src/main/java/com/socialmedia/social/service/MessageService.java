@@ -274,7 +274,15 @@ public class MessageService {
         response.setSenderId(message.getSenderId());
         response.setReceiverId(message.getReceiverId());  // ← Verify always set from message entity
         response.setContent(message.getContent());
-        response.setMediaUrl(message.getMediaUrl());
+        
+        // Construct full S3 URL for media if present
+        String mediaUrl = message.getMediaUrl();
+        if (mediaUrl != null && !mediaUrl.isEmpty() && !mediaUrl.startsWith("http")) {
+            mediaUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                bucketName, region, mediaUrl);
+        }
+        response.setMediaUrl(mediaUrl);
+        
         response.setIsRead(message.getIsRead());
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
