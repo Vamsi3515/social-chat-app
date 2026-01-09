@@ -8,6 +8,7 @@ import '../../services/api_service.dart';
 import '../../screens/call_screen.dart';
 import '../../services/call_signaling_service.dart';
 import '../../state/call_state_manager.dart';
+import '../../utils/timestamp_parser.dart';
 
 class CallsScreen extends StatefulWidget {
   const CallsScreen({super.key});
@@ -91,34 +92,13 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                       itemCount: calls.length,
                       separatorBuilder: (_, __) => const Divider(height: 1, indent: 12, endIndent: 12),
                       itemBuilder: (context, index) {
-                        final c = calls[index];
-                        // Extract other user ID - use calleeId/callerId, or parse from channel if needed
-                        int? otherUserId;
-                        if (_myUserId != null) {
-                          if (_myUserId == c.callerId && c.calleeId > 0) {
-                            otherUserId = c.calleeId;
-                          } else if (_myUserId != c.callerId && c.callerId > 0) {
-                            otherUserId = c.callerId;
-                          } else {
-                            // Fallback: parse from channel name (format: chat_caller_callee)
-                            try {
-                              final parts = c.channel.split('_');
-                              if (parts.length >= 3) {
-                                final id1 = int.tryParse(parts[1]) ?? 0;
-                                final id2 = int.tryParse(parts[2]) ?? 0;
-                                otherUserId = (id1 == _myUserId) ? id2 : id1;
-                              }
-                            } catch (e) {
-                              print('[CallsScreen] Failed to parse channel: ${c.channel}');
-                            }
-                          }
-                        }
-                        final isOutgoing = _myUserId != null && _myUserId == c.callerId;
-                        // A call is missed if: status is not 'ended' OR duration is 0
-                        final isMissed = (c.status.toLowerCase() != 'ended') || (c.duration == 0);
-                        final typeIcon = c.type == CallType.video ? Icons.videocam : Icons.call;
-                        final dirIcon = isOutgoing ? Icons.call_made : Icons.call_received;
-                        final dirColor = isMissed ? Colors.red : (isOutgoing ? Colors.green : Colors.blue);
+                        final callHistory = calls[index];
+                        // Determine the other user ID based on initiator/receiver
+                        final isOutgoing = _myUserId == callHistory.initiatorId;
+                        final otherUserId = isOutgoing ? callHistory.receiverId : callHistory.initiatorId;
+
+                        // Determine if call was missed
+                        final isMissed = _myUserId != null && callHistory.isMissedBy(_myUserId!);
 
                         return FutureBuilder<UserProfile?>(
                           future: _getUserProfile(otherUserId),
@@ -126,56 +106,94 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                             final profile = profileSnap.data;
                             final initials = profile?.fullName.isNotEmpty == true
                                 ? _initials(profile!.fullName)
-                                : (otherUserId?.toString().substring(0, 1) ?? '?');
+                                : (otherUserId.toString().substring(0, 1));
                             final avatar = profile?.profilePictureUrl;
                             final name = profile?.fullName ?? profile?.username ?? 'User $otherUserId';
                             
-                            // Determine call status and label
-                            String statusLabel;
-                            if (isMissed) {
-                              statusLabel = 'Missed ${c.type == CallType.video ? 'video' : 'audio'} call';
-                            } else if (c.duration > 0) {
-                              final durationText = _formatDuration(Duration(seconds: c.duration));
-                              statusLabel = '${c.type == CallType.video ? 'Video' : 'Audio'} call • $durationText';
+                            // WhatsApp-style color coding:
+                            // 🔴 RED: Missed incoming calls (receiver + declined/initiated)
+                            // 🔵 BLUE: Received calls (receiver + accepted)
+                            // 🟢 GREEN: All outgoing calls
+                            Color directionColor;
+                            IconData directionIcon;
+                            
+                            if (isOutgoing) {
+                              // Outgoing call: always green
+                              directionColor = Colors.green;
+                              directionIcon = Icons.call_made; // ↗ arrow
                             } else {
-                              statusLabel = '${c.type == CallType.video ? 'Video' : 'Audio'} call';
+                              // Incoming call
+                              if (isMissed) {
+                                directionColor = Colors.red;
+                                directionIcon = Icons.call_received; // ↙ arrow
+                              } else {
+                                directionColor = Colors.blue;
+                                directionIcon = Icons.call_received; // ↙ arrow
+                              }
                             }
                             
-                            return ListTile(
-                              leading: avatar != null && avatar.isNotEmpty
-                                  ? CircleAvatar(backgroundImage: NetworkImage(avatar))
-                                  : CircleAvatar(child: Text(initials)),
-                              title: Text(name, style: TextStyle(fontWeight: FontWeight.w700, color: isMissed ? Colors.red : null)),
-                              subtitle: Row(
-                                children: [
-                                  Icon(dirIcon, size: 16, color: dirColor),
-                                  const SizedBox(width: 6),
-                                  Expanded(
-                                    child: Text(
-                                      '$statusLabel • ${_formatTimeAgo(c.createdAt)}',
-                                      overflow: TextOverflow.ellipsis,
-                                      maxLines: 1,
-                                      style: TextStyle(color: isMissed ? Colors.red.shade700 : null),
+                            // Call type icon (at end of card)
+                            final callTypeIcon = callHistory.type == CallType.video 
+                              ? Icons.videocam 
+                              : Icons.phone;
+                            
+                            // WhatsApp-style timestamp
+                            final timestamp = TimestampParser.formatWhatsAppStyle(callHistory.createdAt);
+                            
+                            // Determine call label
+                            String callLabel;
+                            if (isMissed) {
+                              callLabel = 'Missed ${callHistory.type == CallType.video ? 'video' : 'audio'} call';
+                            } else {
+                              callLabel = '${callHistory.type == CallType.video ? 'Video' : 'Audio'} call';
+                            }
+                            
+                            return Padding(
+                              padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 4),
+                              child: ListTile(
+                                contentPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+                                leading: avatar != null && avatar.isNotEmpty
+                                    ? CircleAvatar(
+                                        backgroundImage: NetworkImage(avatar),
+                                        radius: 24,
+                                      )
+                                    : CircleAvatar(
+                                        child: Text(initials, style: const TextStyle(fontWeight: FontWeight.w600)),
+                                        radius: 24,
+                                      ),
+                                title: Text(
+                                  name,
+                                  style: TextStyle(
+                                    fontWeight: FontWeight.w600,
+                                    fontSize: 15,
+                                    color: isMissed ? Colors.red : null,
+                                  ),
+                                ),
+                                subtitle: Row(
+                                  children: [
+                                    // Direction arrow with color
+                                    Icon(directionIcon, size: 16, color: directionColor),
+                                    const SizedBox(width: 6),
+                                    // Call label + timestamp
+                                    Expanded(
+                                      child: Text(
+                                        '$callLabel • $timestamp',
+                                        overflow: TextOverflow.ellipsis,
+                                        maxLines: 1,
+                                        style: TextStyle(
+                                          fontSize: 13,
+                                          color: isMissed ? Colors.red.shade600 : Colors.grey[600],
+                                        ),
+                                      ),
                                     ),
-                                  ),
-                                ],
+                                  ],
+                                ),
+                                trailing: Padding(
+                                  padding: const EdgeInsets.only(right: 8),
+                                  child: Icon(callTypeIcon, size: 20, color: Theme.of(context).colorScheme.primary),
+                                ),
+                                onTap: () => _startCall(context, otherUserId, callHistory.type == CallType.video),
                               ),
-                              trailing: Row(
-                                mainAxisSize: MainAxisSize.min,
-                                children: [
-                                  IconButton(
-                                    icon: Icon(Icons.call, color: theme.colorScheme.primary),
-                                    tooltip: 'Audio call',
-                                    onPressed: () => _startCall(context, otherUserId, false),
-                                  ),
-                                  IconButton(
-                                    icon: Icon(Icons.videocam, color: theme.colorScheme.primary),
-                                    tooltip: 'Video call',
-                                    onPressed: () => _startCall(context, otherUserId, true),
-                                  ),
-                                ],
-                              ),
-                              onTap: () {},
                             );
                           },
                         );
@@ -198,8 +216,8 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     return (parts[0][0] + parts[1][0]).toUpperCase();
   }
 
-  Future<UserProfile?> _getUserProfile(int? userId) async {
-    if (userId == null || userId <= 0) return null;
+  Future<UserProfile?> _getUserProfile(int userId) async {
+    if (userId <= 0) return null;
     if (_profileCache.containsKey(userId)) return _profileCache[userId]!;
     try {
       final data = await ApiService.getUserProfile(userId);
@@ -221,10 +239,10 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     await data;
   }
 
-  void _startCall(BuildContext context, int? userId, bool video) {
+  void _startCall(BuildContext context, int userId, bool video) {
     print('[CallsScreen] 📞 _startCall CLICKED video=$video toUserId=$userId myUserId=$_myUserId');
-    if (userId == null || _myUserId == null) {
-      print('[CallsScreen] ❌ userId or myUserId is null');
+    if (userId <= 0 || _myUserId == null) {
+      print('[CallsScreen] ❌ userId or myUserId is invalid');
       return;
     }
     final callerId = _myUserId!;
@@ -253,23 +271,5 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     print('[CallsScreen] 📞 calling CallSignalingService().sendCallInvite()');
     CallSignalingService().sendCallInvite(fromUserId: callerId, toUserId: userId, channelName: channel, isVideo: video);
     print('[CallsScreen] ✅ sendCallInvite sent successfully');
-  }
-
-  String _formatTimeAgo(DateTime dateTime) {
-    final now = DateTime.now();
-    final diff = now.difference(dateTime);
-    if (diff.inDays > 0) return '${diff.inDays} day${diff.inDays > 1 ? 's' : ''} ago';
-    if (diff.inHours > 0) return '${diff.inHours} hour${diff.inHours > 1 ? 's' : ''} ago';
-    if (diff.inMinutes > 0) return '${diff.inMinutes} min ago';
-    return 'Just now';
-  }
-
-  String _formatDuration(Duration d) {
-    final h = d.inHours;
-    final m = d.inMinutes.remainder(60);
-    final s = d.inSeconds.remainder(60);
-    if (h > 0) return '${h}h ${m}m';
-    if (m > 0) return '${m}m ${s}s';
-    return '${s}s'; min
   }
 }

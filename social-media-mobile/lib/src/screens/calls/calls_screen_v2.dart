@@ -132,12 +132,12 @@ class _CallsScreenV2State extends State<CallsScreenV2> with AutomaticKeepAliveCl
   Widget _buildCallTile(BuildContext context, CallHistory call, ThemeData theme) {
     final otherUserId = _myUserId == null
         ? null
-        : (_myUserId == call.callerId ? call.calleeId : call.callerId);
+        : (_myUserId == call.initiatorId ? call.receiverId : call.initiatorId);
     
-    final isOutgoing = _myUserId != null && _myUserId == call.callerId;
-    final isMissed = call.status.toLowerCase() == 'initiated' || 
-                     (call.status.toLowerCase() == 'ended' && call.duration == 0);
-    final isRejected = call.status.toLowerCase() == 'rejected';
+    final isOutgoing = _myUserId != null && _myUserId == call.initiatorId;
+    final isMissed = call.status == CallStatus.initiated || 
+                     (call.status == CallStatus.ended && call.duration == 0);
+    final isRejected = call.status == CallStatus.declined;
 
     return FutureBuilder<UserProfile?>(
       future: _getUserProfile(otherUserId),

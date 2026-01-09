@@ -27,14 +27,18 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    final appNav = ref.watch(appStateProvider);
+    // Use selector to watch only modal state, not full appNav (avoids full rebuilds)
+    final openModal = ref.watch(appStateProvider.select((nav) => nav.openModal));
     
     return provider.Consumer<CallStateManager>(
       builder: (context, callManager, _) {
         print('[MyApp] 🏗️ BUILD CALLED - callState=${callManager.currentState}');
         
         // Schedule navigation changes after build frame to avoid modifying navigator during build
-        WidgetsBinding.instance.addPostFrameCallback((_) {
+        WidgetsBinding.instance.addPostFrameCallback((_) async {
+          // Add small delay to ensure Navigator is fully settled before navigation
+          await Future.delayed(const Duration(milliseconds: 50));
+          
           print('[MyApp] ===== 🔔 addPostFrameCallback FIRED =====');
           print('[MyApp] 🔔 CallStateManager callState=${callManager.currentState}');
           print('[MyApp] 🔔 CallStateManager activeCallPayload=${callManager.activeCallPayload}');
@@ -52,31 +56,15 @@ class MyApp extends ConsumerWidget {
           print('[MyApp] ✅ nav is valid, callState=$callState');
           print('[MyApp] ✅ payload keys=${callPayload.keys.toList()}');
 
-          // Helper to check if a route with given name is already in stack
-          bool _isRouteShown(String routeName) {
-            bool found = false;
-            nav.popUntil((route) {
-              if (route.settings.name == routeName) {
-                found = true;
-                return true;
-              }
-              return false;
-            });
-            // Important: push back the route we just popped if we didn't find it
-            if (!found) {
-              // The popUntil removed all routes looking for routeName
-              // We need to restore the app state
-              return false;
-            }
-            return found;
-          }
-
-          // Helper to remove existing call route if any
+          // Helper to safely pop previous call overlay if any
+          // Simply check if we can pop (meaning there's more than root route)
+          // and pop once to remove any existing call overlay
           void _popIfCallShown() {
-            print('[MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop');
+            print('[MyApp] 🔄 _popIfCallShown() - Checking if previous call overlay exists');
             try {
+              // Use canPop to check if there are routes beyond the root
               if (nav.canPop()) {
-                print('[MyApp] 🔄 ✅ Can pop, POPPING existing call route');
+                print('[MyApp] 🔄 ✅ Can pop, removing previous call overlay');
                 nav.pop();
               } else {
                 print('[MyApp] 🔄 ⚠️ Cannot pop (only root route exists)');
@@ -160,10 +148,10 @@ class MyApp extends ConsumerWidget {
           navigatorKey: rootNavigatorKey,
           home: Stack(
             children: [
-              _buildAuthScreen(appNav),
+              _buildAuthScreen(ref.watch(appStateProvider)),
               // Modal screens stack on top
-              if (appNav.openModal != ModalScreen.none)
-                _buildModalScreen(appNav.openModal, ref),
+              if (openModal != ModalScreen.none)
+                _buildModalScreen(openModal, ref),
             ],
           ),
           // Animate theme transitions for a smooth toggle

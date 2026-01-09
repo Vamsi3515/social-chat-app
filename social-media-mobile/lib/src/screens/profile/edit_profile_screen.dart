@@ -159,8 +159,10 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
       if (mounted) {
         setState(() => _isLoading = false);
         snack.showSnackBar(const SnackBar(content: Text('Profile updated successfully')));
-        // Return true to trigger profile screen refresh
-        Navigator.of(context).pop(true);
+        // Return map to trigger profile screen refresh
+        WidgetsBinding.instance.addPostFrameCallback((_) {
+          if (mounted) Navigator.of(context).pop({'updated': 'true'});
+        });
       }
     } catch (e) {
       if (mounted) {
@@ -187,7 +189,12 @@ class _EditProfileScreenState extends State<EditProfileScreen> {
                 children: [
                   IconButton(
                     icon: Icon(Icons.close, color: theme.iconTheme.color),
-                    onPressed: () => Navigator.of(context).pop(),
+                    onPressed: () {
+                      if (_isLoading) return; // Prevent pop while saving
+                      WidgetsBinding.instance.addPostFrameCallback((_) {
+                        if (mounted) Navigator.of(context).pop();
+                      });
+                    },
                   ),
                   Expanded(
                     child: Center(

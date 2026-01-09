@@ -217,7 +217,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
                               // Find the incoming call matching this channel (should have status "initiated" from caller)
                               CallHistory? targetCall;
                               for (final call in calls) {
-                                if (call.channel == channel && call.status.toLowerCase() == 'initiated') {
+                                if (call.status == CallStatus.initiated) {
                                   targetCall = call;
                                   break;
                                 }

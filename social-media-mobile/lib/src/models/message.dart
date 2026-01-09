@@ -74,7 +74,8 @@ class Message {
     
     // First, check if backend sends explicit status field (NEW)
     final statusField = json['status'] as String?;
-    if (statusField != null) {
+    print('[MESSAGE] 🔍 statusField from JSON: "$statusField" (raw: ${json['status']})');
+    if (statusField != null && statusField.isNotEmpty) {
       if (statusField == 'sending') {
         status = MessageStatus.sending;
         print('[MESSAGE] 📤 Status: SENDING (from backend)');
@@ -83,19 +84,20 @@ class Message {
         print('[MESSAGE] 📖 Status: READ (from backend)');
       } else {
         status = MessageStatus.sent;
-        print('[MESSAGE] ✅ Status: SENT (from backend)');
+        print('[MESSAGE] ✅ Status: SENT (from backend status=$statusField)');
       }
     } else {
       // Fallback to inference if status field missing
+      print('[MESSAGE] ⚠️ No status field in JSON, using inference. serverId=$serverId, clientId=$clientId');
       if (serverId == 0 && clientId != null) {
         status = MessageStatus.sending;
-        print('[MESSAGE] 📤 Status: SENDING (optimistic)');
+        print('[MESSAGE] 📤 Status: SENDING (optimistic - no server ID)');
       } else if (json['isRead'] == true) {
         status = MessageStatus.read;
-        print('[MESSAGE] 📖 Status: READ');
+        print('[MESSAGE] 📖 Status: READ (inferred from isRead)');
       } else {
         status = MessageStatus.sent;
-        print('[MESSAGE] ✅ Status: SENT');
+        print('[MESSAGE] ✅ Status: SENT (inferred - has server ID=$serverId)');
       }
     }
 

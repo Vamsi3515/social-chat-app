@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'package:intl/intl.dart';
 
 /// Utility class for parsing timestamps from backend that are in UTC
 class TimestampParser {
@@ -89,5 +90,60 @@ class TimestampParser {
       debugPrint('Error formatting timestamp for chat: $e');
       return 'just now';
     }
+  }
+
+  /// Format timestamp in WhatsApp style:
+  /// - "Just Now" (up to 59 seconds)
+  /// - "X min ago" (up to 59 minutes)
+  /// - "Today, 10:30 AM" (today after 1 hour)
+  /// - "Yesterday, 9:45 PM" (yesterday)
+  /// - "Monday, 3:20 PM" (within last week)
+  /// - "15 January, 2:10 PM" (older)
+  static String formatWhatsAppStyle(DateTime timestamp) {
+    // Convert UTC to local Indian time (IST)
+    final local = timestamp.toLocal();
+    final now = DateTime.now();
+    final today = DateTime(now.year, now.month, now.day);
+    final yesterday = today.subtract(const Duration(days: 1));
+    final timestampDate = DateTime(local.year, local.month, local.day);
+    
+    // Time format: "10:30 AM"
+    final timeFormatter = DateFormat('h:mm a');
+    final timeStr = timeFormatter.format(local);
+    
+    final difference = now.difference(local);
+    
+    // Less than 60 seconds: "Just Now"
+    if (difference.inSeconds < 60) {
+      return 'Just Now';
+    }
+    
+    // Less than 60 minutes: "X min ago"
+    if (difference.inMinutes < 60) {
+      final mins = difference.inMinutes;
+      return '$mins min ago';
+    }
+    
+    // Same day: "Today, 10:30 AM"
+    if (timestampDate == today) {
+      return 'Today, $timeStr';
+    }
+    
+    // Yesterday: "Yesterday, 9:45 PM"
+    if (timestampDate == yesterday) {
+      return 'Yesterday, $timeStr';
+    }
+    
+    // Within last 6 days: "Monday, 3:20 PM"
+    if (difference.inDays < 6) {
+      final dayFormatter = DateFormat('EEEE');
+      final dayStr = dayFormatter.format(local);
+      return '$dayStr, $timeStr';
+    }
+    
+    // Older: "15 January, 2:10 PM"
+    final dateFormatter = DateFormat('d MMMM');
+    final dateStr = dateFormatter.format(local);
+    return '$dateStr, $timeStr';
   }
 }

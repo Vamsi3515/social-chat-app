@@ -189,7 +189,7 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                       // Find the call matching this channel (should be the most recent one with this channel)
                       CallHistory? targetCall;
                       for (final call in calls) {
-                        if (call.channel == channel && call.status.toLowerCase() == 'initiated') {
+                        if (call.status == CallStatus.initiated) {
                           targetCall = call;
                           break;
                         }

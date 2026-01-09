@@ -295,7 +295,11 @@ public class MessageService {
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
         response.setClientMessageId(message.getClientMessageId());  // ← Echo back client ID for reconciliation
-        response.setStatus(message.getIsRead() ? "read" : "sent");  // Set explicit status for frontend
+        
+        // Set explicit status for frontend
+        String status = message.getIsRead() ? "read" : "sent";
+        response.setStatus(status);
+        System.out.println("[MessageService] 📤 Setting status in response: " + status + " (isRead=" + message.getIsRead() + ", id=" + message.getId() + ")");
         
         // Fetch sender details
         try {
