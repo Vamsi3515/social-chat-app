@@ -21,10 +21,11 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     List<String> imageUrls = const [],
     List<int> taggedUserIds = const [],
     String? actorName,
+    String visibility = 'PUBLIC',  // NEW: privacy setting
   }) async {
     final previous = state;
     try {
-      final post = await ApiService.createPost(content, imageUrls);
+      final post = await ApiService.createPost(content, imageUrls, visibility: visibility);
       // Send mention notifications for all tagged users in one call
       if (taggedUserIds.isNotEmpty) {
         await ApiService.sendMentionNotification(

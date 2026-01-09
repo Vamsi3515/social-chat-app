@@ -310,10 +310,12 @@ class ApiService {
     return uploadImage(filePath);
   }
 
-  static Future<Post> createPost(String content, List<String> imageUrls) async {
+  static Future<Post> createPost(String content, List<String> imageUrls, {String visibility = 'PUBLIC'}) async {
     final token = await getToken();
     print('[CREATE POST] Token: ${token?.substring(0, 20)}...');
     if (token == null) throw Exception('Not authenticated');
+
+    print('[CREATE POST] 🔒 Creating post with visibility: $visibility');
 
     final response = await http.post(
       Uri.parse('$baseUrl/social/posts'),
@@ -325,6 +327,7 @@ class ApiService {
         'content': content.trim(),
         'imageUrls': imageUrls,
         'isPublic': true,
+        'visibility': visibility,  // NEW: Send visibility to backend
       }),
     );
 

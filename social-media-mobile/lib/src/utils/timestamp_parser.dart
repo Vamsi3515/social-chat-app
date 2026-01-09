@@ -42,8 +42,10 @@ class TimestampParser {
   /// Format timestamp as relative time (e.g., "just now", "5 min ago", "2 hrs ago")
   /// Supports: 0-60 sec, minutes, hours, days
   static String formatRelativeTime(DateTime timestamp) {
-    final now = DateTime.now();
-    final difference = now.difference(timestamp);
+    // Important: Convert both to UTC to ensure correct difference calculation
+    final now = DateTime.now().toUtc();
+    final tsUtc = timestamp.toUtc();
+    final difference = now.difference(tsUtc);
     
     // Less than 60 seconds
     if (difference.inSeconds < 60) {
@@ -84,8 +86,8 @@ class TimestampParser {
     
     try {
       final dateTime = parseUtc(timestamp);
-      final local = dateTime.toLocal();
-      return formatRelativeTime(local);
+      // formatRelativeTime now handles UTC properly, so pass the UTC timestamp directly
+      return formatRelativeTime(dateTime);
     } catch (e) {
       debugPrint('Error formatting timestamp for chat: $e');
       return 'just now';

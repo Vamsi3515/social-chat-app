@@ -8,6 +8,7 @@ import 'package:video_player/video_player.dart';
 import '../../components/media_picker.dart';
 import '../../components/media_preview_carousel.dart';
 import '../../models/selected_media.dart';
+import '../../models/post.dart';
 import '../../services/media_service.dart';
 import '../../services/post_service.dart';
 import '../../services/api_service.dart';
@@ -38,6 +39,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
   bool _uploading = false;
   double _progress = 0.0;
   List<UserSearch> _taggedUsers = [];
+  PostVisibility _selectedVisibility = PostVisibility.public;  // NEW: privacy setting
   
   // Track existing media URLs (for editing)
   List<String> _existingMediaUrls = [];
@@ -215,6 +217,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
               imageUrls: uploadedUrls,
               taggedUserIds: filteredTaggedUserIds,
               actorName: actorName,
+              visibility: _selectedVisibility == PostVisibility.closeFriends ? 'CLOSE_FRIENDS' : 'PUBLIC',  // NEW: pass visibility
             );
       }
       success = true;
@@ -247,6 +250,44 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
         });
       }
     }
+  }
+  
+  // NEW: Show privacy options
+  void _showPrivacyOptions() {
+    final theme = Theme.of(context);
+    showModalBottomSheet(
+      context: context,
+      builder: (c) => SafeArea(
+        child: Wrap(
+          children: [
+            ListTile(
+              leading: const Icon(Icons.public),
+              title: const Text('Public'),
+              subtitle: const Text('Anyone can see this post'),
+              trailing: _selectedVisibility == PostVisibility.public
+                  ? Icon(Icons.check, color: theme.primaryColor)
+                  : null,
+              onTap: () {
+                setState(() => _selectedVisibility = PostVisibility.public);
+                Navigator.pop(c);
+              },
+            ),
+            ListTile(
+              leading: const Icon(Icons.people),
+              title: const Text('Close Friends'),
+              subtitle: const Text('Only close friends can see'),
+              trailing: _selectedVisibility == PostVisibility.closeFriends
+                  ? Icon(Icons.check, color: theme.primaryColor)
+                  : null,
+              onTap: () {
+                setState(() => _selectedVisibility = PostVisibility.closeFriends);
+                Navigator.pop(c);
+              },
+            ),
+          ],
+        ),
+      ),
+    );
   }
 
   @override
@@ -387,6 +428,42 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                       ),
                     )
                   ],
+                ),
+                const SizedBox(height: 12),
+
+                // Privacy selector (NEW)
+                Container(
+                  decoration: BoxDecoration(
+                    border: Border(
+                      bottom: BorderSide(color: theme.dividerColor),
+                    ),
+                  ),
+                  child: ListTile(
+                    contentPadding: EdgeInsets.zero,
+                    leading: Icon(
+                      _selectedVisibility == PostVisibility.public
+                          ? Icons.public
+                          : Icons.people,
+                      color: theme.primaryColor,
+                    ),
+                    title: Text(
+                      _selectedVisibility == PostVisibility.public
+                          ? 'Public'
+                          : 'Close Friends',
+                      style: theme.textTheme.labelMedium,
+                    ),
+                    subtitle: Text(
+                      _selectedVisibility == PostVisibility.public
+                          ? 'Anyone can see this post'
+                          : 'Only close friends can see',
+                      style: theme.textTheme.bodySmall,
+                    ),
+                    trailing: IconButton(
+                      icon: const Icon(Icons.arrow_drop_down),
+                      onPressed: _showPrivacyOptions,
+                    ),
+                    onTap: _showPrivacyOptions,
+                  ),
                 ),
                 const SizedBox(height: 12),
 

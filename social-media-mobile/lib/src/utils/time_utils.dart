@@ -27,7 +27,13 @@ class _TimeAgoWidgetState extends State<TimeAgoWidget> {
   }
 
   void _updateTimeAgo() {
-    final diff = DateTime.now().difference(widget.timestamp);
+    // Safe timezone handling: normalize both timestamps to UTC before comparing
+    // This handles cases where timestamp might be local or UTC
+    final now = DateTime.now().toUtc();
+    final ts = widget.timestamp.isUtc ? widget.timestamp : widget.timestamp.toUtc();
+    final diff = now.difference(ts);
+    
+    print('[TimeAgoWidget] 🕐 timestamp=${widget.timestamp}, isUtc=${widget.timestamp.isUtc}, diff=${diff.inSeconds}s');
     
     // Determine update interval based on time elapsed
     if (diff.inSeconds < 60) {
@@ -85,8 +91,11 @@ String formatTimeAgo(Duration diff) {
   return '$days day${days > 1 ? 's' : ''}';
 }
 
-/// Get time ago string from DateTime
+/// Get time ago string from DateTime (safe timezone handling)
 String getTimeAgo(DateTime timestamp) {
-  final diff = DateTime.now().difference(timestamp);
+  // Normalize both to UTC before comparing
+  final now = DateTime.now().toUtc();
+  final ts = timestamp.isUtc ? timestamp : timestamp.toUtc();
+  final diff = now.difference(ts);
   return formatTimeAgo(diff);
 }
