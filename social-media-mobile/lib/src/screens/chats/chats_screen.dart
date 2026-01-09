@@ -31,6 +31,10 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   final Set<int> _selectedUserIds = {};
   late ChatWebSocketService _webSocketService;
   Timer? _timestampRefreshTimer;
+  
+  // 🔴 PERFORMANCE FIX: Track last known conversation user IDs to avoid reloading on just typing
+  Set<int> _lastKnownConversationUserIds = {};
+  Map<int, String?> _lastMessageContentByUser = {};
 
   @override
   void initState() {
@@ -46,6 +50,12 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
         final chatStore = Provider.of<ChatStore>(context, listen: false);
         chatStore.addListener(_onChatStoreChanged);
       } catch (_) {}
+    });
+    
+    // ✅ NEW: Listen for WebSocket reconnection and auto-load conversations
+    // When user was offline and reconnects, they should see new messages immediately
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
     });
     
     // Listen for new conversation notifications
@@ -64,50 +74,113 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   }
 
   void _onChatStoreChanged() {
-    // When ChatStore changes (new message arrives), update conversation previews
-    // Extract latest message data from ChatStore for each conversation
-    if (_conversations.isEmpty || !mounted) return;
+    // When ChatStore changes (new message OR typing indicator), check if we need to reload
+    if (!mounted) return;
     
     try {
       final chatStore = Provider.of<ChatStore>(context, listen: false);
       bool needsUpdate = false;
       
-      for (int i = 0; i < _conversations.length; i++) {
-        final conv = _conversations[i];
-        final messages = chatStore.messagesForUser(conv.userId);
-        if (messages.isNotEmpty) {
-          final lastMsg = messages.last;
-          // Update conversation if last message changed
-          if (lastMsg.content != conv.lastMessage) {
-            needsUpdate = true;
-            break;
+      // Get all users that have messages in ChatStore
+      final allMessagesMap = chatStore.allConversations;
+      final currentUserIds = allMessagesMap.keys.toSet();
+      
+      // 🔴 OPTIMIZATION: Only reload if conversation list structure changed
+      // Don't reload on every typing indicator change - only on NEW conversations or ACTUAL messages
+      
+      // Check if there are NEW users (new conversations)
+      final newUserIds = currentUserIds.difference(_lastKnownConversationUserIds);
+      if (newUserIds.isNotEmpty) {
+        print('[ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: $newUserIds');
+        print('[ChatsScreen] 🔴 Reloading conversations to add new chats...');
+        needsUpdate = true;
+      }
+      
+      // Check if any ACTUAL MESSAGE content changed (not just typing)
+      if (!needsUpdate) {
+        for (final userId in currentUserIds) {
+          final messages = allMessagesMap[userId];
+          if (messages != null && messages.isNotEmpty) {
+            final lastMsg = messages.last;
+            final lastKnownContent = _lastMessageContentByUser[userId];
+            
+            // Only update if message content actually changed (not just typing status)
+            if (lastKnownContent != lastMsg.content) {
+              print('[ChatsScreen] ✅ NEW MESSAGE from userId=$userId');
+              needsUpdate = true;
+              break;
+            }
           }
         }
       }
       
+      // Only reload if there's actual structural change, not just typing
       if (needsUpdate && mounted) {
-        // Trigger rebuild to show updated previews
-        setState(() {});
+        print('[ChatsScreen] ⏰ Reloading conversations due to new message/conversation...');
+        
+        // Update tracking before reloading
+        _lastKnownConversationUserIds = currentUserIds;
+        for (final userId in currentUserIds) {
+          final messages = allMessagesMap[userId];
+          if (messages != null && messages.isNotEmpty) {
+            _lastMessageContentByUser[userId] = messages.last.content;
+          }
+        }
+        
+        // Reload conversations
+        setState(() {
+          _conversationsFuture = _loadConversations();
+        });
+      } else {
+        // Even if we don't reload, update the tracking for next comparison
+        _lastKnownConversationUserIds = currentUserIds;
+        for (final userId in currentUserIds) {
+          final messages = allMessagesMap[userId];
+          if (messages != null && messages.isNotEmpty) {
+            _lastMessageContentByUser[userId] = messages.last.content;
+          }
+        }
       }
     } catch (e) {
-      // Silently ignore errors when widget is unmounting
       if (mounted) {
-        print('[ChatsScreen] Error updating from ChatStore: $e');
+        print('[ChatsScreen] Error in _onChatStoreChanged: $e');
       }
+    }
+  }
+
+  /// ✅ NEW: Called when WebSocket connection status changes
+  /// When user reconnects after being offline, auto-load conversations
+  /// This ensures they see any new messages that arrived while offline
+  void _onWebSocketConnectionChanged(bool isConnected) {
+    if (!mounted) return;
+    
+    if (isConnected) {
+      print('[ChatsScreen] 🟢 WebSocket CONNECTED - auto-loading conversations');
+      // Reload conversations from server to get any new messages while offline
+      if (mounted) {
+        setState(() {
+          _conversationsFuture = _loadConversations();
+        });
+      }
+    } else {
+      print('[ChatsScreen] 🔴 WebSocket DISCONNECTED');
     }
   }
 
   void _handleNotification(Map<String, dynamic> notification) {
     final type = notification['type'] as String? ?? '';
     
-    if (type == 'new_conversation') {
-      final userId = notification['userId'] as int? ?? 0;
-      if (userId > 0) {
-        print('[ChatsScreen] Received new conversation notification for user $userId');
-        // Refresh conversations to show the new chat
-        setState(() {
-          _conversationsFuture = _loadConversations();
-        });
+    if (type == 'new_conversation' || type == 'new_message') {
+      final senderId = notification['senderId'] as int? ?? notification['userId'] as int? ?? 0;
+      if (senderId > 0) {
+        print('[ChatsScreen] ✅ New conversation detected from user $senderId - refreshing...');
+        // Instantly reload conversations to add the new chat
+        // This triggers without user needing to restart app
+        if (mounted) {
+          setState(() {
+            _conversationsFuture = _loadConversations();
+          });
+        }
       }
     }
   }
@@ -132,6 +205,13 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
       setState(() {
         _conversations = conversations;
         _filteredConversations = conversations;
+        
+        // 🔴 OPTIMIZATION: Update tracking after loading conversations
+        // This prevents unnecessary reloads on typing indicators
+        _lastKnownConversationUserIds = conversations.map((c) => c.userId).toSet();
+        for (final conv in conversations) {
+          _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+        }
       });
       
       // TODO: When backend endpoint ready, use contact-based subscription

@@ -108,29 +108,34 @@ public class MessageService {
         }
 
         // Send a new conversation notification if this is the first message
+        // ✅ PRODUCTION FIX: Notify recipient about new conversation so UI auto-refreshes
         try {
             // Check if recipient has deleted this conversation, if so restore it
             if (chatDeletionRepository.hasUserDeletedConversation(request.getReceiverId(), senderId)) {
                 restoreConversation(request.getReceiverId(), senderId);
-                System.out.println("[MessageService] Auto-restored conversation for recipient " + request.getReceiverId());
+                System.out.println("[MessageService] ✅ Auto-restored conversation for recipient " + request.getReceiverId());
             }
             
-            // Send notification about new/existing conversation
+            // Send notification about new/existing conversation to trigger UI refresh
             java.util.Map<String, Object> conversationNotification = new java.util.HashMap<>();
             conversationNotification.put("type", "new_conversation");
-            conversationNotification.put("userId", senderId);
+            conversationNotification.put("senderId", senderId);  // ✅ CRITICAL: Include senderId so frontend knows who messaged
+            conversationNotification.put("userId", senderId);  // For backward compatibility
             conversationNotification.put("username", sender != null ? sender.getUsername() : "Unknown");
             conversationNotification.put("profilePictureUrl", sender != null ? sender.getProfilePictureUrl() : null);
-            conversationNotification.put("timestamp", java.time.LocalDateTime.now(ZoneId.of("UTC")));
+            conversationNotification.put("message", request.getContent());
+            conversationNotification.put("timestamp", java.time.LocalDateTime.now(ZoneId.of("UTC")).toString());
             
             messagingTemplate.convertAndSendToUser(
                 request.getReceiverId().toString(),
                 "/queue/notifications",
                 conversationNotification
             );
-            System.out.println("[MessageService] New conversation notification sent to user " + request.getReceiverId());
+            System.out.println("[MessageService] ✅ New conversation notification sent to user " + request.getReceiverId());
+            System.out.println("[MessageService]    └─ Notification: senderId=" + senderId + ", username=" + (sender != null ? sender.getUsername() : "Unknown"));
         } catch (Exception e) {
-            System.out.println("[MessageService] Error sending conversation notification: " + e.getMessage());
+            System.out.println("[MessageService] ⚠️ Error sending conversation notification: " + e.getMessage());
+            e.printStackTrace();
         }
         
         return response;
