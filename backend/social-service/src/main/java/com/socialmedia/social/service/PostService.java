@@ -45,7 +45,7 @@ public class PostService {
         post.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : new ArrayList<>());
         post.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : Boolean.TRUE);
         
-        Post savedPost = postRepository.save(post);
+        Post savedPost = postRepository.saveAndFlush(post);
         return mapToResponse(savedPost, userId);
     }
 
