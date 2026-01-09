@@ -2,11 +2,6 @@ import 'selected_media.dart';
 
 import 'user_profile.dart';
 
-enum PostVisibility { 
-  public,       // Anyone can see
-  closeFriends  // Only close friends can see
-}
-
 class Post {
   final int id;
   final int userId;
@@ -23,7 +18,6 @@ class Post {
   final bool isLiked;
   final bool isSaved;
   final List<UserProfile> sampleLikers;
-  final PostVisibility? _visibility;  // INTERNAL: nullable with default getter
 
   const Post({
     required this.id,
@@ -41,11 +35,7 @@ class Post {
     this.isLiked = false,
     this.isSaved = false,
     this.sampleLikers = const [],
-    PostVisibility? visibility,  // Accept nullable
-  }) : _visibility = visibility ?? PostVisibility.public;  // DEFAULT: public
-
-  /// Safe visibility getter - always returns a valid PostVisibility (never null)
-  PostVisibility get visibility => _visibility ?? PostVisibility.public;
+  });
 
   String get initials {
     final parts = authorName.split(' ');
@@ -84,20 +74,6 @@ class Post {
     final sampleLikers = sampleLikersJson != null
         ? sampleLikersJson.map((e) => UserProfile.fromJson(e as Map<String, dynamic>)).toList()
         : <UserProfile>[];
-    
-    final parsedTimestamp = timestampStr != null 
-        ? _parseUtcTimestamp(timestampStr)
-        : DateTime.now().toUtc();
-    
-    // Parse visibility (backend returns "PUBLIC" or "CLOSE_FRIENDS", default to PUBLIC)
-    final visibilityStr = json['visibility']?.toString().toUpperCase() ?? 'PUBLIC';
-    PostVisibility visibility = PostVisibility.public;
-    if (visibilityStr == 'CLOSE_FRIENDS') {
-      visibility = PostVisibility.closeFriends;
-    }
-    
-    print('[Post.fromJson] 📋 Post ID: ${json['id']}, visibility=$visibility, timestampStr=$timestampStr, parsed=$parsedTimestamp, isUtc=${parsedTimestamp.isUtc}');
-    
     return Post(
       id: (json['id'] is int) ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       userId: userIdRaw is int ? userIdRaw : int.tryParse(userIdRaw?.toString() ?? '') ?? 0,
@@ -105,7 +81,9 @@ class Post {
           ? authorName
           : 'User${json['userId'] ?? ''}',
       profilePicUrl: profilePic,
-      timestamp: parsedTimestamp,
+      timestamp: timestampStr != null 
+          ? _parseUtcTimestamp(timestampStr)
+          : DateTime.now().toUtc(),
       content: (json['content'] ?? '').toString(),
       imageUrls: imageUrls,
       likes: likes is int ? likes : int.tryParse(likes?.toString() ?? '') ?? 0,
@@ -116,7 +94,6 @@ class Post {
       isSaved: json['isSavedByCurrentUser'] == true,
       media: const [],
       sampleLikers: sampleLikers,
-      visibility: visibility,
     );
   }
 
@@ -124,21 +101,6 @@ class Post {
   /// Backend sends LocalDateTime which should be treated as server time
   static DateTime _parseUtcTimestamp(String timestamp) {
     try {
-<<<<<<< HEAD
-      DateTime parsed;
-      // If timestamp already has 'Z' or timezone info, parse normally
-      if (timestamp.endsWith('Z') || timestamp.contains('+') || timestamp.contains('T') && timestamp.split('T').last.contains('-')) {
-        parsed = DateTime.parse(timestamp).toUtc();
-      } else {
-        // Otherwise, add 'Z' to indicate it's UTC time
-        parsed = DateTime.parse(timestamp + 'Z');
-      }
-      print('[Post._parseUtcTimestamp] ✅ Parsed "$timestamp" → $parsed (isUtc=${parsed.isUtc})');
-      return parsed;
-    } catch (e) {
-      print('[Post._parseUtcTimestamp] ❌ Error parsing timestamp: $timestamp, error: $e');
-      return DateTime.now().toUtc();
-=======
       // Parse the timestamp and convert to local time for display
       if (timestamp.endsWith('Z') || timestamp.contains('+') || timestamp.contains('T') && timestamp.split('T').last.contains('-')) {
         return DateTime.parse(timestamp).toLocal();
@@ -148,7 +110,6 @@ class Post {
     } catch (e) {
       print('Error parsing timestamp: $timestamp, error: $e');
       return DateTime.now();
->>>>>>> 89869437127da1dfef75e07b23880b37382cbf09
     }
   }
 }
@@ -158,30 +119,27 @@ final mockPosts = <Post>[
     id: 1,
     userId: 1,
     authorName: 'John Doe',
-    timestamp: DateTime.now().toUtc().subtract(const Duration(hours: 2)),
+    timestamp: DateTime.now().subtract(const Duration(hours: 2)),
     content: 'Just had an amazing day at the beach! The sunset was incredible 🌅',
     likes: 124,
     comments: 12,
-    visibility: PostVisibility.public,  // NEW: explicit visibility
   ),
   Post(
     id: 2,
     userId: 2,
     authorName: 'Sarah Wilson',
-    timestamp: DateTime.now().toUtc().subtract(const Duration(hours: 4)),
+    timestamp: DateTime.now().subtract(const Duration(hours: 4)),
     content: 'Coffee and code - perfect combination for a productive morning! ☕️',
     likes: 98,
     comments: 8,
-    visibility: PostVisibility.public,  // NEW: explicit visibility
   ),
   Post(
     id: 3,
     userId: 3,
     authorName: 'Alex Green',
-    timestamp: DateTime.now().toUtc().subtract(const Duration(days: 1)),
+    timestamp: DateTime.now().subtract(const Duration(days: 1)),
     content: 'Hiked a new trail today — the views were worth every step.',
     likes: 76,
     comments: 5,
-    visibility: PostVisibility.public,  // NEW: explicit visibility
   ),
 ];
