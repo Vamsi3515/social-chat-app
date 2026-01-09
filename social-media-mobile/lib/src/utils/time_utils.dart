@@ -62,16 +62,27 @@ class _TimeAgoWidgetState extends State<TimeAgoWidget> {
   }
 }
 
-/// Format time difference as human-readable string
+/// Format time difference as human-readable string (relative time)
+/// Examples: "just now", "1 min", "10 mins", "1 hr", "2 hrs", "1 day", "2 days"
 String formatTimeAgo(Duration diff) {
-  if (diff.inSeconds < 5) return 'just now';
-  if (diff.inSeconds < 60) return '${diff.inSeconds}s ago';
-  if (diff.inMinutes < 60) return '${diff.inMinutes}m ago';
-  if (diff.inHours < 24) return '${diff.inHours}h ago';
-  if (diff.inDays < 7) return '${diff.inDays}d ago';
-  if (diff.inDays < 30) return '${(diff.inDays / 7).floor()}w ago';
-  if (diff.inDays < 365) return '${(diff.inDays / 30).floor()}mo ago';
-  return '${(diff.inDays / 365).floor()}y ago';
+  // 0-60 seconds: "just now"
+  if (diff.inSeconds < 60) return 'just now';
+  
+  // Minutes (1-59)
+  if (diff.inMinutes < 60) {
+    final mins = diff.inMinutes;
+    return '$mins min${mins > 1 ? 's' : ''}';
+  }
+  
+  // Hours (1-23)
+  if (diff.inHours < 24) {
+    final hrs = diff.inHours;
+    return '$hrs hr${hrs > 1 ? 's' : ''}';
+  }
+  
+  // Days
+  final days = diff.inDays;
+  return '$days day${days > 1 ? 's' : ''}';
 }
 
 /// Get time ago string from DateTime

@@ -113,7 +113,7 @@ public class MessageService {
             conversationNotification.put("userId", senderId);
             conversationNotification.put("username", sender != null ? sender.getUsername() : "Unknown");
             conversationNotification.put("profilePictureUrl", sender != null ? sender.getProfilePictureUrl() : null);
-            conversationNotification.put("timestamp", java.time.LocalDateTime.now());
+            conversationNotification.put("timestamp", java.time.LocalDateTime.now(ZoneId.of("UTC")));
             
             messagingTemplate.convertAndSendToUser(
                 request.getReceiverId().toString(),
@@ -274,7 +274,15 @@ public class MessageService {
         response.setSenderId(message.getSenderId());
         response.setReceiverId(message.getReceiverId());  // ← Verify always set from message entity
         response.setContent(message.getContent());
-        response.setMediaUrl(message.getMediaUrl());
+        
+        // Construct full S3 URL for media if present
+        String mediaUrl = message.getMediaUrl();
+        if (mediaUrl != null && !mediaUrl.isEmpty() && !mediaUrl.startsWith("http")) {
+            mediaUrl = String.format("https://%s.s3.%s.amazonaws.com/%s", 
+                bucketName, region, mediaUrl);
+        }
+        response.setMediaUrl(mediaUrl);
+        
         response.setIsRead(message.getIsRead());
         response.setReadAt(message.getReadAt());
         response.setCreatedAt(message.getCreatedAt());
@@ -363,7 +371,7 @@ public class MessageService {
             for (Message msg : messages) {
                 // Only mark as read if the current user is the receiver
                 if (msg.getReceiverId().equals(readBy) && msg.getReadAt() == null) {
-                    msg.setReadAt(LocalDateTime.now());
+                    msg.setReadAt(LocalDateTime.now(ZoneId.of("UTC")));
                     messageRepository.save(msg);
                     markedCount++;
                 }

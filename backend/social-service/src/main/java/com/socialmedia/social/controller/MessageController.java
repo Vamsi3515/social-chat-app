@@ -164,7 +164,7 @@ public class MessageController {
                 payload.put("fromUserId", userId);
                 payload.put("toUserId", request.getReceiverId());
                 payload.put("isTyping", request.getIsTyping() == Boolean.TRUE);
-                payload.put("timestamp", java.time.LocalDateTime.now());
+                payload.put("timestamp", java.time.LocalDateTime.now(java.time.ZoneId.of("UTC")));
 
                 // Forward typing event to the recipient's typing queue
                 try {
