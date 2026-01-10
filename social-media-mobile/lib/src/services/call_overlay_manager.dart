@@ -22,12 +22,12 @@ class CallOverlayManager {
   void _onCallStateChanged() {
     final callState = CallStateManager().currentState;
     final payload = CallStateManager().activeCallPayload;
+    final isMinimized = CallStateManager().isMinimized;
 
-    print('[CallOverlayManager] 🎬 Call state changed: $callState');
+    print('[CallOverlayManager] 🎬 Call state changed: $callState, isMinimized=$isMinimized');
 
+    // Call ended or idle - dismiss call screen if visible
     if (callState == CallState.idle || callState == CallState.ended) {
-      // Call ended - dismiss call screen if visible
-      // Use post-frame callback to avoid popping during notifyListeners()
       if (_isCallScreenVisible && rootNavigatorKey.currentContext != null) {
         print('[CallOverlayManager] 📵 Call ended - scheduling pop for next frame');
         SchedulerBinding.instance.addPostFrameCallback((_) {
@@ -38,8 +38,18 @@ class CallOverlayManager {
           }
         });
       }
-    } else if (!_isCallScreenVisible && rootNavigatorKey.currentContext != null) {
-      // Call started - show call screen
+      return;
+    }
+
+    // If minimized, don't show any screen
+    if (isMinimized) {
+      print('[CallOverlayManager] 📱 Call is minimized - not showing screen');
+      return;
+    }
+
+    // Call active and NOT minimized - show call screen if not already visible
+    if (!_isCallScreenVisible && rootNavigatorKey.currentContext != null) {
+      print('[CallOverlayManager] 📱 Call active and not minimized - showing call screen');
       _showCallScreen(callState, payload);
     }
   }
@@ -82,15 +92,19 @@ class CallOverlayManager {
       ),
     ).then((_) {
       // When screen is popped manually, update flag
+      print('[CallOverlayManager] 📤 Call screen popped');
       _isCallScreenVisible = false;
       
-      // 🔥 FIX: Don't reset if call is minimized - user wants it to continue in background
+      // Only reset if user dismissed screen manually (not via minimize button)
       final callManager = CallStateManager();
-      if (callManager.currentState != CallState.idle && !callManager.isMinimized) {
-        print('[CallOverlayManager] 🔴 Screen popped without minimize - resetting call state');
+      final currentState = callManager.currentState;
+      final isMinimized = callManager.isMinimized;
+      
+      if (isMinimized) {
+        print('[CallOverlayManager] 📱 Screen was minimized - keeping call active');
+      } else if (currentState != CallState.idle && currentState != CallState.ended) {
+        print('[CallOverlayManager] 🔴 Screen dismissed without minimize - ending call');
         callManager.reset();
-      } else if (callManager.isMinimized) {
-        print('[CallOverlayManager] 📱 Screen popped with minimize - keeping call state active');
       }
     });
   }
