@@ -27,6 +27,13 @@ class CallScreen extends StatefulWidget {
 }
 
 class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateMixin {
+
+  Future<void> _toggleSpeaker() async {
+    if (_agoraService?.engine != null) {
+      setState(() => _speakerOn = !_speakerOn);
+      await _agoraService!.engine!.setEnableSpeakerphone(_speakerOn);
+    }
+  }
   AgoraService? _agoraService;
   int _remoteUid = 0;
   late AnimationController _rippleController;
@@ -42,6 +49,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   String? _errorMsg;
   Stopwatch? _callTimer;
   late final ValueNotifier<Duration> _callDuration;
+  DateTime? _callStartTime;
   StreamSubscription<Map<String, dynamic>>? _endSub;
   StreamSubscription<Map<String, dynamic>>? _acceptSub;
   StreamSubscription<Map<String, dynamic>>? _rejectSub;
@@ -58,14 +66,23 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     print('[CallScreen] 📱 channelName: ${widget.channelName}');
     print('[CallScreen] 📱 otherUserId: ${widget.otherUserId}');
     print('[CallScreen] 📱 isVideo: ${widget.isVideo}');
-    print('[CallScreen] 📱 Current CallState: ${CallStateManager().currentState}');
+    print(
+        '[CallScreen] 📱 Current CallState: ${CallStateManager().currentState}');
     print('=============================================\n');
-    
+
     _rippleController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
     )..repeat();
-    _callDuration = ValueNotifier(Duration.zero);
+    // Get the call start time from CallStateManager (for stable timer)
+    _callStartTime = CallStateManager().callStartTime;
+    // Initialize _callDuration to correct elapsed time if available
+    if (_callStartTime != null) {
+      final elapsed = DateTime.now().difference(_callStartTime!);
+      _callDuration = ValueNotifier(elapsed);
+    } else {
+      _callDuration = ValueNotifier(Duration.zero);
+    }
     _loadOtherUserProfile();
     _endSub = CallSignalingService().onEnd.listen((payload) {
       final ch = payload['channelName'] as String?;
@@ -93,27 +110,32 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         }
       } catch (_) {}
 
-      print('[CallScreen] 🔍 Parsed channel: callerId=$_callerId, calleeId=$_calleeId, myUserId=$_myUserId');
-      
+      print(
+          '[CallScreen] 🔍 Parsed channel: callerId=$_callerId, calleeId=$_calleeId, myUserId=$_myUserId');
+
       // Check current call state - if already inCall, don't send CALL_INVITE
       final currentState = CallStateManager().currentState;
-      print('[CallScreen] 🎬 Current state when determining role: $currentState');
-      
+      print(
+          '[CallScreen] 🎬 Current state when determining role: $currentState');
+
       if (currentState == CallState.inCall) {
         // Already in a call (e.g., accepted incoming call) - don't send CALL_INVITE
-        print('[CallScreen] ✅ Already in call (RECEIVER ACCEPTED) - skipping CALL_INVITE');
+        print(
+            '[CallScreen] ✅ Already in call (RECEIVER ACCEPTED) - skipping CALL_INVITE');
         print('[CallScreen] ✅ This is NOT a new outgoing call!');
         return;
       }
 
       if (_myUserId != 0 && _myUserId == _callerId) {
         // I'm the caller: send CALL_INVITE and wait for accept/reject
-        print('[CallScreen] 📞 I am the CALLER (initiating new call) - starting caller flow');
+        print(
+            '[CallScreen] 📞 I am the CALLER (initiating new call) - starting caller flow');
         print('[CallScreen] 📞 Sending CALL_INVITE to user $_calleeId');
         _startCallerFlow();
       } else {
         // I'm the callee or unknown: do not start Agora here. Wait for CallState to become `inCall`.
-        print('[CallScreen] 📞 I am the CALLEE (received call) - waiting for state to become inCall');
+        print(
+            '[CallScreen] 📞 I am the CALLEE (received call) - waiting for state to become inCall');
       }
     }).catchError((e) {
       print('[CallScreen] ❌ Error getting userId: $e');
@@ -125,17 +147,18 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       final cm = CallStateManager();
       _cmListener = () {
         if (!mounted) return; // Guard against setState after dispose
-        
+
         final nowCmService = cm.agoraService;
         if (_agoraService == null && nowCmService != null) {
           _agoraService = nowCmService;
-          
+
           // CRITICAL: Initialize _remoteUid from stored value (for screen recreation)
           if (_agoraService!.lastRemoteUid != 0) {
-            print('[CallScreen] 🔄 Restoring remote UID from AgoraService: ${_agoraService!.lastRemoteUid}');
+            print(
+                '[CallScreen] 🔄 Restoring remote UID from AgoraService: ${_agoraService!.lastRemoteUid}');
             _remoteUid = _agoraService!.lastRemoteUid;
           }
-          
+
           _agoraService!.onRemoteUid.listen((remoteUid) {
             if (mounted) {
               setState(() => _remoteUid = remoteUid);
@@ -154,6 +177,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
             });
           }
           _rippleController.stop(); // Stop animation when call starts
+          // Use global callStartTime for stable timer
+          _callStartTime = CallStateManager().callStartTime;
           _callTimer = Stopwatch()..start();
           _startTimerTicker();
         }
@@ -166,13 +191,14 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       // If already available, attach immediately
       if (cm.agoraService != null) {
         _agoraService = cm.agoraService;
-        
+
         // CRITICAL: Initialize _remoteUid from stored value (for screen recreation)
         if (_agoraService!.lastRemoteUid != 0) {
-          print('[CallScreen] 🔄 Immediately restoring remote UID: ${_agoraService!.lastRemoteUid}');
+          print(
+              '[CallScreen] 🔄 Immediately restoring remote UID: ${_agoraService!.lastRemoteUid}');
           _remoteUid = _agoraService!.lastRemoteUid;
         }
-        
+
         _agoraService!.onRemoteUid.listen((remoteUid) {
           setState(() => _remoteUid = remoteUid);
         });
@@ -182,6 +208,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         _joined = cm.isAgoraJoined;
         _isIncomingCall = false; // Already in call
         _rippleController.stop(); // Stop animation
+        _callStartTime = CallStateManager().callStartTime;
         _callTimer = Stopwatch()..start();
         _startTimerTicker();
       }
@@ -211,7 +238,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
 
   void _startCallerFlow() {
     print('[CallScreen] 🔔 _startCallerFlow CALLED');
-    print('[CallScreen] 🔔 Sending CALL_INVITE: from=$_myUserId to=$_calleeId channel=${widget.channelName}');
+    print(
+        '[CallScreen] 🔔 Sending CALL_INVITE: from=$_myUserId to=$_calleeId channel=${widget.channelName}');
     // Send CALL_INVITE
     try {
       CallSignalingService().sendCallInvite(
@@ -266,7 +294,13 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
 
       if (mounted) {
         try {
-          _callDuration.value = _callTimer!.elapsed;
+          // Always base duration on callStartTime for stability
+          final now = DateTime.now();
+          if (_callStartTime != null) {
+            _callDuration.value = now.difference(_callStartTime!);
+          } else {
+            _callDuration.value = Duration.zero;
+          }
         } catch (e) {
           // ValueNotifier was disposed
           return false;
@@ -279,19 +313,23 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   Future<void> _loadOtherUserProfile() async {
     try {
       // 🔥 FIRST: Try to get from cache (instant display)
-      final cachedProfile = UserProfileCache().getCachedOnly(widget.otherUserId);
+      final cachedProfile =
+          UserProfileCache().getCachedOnly(widget.otherUserId);
       if (cachedProfile != null && mounted) {
-        print('[CallScreen] ✅ Using CACHED profile for userId=${widget.otherUserId}: ${cachedProfile.fullName}');
+        print(
+            '[CallScreen] ✅ Using CACHED profile for userId=${widget.otherUserId}: ${cachedProfile.fullName}');
         setState(() {
           _otherUserProfile = cachedProfile;
         });
         // Don't return - also fetch fresh in background
       } else {
-        print('[CallScreen] ❌ No cached profile for userId=${widget.otherUserId}');
+        print(
+            '[CallScreen] ❌ No cached profile for userId=${widget.otherUserId}');
       }
-      
+
       // 🔄 THEN: Fetch from API and update cache (background refresh)
-      print('[CallScreen] 🔄 Fetching fresh profile for userId=${widget.otherUserId}');
+      print(
+          '[CallScreen] 🔄 Fetching fresh profile for userId=${widget.otherUserId}');
       final profile = await UserProfileCache().getProfile(widget.otherUserId);
       if (profile != null && mounted) {
         setState(() {
@@ -306,21 +344,23 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   Future<void> _endCall() async {
     // CRITICAL: Prevent multiple clicks
     if (_isEndingCall) {
-      print('[CallScreen] ⚠️ End call already in progress, ignoring duplicate click');
+      print(
+          '[CallScreen] ⚠️ End call already in progress, ignoring duplicate click');
       return;
     }
     _isEndingCall = true;
-    
+
     print('[CallScreen] 🔴 ============ END CALL BUTTON PRESSED ============');
     print('[CallScreen] 🔴 Stopping call timer...');
     _callTimer?.stop();
-    
+
     // Calculate call duration in seconds
     final durationSeconds = (_callTimer?.elapsedMilliseconds ?? 0) ~/ 1000;
     print('[CallScreen] 🔴 Call duration: $durationSeconds seconds');
-    
+
     // Send end signal IMMEDIATELY (don't await)
-    print('[CallScreen] 🔴 Sending CALL_END signal to user ${widget.otherUserId}');
+    print(
+        '[CallScreen] 🔴 Sending CALL_END signal to user ${widget.otherUserId}');
     try {
       CallSignalingService().sendCallEnd(
           fromUserId: _myUserId,
@@ -340,11 +380,12 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     _acceptSub?.cancel();
     _rejectSub?.cancel();
     print('[CallScreen] 🔴 ============ END CALL COMPLETE ============');
-    
+
     // Update call log in BACKGROUND (don't block UI)
     Future.microtask(() async {
       try {
-        print('[CallScreen] 🔴 Updating call log with duration (background)...');
+        print(
+            '[CallScreen] 🔴 Updating call log with duration (background)...');
         await CallSignalingService().updateCallEnded(
           fromUserId: _myUserId,
           toUserId: widget.otherUserId,
@@ -506,14 +547,15 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final userName = _otherUserProfile?.fullName ?? 'User ${widget.otherUserId}';
+    final userName =
+        _otherUserProfile?.fullName ?? 'User ${widget.otherUserId}';
     final userInitials = _getInitials(userName);
-    
+
     return WillPopScope(
       onWillPop: () async {
         // Handle back button - minimize call instead of ending
         final currentState = CallStateManager().currentState;
-        if (currentState == CallState.outgoingCalling || 
+        if (currentState == CallState.outgoingCalling ||
             currentState == CallState.inCall ||
             currentState == CallState.incomingRinging) {
           print('[CallScreen] 📱 Back pressed - minimizing call');
@@ -538,16 +580,19 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
           ),
           child: _errorMsg != null
               ? Center(
-                  child: Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
+                  child: Text(_errorMsg!,
+                      style: const TextStyle(color: Colors.red)))
               : _joined
                   ? _buildInCallScreen(context, userName, userInitials, theme)
-                  : _buildIncomingCallScreen(context, userName, userInitials, theme),
+                  : _buildIncomingCallScreen(
+                      context, userName, userInitials, theme),
         ),
       ),
     );
   }
 
-  Widget _buildInCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {
+  Widget _buildInCallScreen(BuildContext context, String userName,
+      String userInitials, ThemeData theme) {
     return Stack(
       children: [
         Column(
@@ -559,10 +604,17 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                 child: ValueListenableBuilder<Duration>(
                   valueListenable: _callDuration,
                   builder: (context, duration, _) {
-                    final min = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-                    final sec = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+                    final min = duration.inMinutes
+                        .remainder(60)
+                        .toString()
+                        .padLeft(2, '0');
+                    final sec = duration.inSeconds
+                        .remainder(60)
+                        .toString()
+                        .padLeft(2, '0');
                     return Container(
-                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      padding: const EdgeInsets.symmetric(
+                          horizontal: 16, vertical: 8),
                       decoration: BoxDecoration(
                         color: Colors.black.withOpacity(0.3),
                         borderRadius: BorderRadius.circular(20),
@@ -570,9 +622,14 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                       child: Row(
                         mainAxisSize: MainAxisSize.min,
                         children: [
-                          Icon(Icons.phone_in_talk, color: Colors.green, size: 16),
+                          Icon(Icons.phone_in_talk,
+                              color: Colors.green, size: 16),
                           const SizedBox(width: 8),
-                          Text('$min:$sec', style: TextStyle(color: theme.colorScheme.onBackground, fontWeight: FontWeight.bold, fontSize: 16)),
+                          Text('$min:$sec',
+                              style: TextStyle(
+                                  color: theme.colorScheme.onBackground,
+                                  fontWeight: FontWeight.bold,
+                                  fontSize: 16)),
                         ],
                       ),
                     );
@@ -582,139 +639,165 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
             ),
             Expanded(
               child: widget.isVideo
-              ? Stack(
-                  children: [
-                    Positioned.fill(child: _buildPrimaryVideo()),
-                    Positioned(
-                      top: 12,
-                      right: 12,
-                      child: GestureDetector(
-                        onTap: _togglePrimary,
-                        child: AbsorbPointer(
-                          absorbing: _switchingCamera,
-                          child: Container(
-                            width: 120,
-                            height: 160,
-                            decoration: BoxDecoration(
-                              borderRadius: BorderRadius.circular(12),
-                              border: Border.all(color: Colors.white, width: 2),
-                            ),
-                            child: ClipRRect(
-                              borderRadius: BorderRadius.circular(10),
-                              child: _buildSecondaryVideo(),
+                  ? Stack(
+                      children: [
+                        Positioned.fill(child: _buildPrimaryVideo()),
+                        Positioned(
+                          top: 12,
+                          right: 12,
+                          child: GestureDetector(
+                            onTap: _togglePrimary,
+                            child: AbsorbPointer(
+                              absorbing: _switchingCamera,
+                              child: Container(
+                                width: 120,
+                                height: 160,
+                                decoration: BoxDecoration(
+                                  borderRadius: BorderRadius.circular(12),
+                                  border:
+                                      Border.all(color: Colors.white, width: 2),
+                                ),
+                                child: ClipRRect(
+                                  borderRadius: BorderRadius.circular(10),
+                                  child: _buildSecondaryVideo(),
+                                ),
+                              ),
                             ),
                           ),
                         ),
+                      ],
+                    )
+                  : Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          // User avatar
+                          _otherUserProfile?.profilePictureUrl != null
+                              ? CircleAvatar(
+                                  radius: 60,
+                                  backgroundImage: NetworkImage(
+                                      _otherUserProfile!.profilePictureUrl!),
+                                )
+                              : CircleAvatar(
+                                  radius: 60,
+                                  backgroundColor: theme.colorScheme.primary,
+                                  child: Text(
+                                    userInitials,
+                                    style: const TextStyle(
+                                        fontSize: 36,
+                                        color: Colors.white,
+                                        fontWeight: FontWeight.bold),
+                                  ),
+                                ),
+                          const SizedBox(height: 20),
+                          Text(
+                            userName,
+                            style: TextStyle(
+                                fontSize: 24,
+                                fontWeight: FontWeight.bold,
+                                color: theme.colorScheme.onBackground),
+                          ),
+                          const SizedBox(height: 8),
+                          Text(
+                            'Audio call',
+                            style: TextStyle(
+                                fontSize: 16,
+                                color: theme.colorScheme.onBackground
+                                    .withOpacity(0.6)),
+                          ),
+                        ],
                       ),
                     ),
+            ),
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(24.0),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.spaceEvenly,
+                  children: [
+                    _buildControlButton(
+                      icon: _muted ? Icons.mic_off : Icons.mic,
+                      color: _muted ? Colors.red : Colors.white,
+                      backgroundColor: _muted
+                          ? Colors.red.withOpacity(0.2)
+                          : Colors.grey.shade300,
+                      onPressed: _toggleMute,
+                      tooltip: _muted ? 'Unmute' : 'Mute',
+                    ),
+                    if (!widget.isVideo)
+                      _buildControlButton(
+                        icon: _speakerOn ? Icons.volume_up : Icons.hearing,
+                        color: _speakerOn ? Colors.green : Colors.blue,
+                        backgroundColor: _speakerOn
+                            ? Colors.green.withOpacity(0.15)
+                            : Colors.blue.withOpacity(0.15),
+                        onPressed: _toggleSpeaker,
+                        tooltip: _speakerOn ? 'Speaker' : 'Earpiece',
+                      ),
+                    if (widget.isVideo)
+                      _buildControlButton(
+                        icon: _videoOff ? Icons.videocam_off : Icons.videocam,
+                        color: _videoOff ? Colors.red : Colors.white,
+                        backgroundColor: _videoOff
+                            ? Colors.red.withOpacity(0.2)
+                            : Colors.grey.shade300,
+                        onPressed: _toggleVideo,
+                        tooltip: _videoOff ? 'Turn Video On' : 'Turn Video Off',
+                      ),
+                    if (widget.isVideo)
+                      _buildControlButton(
+                        icon: Icons.cameraswitch,
+                        color: Colors.white,
+                        backgroundColor: Colors.grey.shade300,
+                        onPressed: _switchCamera,
+                        tooltip: 'Switch Camera',
+                      ),
+                    _buildControlButton(
+                      icon: Icons.call_end,
+                      color: Colors.white,
+                      backgroundColor: Colors.red,
+                      onPressed: _endCall,
+                      tooltip: 'End Call',
+                      size: 70,
+                    ),
                   ],
-                )
-              : Center(
-                  child: Column(
-                    mainAxisAlignment: MainAxisAlignment.center,
-                    children: [
-                      // User avatar
-                      _otherUserProfile?.profilePictureUrl != null
-                          ? CircleAvatar(
-                              radius: 60,
-                              backgroundImage: NetworkImage(_otherUserProfile!.profilePictureUrl!),
-                            )
-                          : CircleAvatar(
-                              radius: 60,
-                              backgroundColor: theme.colorScheme.primary,
-                              child: Text(
-                                userInitials,
-                                style: const TextStyle(fontSize: 36, color: Colors.white, fontWeight: FontWeight.bold),
-                              ),
-                            ),
-                      const SizedBox(height: 20),
-                      Text(
-                        userName,
-                        style: TextStyle(fontSize: 24, fontWeight: FontWeight.bold, color: theme.colorScheme.onBackground),
-                      ),
-                      const SizedBox(height: 8),
-                      Text(
-                        'Audio call',
-                        style: TextStyle(fontSize: 16, color: theme.colorScheme.onBackground.withOpacity(0.6)),
-                      ),
-                    ],
-                  ),
                 ),
+              ),
+            ),
+          ],
         ),
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(24.0),
-            child: Row(
-              mainAxisAlignment: MainAxisAlignment.spaceEvenly,
-              children: [
-                _buildControlButton(
-                  icon: _muted ? Icons.mic_off : Icons.mic,
-                  color: _muted ? Colors.red : Colors.white,
-                  backgroundColor: _muted ? Colors.red.withOpacity(0.2) : Colors.grey.shade300,
-                  onPressed: _toggleMute,
-                  tooltip: _muted ? 'Unmute' : 'Mute',
+        // Minimize button at top left
+        Positioned(
+          top: 16,
+          left: 16,
+          child: SafeArea(
+            child: GestureDetector(
+              onTap: () {
+                print('[CallScreen] 📱 Minimize button pressed');
+                CallStateManager().setMinimized(true);
+                Navigator.of(context).pop();
+              },
+              child: Container(
+                padding: const EdgeInsets.all(12),
+                decoration: BoxDecoration(
+                  color: Colors.black.withOpacity(0.5),
+                  shape: BoxShape.circle,
                 ),
-                if (widget.isVideo)
-                  _buildControlButton(
-                    icon: _videoOff ? Icons.videocam_off : Icons.videocam,
-                    color: _videoOff ? Colors.red : Colors.white,
-                    backgroundColor: _videoOff ? Colors.red.withOpacity(0.2) : Colors.grey.shade300,
-                    onPressed: _toggleVideo,
-                    tooltip: _videoOff ? 'Turn Video On' : 'Turn Video Off',
-                  ),
-                if (widget.isVideo)
-                  _buildControlButton(
-                    icon: Icons.cameraswitch,
-                    color: Colors.white,
-                    backgroundColor: Colors.grey.shade300,
-                    onPressed: _switchCamera,
-                    tooltip: 'Switch Camera',
-                  ),
-                _buildControlButton(
-                  icon: Icons.call_end,
+                child: const Icon(
+                  Icons.keyboard_arrow_down,
                   color: Colors.white,
-                  backgroundColor: Colors.red,
-                  onPressed: _endCall,
-                  tooltip: 'End Call',
-                  size: 70,
+                  size: 28,
                 ),
-              ],
+              ),
             ),
           ),
         ),
       ],
-    ),
-    // Minimize button at top left
-    Positioned(
-      top: 16,
-      left: 16,
-      child: SafeArea(
-        child: GestureDetector(
-          onTap: () {
-            print('[CallScreen] 📱 Minimize button pressed');
-            CallStateManager().setMinimized(true);
-            Navigator.of(context).pop();
-          },
-          child: Container(
-            padding: const EdgeInsets.all(12),
-            decoration: BoxDecoration(
-              color: Colors.black.withOpacity(0.5),
-              shape: BoxShape.circle,
-            ),
-            child: const Icon(
-              Icons.keyboard_arrow_down,
-              color: Colors.white,
-              size: 28,
-            ),
-          ),
-        ),
-      ),
-    ),
-  ],
-);
+    );
   }
 
-  Widget _buildIncomingCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {
+  Widget _buildIncomingCallScreen(BuildContext context, String userName,
+      String userInitials, ThemeData theme) {
     return SafeArea(
       child: Column(
         children: [
@@ -733,7 +816,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                     decoration: BoxDecoration(
                       shape: BoxShape.circle,
                       border: Border.all(
-                        color: theme.colorScheme.primary.withOpacity(0.3 - (_rippleController.value * 0.3)),
+                        color: theme.colorScheme.primary
+                            .withOpacity(0.3 - (_rippleController.value * 0.3)),
                         width: 2,
                       ),
                     ),
@@ -758,14 +842,18 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                 child: _otherUserProfile?.profilePictureUrl != null
                     ? CircleAvatar(
                         radius: 70,
-                        backgroundImage: NetworkImage(_otherUserProfile!.profilePictureUrl!),
+                        backgroundImage:
+                            NetworkImage(_otherUserProfile!.profilePictureUrl!),
                       )
                     : CircleAvatar(
                         radius: 70,
                         backgroundColor: theme.colorScheme.primary,
                         child: Text(
                           userInitials,
-                          style: const TextStyle(fontSize: 48, color: Colors.white, fontWeight: FontWeight.bold),
+                          style: const TextStyle(
+                              fontSize: 48,
+                              color: Colors.white,
+                              fontWeight: FontWeight.bold),
                         ),
                       ),
               ),
@@ -791,7 +879,9 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
               borderRadius: BorderRadius.circular(20),
             ),
             child: Text(
-              widget.isVideo ? 'Incoming video call...' : 'Incoming audio call...',
+              widget.isVideo
+                  ? 'Incoming video call...'
+                  : 'Incoming audio call...',
               style: TextStyle(
                 fontSize: 16,
                 color: theme.colorScheme.primary,
@@ -825,7 +915,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.call_end, color: Colors.white, size: 32),
+                        icon: const Icon(Icons.call_end,
+                            color: Colors.white, size: 32),
                         onPressed: _endCall,
                         tooltip: 'Reject',
                       ),
@@ -859,7 +950,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                         ],
                       ),
                       child: IconButton(
-                        icon: const Icon(Icons.call, color: Colors.white, size: 32),
+                        icon: const Icon(Icons.call,
+                            color: Colors.white, size: 32),
                         onPressed: () {
                           // Accept call - this will trigger Agora to start
                           setState(() {});
@@ -918,6 +1010,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   String _getInitials(String name) {
     final parts = name.trim().split(' ');
     if (parts.length == 1) return parts[0].substring(0, 1).toUpperCase();
-    return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1)).toUpperCase();
+    return (parts[0].substring(0, 1) + parts[parts.length - 1].substring(0, 1))
+        .toUpperCase();
   }
 }

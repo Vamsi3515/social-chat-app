@@ -1,3 +1,5 @@
+
+import 'dart:async';
 import 'package:flutter/material.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
 import '../models/user_profile.dart';
@@ -6,6 +8,51 @@ import '../services/call_signaling_service.dart';
 import '../state/call_state_manager.dart';
 import '../navigation/root_navigator_key.dart';
 import '../screens/call_screen.dart';
+
+/// Timer widget for minimized audio call overlay
+class _MinimizedCallTimer extends StatefulWidget {
+  @override
+  State<_MinimizedCallTimer> createState() => _MinimizedCallTimerState();
+}
+
+class _MinimizedCallTimerState extends State<_MinimizedCallTimer> {
+  late Duration _duration;
+  Timer? _timer;
+
+  @override
+  void initState() {
+    super.initState();
+    _updateDuration();
+    _timer = Timer.periodic(const Duration(seconds: 1), (_) => _updateDuration());
+  }
+
+  void _updateDuration() {
+    final start = CallStateManager().callStartTime;
+    setState(() {
+      _duration = start != null ? DateTime.now().difference(start) : Duration.zero;
+    });
+  }
+
+  @override
+  void dispose() {
+    _timer?.cancel();
+    super.dispose();
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final min = _duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+    final sec = _duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+    return Text(
+      '$min:$sec',
+      style: const TextStyle(
+        color: Colors.white,
+        fontWeight: FontWeight.bold,
+        fontSize: 13,
+      ),
+    );
+  }
+}
 
 /// Builds the minimized call overlay widgets to be added to a Stack
 List<Widget> buildMinimizedCallOverlay({
@@ -66,7 +113,7 @@ List<Widget> buildMinimizedCallOverlay({
   
   final List<Widget> widgets = [];
   
-  // For audio calls: Show green bar at top
+  // For audio calls: Show green bar at top with timer
   if (!isVideo) {
     widgets.add(
       Positioned(
@@ -108,13 +155,8 @@ List<Widget> buildMinimizedCallOverlay({
                                   maxLines: 1,
                                   overflow: TextOverflow.ellipsis,
                                 ),
-                                Text(
-                                  stateLabel,
-                                  style: const TextStyle(
-                                    color: Colors.white70,
-                                    fontSize: 12,
-                                  ),
-                                ),
+                                // Timer
+                                _MinimizedCallTimer(),
                               ],
                             ),
                           ),
@@ -166,6 +208,8 @@ List<Widget> buildMinimizedCallOverlay({
       ),
     );
   }
+
+  // ...existing code...
   
   // For video calls: Show floating DRAGGABLE video preview (ALL states)
   if (isVideo) {

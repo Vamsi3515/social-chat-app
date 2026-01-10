@@ -26,6 +26,9 @@ class CallStateManager extends ChangeNotifier {
   Map<String, dynamic>? activeCallPayload;
   bool isMinimized = false; // Track if call is minimized
 
+  /// The time when the call started (for stable timer)
+  DateTime? callStartTime;
+
   AgoraService? _agoraService;
   bool _agoraJoined = false;
   int? _agoraUid;
@@ -93,7 +96,12 @@ class CallStateManager extends ChangeNotifier {
       print('[CallStateManager] ❌ BLOCKING setInCall - invalid state transition from $currentState');
       return;
     }
-    
+    // Only set callStartTime if not already set (prevents reset on screen rebuild)
+    if (callStartTime == null) {
+      callStartTime = DateTime.now();
+      print('[CallStateManager] ⏱️ callStartTime set to: '
+          '${callStartTime?.toIso8601String()}');
+    }
     _update(CallState.inCall, payload);
     print('[CallStateManager] 🟢 State updated to: $currentState');
     print('[CallStateManager] 🟢 Calling _initAgoraForPayload...');
@@ -115,6 +123,7 @@ class CallStateManager extends ChangeNotifier {
     currentState = CallState.idle;
     activeCallPayload = null;
     isMinimized = false; // Reset minimization
+    callStartTime = null; // Reset call start time
     // Ensure Agora is cleaned up when resetting.
     _cleanupAgora();
     print('[CallStateManager] 🔄 Calling notifyListeners() after reset');
