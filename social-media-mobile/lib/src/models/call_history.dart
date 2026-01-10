@@ -103,12 +103,24 @@ class CallHistory {
   }
 
   /// Check if this call was missed by the given user
+  /// A call is missed only if:
+  /// 1. User is the RECEIVER (not the one who initiated)
+  /// 2. Status is either DECLINED (user rejected) or INITIATED (user didn't pick up)
+  /// Important: ACCEPTED or ENDED calls are NOT missed
   bool isMissedBy(int userId) {
-    // A call is missed if:
-    // 1. The user is the receiver AND
-    // 2. Status is NOT 'accepted' AND 'ended' (i.e., was declined, not answered, or still initiated)
-    if (userId != receiverId) return false; // Only receivers can miss calls
+    // Only the receiver can miss a call
+    if (userId != receiverId) {
+      return false;
+    }
     
-    // Missed if: declined OR still initiated (not picked up)
-    return status == CallStatus.declined || status == CallStatus.initiated;
+    // A call is missed if it was declined by receiver or still initiated (not picked up)
+    final missed = status == CallStatus.declined || status == CallStatus.initiated;
+    
+    if (missed) {
+      print('[CallHistory.isMissedBy] ✅ Call IS MISSED by user=$userId (id=$id, status=$status, initiator=$initiatorId, receiver=$receiverId)');
+    } else {
+      print('[CallHistory.isMissedBy] 🔵 Call is NOT missed by user=$userId (id=$id, status=$status - ACCEPTED/ENDED, initiator=$initiatorId, receiver=$receiverId)');
+    }
+    
+    return missed;
   }}

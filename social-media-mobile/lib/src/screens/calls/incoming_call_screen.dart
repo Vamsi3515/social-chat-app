@@ -3,6 +3,7 @@ import '../../services/call_signaling_service.dart';
 import '../../state/call_state_manager.dart';
 import '../../screens/call_screen.dart';
 import '../../services/api_service.dart';
+import '../../services/user_profile_cache.dart';
 import '../../services/call_api.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../models/call_history.dart';
@@ -43,14 +44,27 @@ class _IncomingCallScreenState extends State<IncomingCallScreen> with SingleTick
   Future<void> _loadCallerProfile() async {
     try {
       final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
-      final data = await ApiService.getUserProfile(fromUserId);
-      if (mounted) {
+      
+      // 🔥 FIRST: Try to get from cache (instant display)
+      final cachedProfile = UserProfileCache().getCachedOnly(fromUserId);
+      if (cachedProfile != null && mounted) {
+        print('[IncomingCallScreen] ✅ Using CACHED profile for caller userId=$fromUserId: ${cachedProfile.fullName}');
         setState(() {
-          _callerProfile = UserProfile.fromJson(data);
+          _callerProfile = cachedProfile;
+        });
+        // Don't return - also fetch fresh in background
+      }
+      
+      // 🔄 THEN: Fetch from cache (which fetches from API if needed)
+      print('[IncomingCallScreen] 🔄 Fetching fresh profile for caller userId=$fromUserId');
+      final profile = await UserProfileCache().getProfile(fromUserId);
+      if (profile != null && mounted) {
+        setState(() {
+          _callerProfile = profile;
         });
       }
     } catch (e) {
-      print('[IncomingCallScreen] Failed to load caller profile: $e');
+      print('[IncomingCallScreen] ❌ Failed to load caller profile: $e');
     }
   }
 

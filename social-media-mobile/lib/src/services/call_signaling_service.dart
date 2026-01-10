@@ -3,6 +3,7 @@ import 'dart:async';
 import '../services/chat_websocket_service.dart';
 import '../services/api_service.dart';
 import '../services/call_api.dart';
+import '../services/user_profile_cache.dart';
 import '../state/call_state_manager.dart';
 
 class CallSignalingService {
@@ -54,6 +55,14 @@ class CallSignalingService {
           if (cm.currentState == CallState.idle) {
             print(
                 '[CallSignalingService] ✅ state is idle, applying incoming call -> setIncomingCall');
+            
+            // 🔄 PRE-FETCH caller's profile for instant display
+            final fromUserId = payload['fromUserId'] as int?;
+            if (fromUserId != null && fromUserId > 0) {
+              print('[CallSignalingService] 🔄 Pre-fetching profile for caller userId=$fromUserId');
+              UserProfileCache().prefetchProfile(fromUserId).ignore();
+            }
+            
             cm.setIncomingCall(payload);
             print('[CallSignalingService] ✅ setIncomingCall completed');
           } else {
@@ -139,6 +148,11 @@ class CallSignalingService {
     
     print(
         '[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
+    
+    // 🔄 PRE-FETCH recipient's profile for instant display
+    print('[CallSignalingService] 🔄 Pre-fetching profile for recipient userId=$toUserId');
+    UserProfileCache().prefetchProfile(toUserId).ignore();
+    
     final payload = {
       'fromUserId': fromUserId,
       'toUserId': toUserId,

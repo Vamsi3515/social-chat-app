@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import '../../state/call_state_manager.dart';
 import '../../services/call_signaling_service.dart';
 import '../../services/api_service.dart';
+import '../../services/user_profile_cache.dart';
 import '../../services/call_api.dart';
 import '../../services/chat_websocket_service.dart';
 import '../../models/call_history.dart';
@@ -27,14 +28,27 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   Future<void> _loadUserProfile() async {
     try {
       final toUserId = widget.payload['toUserId'] as int? ?? 0;
-      final data = await ApiService.getUserProfile(toUserId);
-      if (mounted) {
+      
+      // 🔥 FIRST: Try to get from cache (instant display)
+      final cachedProfile = UserProfileCache().getCachedOnly(toUserId);
+      if (cachedProfile != null && mounted) {
+        print('[CallingLoaderScreen] ✅ Using CACHED profile for userId=$toUserId: ${cachedProfile.fullName}');
         setState(() {
-          _otherUserProfile = UserProfile.fromJson(data);
+          _otherUserProfile = cachedProfile;
+        });
+        // Don't return - also fetch fresh in background
+      }
+      
+      // 🔄 THEN: Fetch from cache (which fetches from API if needed)
+      print('[CallingLoaderScreen] 🔄 Fetching fresh profile for userId=$toUserId');
+      final profile = await UserProfileCache().getProfile(toUserId);
+      if (profile != null && mounted) {
+        setState(() {
+          _otherUserProfile = profile;
         });
       }
     } catch (e) {
-      print('[CallingLoaderScreen] Failed to load user profile: $e');
+      print('[CallingLoaderScreen] ❌ Failed to load user profile: $e');
     }
   }
 

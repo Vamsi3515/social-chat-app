@@ -6,6 +6,7 @@ import '../services/agora_service.dart';
 import '../services/call_api.dart';
 import '../services/call_signaling_service.dart';
 import '../services/api_service.dart';
+import '../services/user_profile_cache.dart';
 import '../state/call_state_manager.dart';
 import '../models/user_profile.dart';
 import 'dart:async';
@@ -219,14 +220,28 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
 
   Future<void> _loadOtherUserProfile() async {
     try {
-      final data = await ApiService.getUserProfile(widget.otherUserId);
-      if (mounted) {
+      // 🔥 FIRST: Try to get from cache (instant display)
+      final cachedProfile = UserProfileCache().getCachedOnly(widget.otherUserId);
+      if (cachedProfile != null && mounted) {
+        print('[CallScreen] ✅ Using CACHED profile for userId=${widget.otherUserId}: ${cachedProfile.fullName}');
         setState(() {
-          _otherUserProfile = UserProfile.fromJson(data);
+          _otherUserProfile = cachedProfile;
+        });
+        // Don't return - also fetch fresh in background
+      } else {
+        print('[CallScreen] ❌ No cached profile for userId=${widget.otherUserId}');
+      }
+      
+      // 🔄 THEN: Fetch from API and update cache (background refresh)
+      print('[CallScreen] 🔄 Fetching fresh profile for userId=${widget.otherUserId}');
+      final profile = await UserProfileCache().getProfile(widget.otherUserId);
+      if (profile != null && mounted) {
+        setState(() {
+          _otherUserProfile = profile;
         });
       }
     } catch (e) {
-      print('[CallScreen] Failed to load user profile: $e');
+      print('[CallScreen] ❌ Failed to load user profile: $e');
     }
   }
 
@@ -255,9 +270,9 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       print('[CallScreen] ❌ Error ending call: $e');
     }
 
-    // Update global state only; UI will react to CallStateManager changes.
+    // Reset state to idle (not just ended) to properly cleanup overlay
     try {
-      CallStateManager().endCall();
+      CallStateManager().reset();
     } catch (_) {}
 
     // Subscriptions canceled; Agora cleanup is performed by CallStateManager.

@@ -99,6 +99,9 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
 
                         // Determine if call was missed
                         final isMissed = _myUserId != null && callHistory.isMissedBy(_myUserId!);
+                        
+                        print('[CallsScreen] Call id=${callHistory.id}, myId=$_myUserId, initiator=${callHistory.initiatorId}, receiver=${callHistory.receiverId}, status=${callHistory.status}');
+                        print('[CallsScreen] → isOutgoing=$isOutgoing, isMissed=$isMissed, other=$otherUserId');
 
                         return FutureBuilder<UserProfile?>(
                           future: _getUserProfile(otherUserId),
