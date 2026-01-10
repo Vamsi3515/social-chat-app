@@ -2,8 +2,8 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:provider/provider.dart' as provider;
 import 'navigation/root_navigator_key.dart';
-import 'state/call_state_manager.dart';
 import 'state/app_state_manager.dart';
+import 'state/call_state_manager.dart';
 import 'services/api_service.dart';
 import 'screens/splash/splash_screen.dart';
 import 'screens/get_started/get_started_screen.dart';
@@ -17,7 +17,8 @@ import 'screens/followers_list_screen.dart';
 import 'screens/create_post/create_post_screen.dart';
 import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
-import 'widgets/persistent_call_overlay.dart';
+import 'services/call_overlay_manager.dart';
+import 'widgets/minimized_call_overlay.dart';
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
@@ -30,8 +31,19 @@ class MyApp extends ConsumerWidget {
     
     return provider.Consumer<CallStateManager>(
       builder: (context, callManager, _) {
-        print('[MyApp] 🏗️ BUILD CALLED - callState=${callManager.currentState}');
-
+        final isMinimized = callManager.isMinimized;
+        final callState = callManager.currentState;
+        final callPayload = callManager.activeCallPayload;
+        
+        // Show minimized overlay when call is active (any state except idle/ended) AND minimized
+        final showMinimizedOverlay = isMinimized && 
+                                     (callState == CallState.outgoingCalling ||
+                                      callState == CallState.incomingRinging ||
+                                      callState == CallState.inCall) && 
+                                     callPayload != null;
+        
+        print('[MyApp] 🔍 isMinimized=$isMinimized, callState=$callState, showMinimizedOverlay=$showMinimizedOverlay');
+        
         return MaterialApp(
           title: 'Social Chat App',
           debugShowCheckedModeBanner: false,
@@ -39,15 +51,20 @@ class MyApp extends ConsumerWidget {
           darkTheme: AppTheme.darkTheme,
           themeMode: themeMode,
           navigatorKey: rootNavigatorKey,
-          home: PersistentCallOverlay(
-            child: Stack(
-              children: [
-                _buildAuthScreen(ref.watch(appStateProvider)),
-                // Modal screens stack on top
-                if (openModal != ModalScreen.none)
-                  _buildModalScreen(openModal, ref),
-              ],
-            ),
+          home: Stack(
+            children: [
+              _buildAuthScreen(ref.watch(appStateProvider)),
+              // Modal screens stack on top
+              if (openModal != ModalScreen.none)
+                _buildModalScreen(openModal, ref),
+              // Minimized call overlay widgets (spread into Stack as direct children)
+              if (showMinimizedOverlay)
+                ...buildMinimizedCallOverlay(
+                  context: context,
+                  callPayload: callPayload!,
+                  isVideo: callPayload['isVideo'] as bool? ?? false,
+                ),
+            ],
           ),
           // Animate theme transitions for a smooth toggle
           builder: (context, child) {

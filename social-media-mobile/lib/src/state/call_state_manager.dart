@@ -24,6 +24,7 @@ class CallStateManager extends ChangeNotifier {
 
   CallState currentState = CallState.idle;
   Map<String, dynamic>? activeCallPayload;
+  bool isMinimized = false; // Track if call is minimized
 
   AgoraService? _agoraService;
   bool _agoraJoined = false;
@@ -34,6 +35,12 @@ class CallStateManager extends ChangeNotifier {
 
   /// Whether Agora has joined the channel for the active call
   bool get isAgoraJoined => _agoraJoined;
+
+  void setMinimized(bool minimized) {
+    print('[CallStateManager] 📱 setMinimized: $minimized');
+    isMinimized = minimized;
+    notifyListeners();
+  }
 
   void _update(CallState newState, [Map<String, dynamic>? payload]) {
     final prev = currentState;
@@ -70,12 +77,17 @@ class CallStateManager extends ChangeNotifier {
   }
 
   void reset() {
-    print('[CallStateManager] 🔄 reset() - returning to idle state');
+    print('[CallStateManager] 🔄 ============ RESET() CALLED ============');
+    print('[CallStateManager] 🔄 Previous state: $currentState');
+    print('[CallStateManager] 🔄 Setting state to IDLE and cleaning up...');
     currentState = CallState.idle;
     activeCallPayload = null;
+    isMinimized = false; // Reset minimization
     // Ensure Agora is cleaned up when resetting.
     _cleanupAgora();
+    print('[CallStateManager] 🔄 Calling notifyListeners() after reset');
     notifyListeners();
+    print('[CallStateManager] 🔄 ============ RESET COMPLETE ============');
   }
 
   Future<void> _initAgoraForPayload(Map<String, dynamic>? payload) async {

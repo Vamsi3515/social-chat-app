@@ -32,6 +32,8 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
   int? _myUserId;
   Offset _videoWindowPosition = const Offset(20, 100); // For draggable video window
   int _remoteUid = 0; // Track remote user UID for video
+  bool _resetScheduled = false; // Prevent multiple reset schedules
+  int _callInitiatingUserId = 0; // Track who was called to return to ChatDetailScreen
 
   @override
   void initState() {
@@ -81,8 +83,34 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
         final callState = callStateManager.currentState;
         final payload = callStateManager.activeCallPayload;
 
+        print('[PersistentCallOverlay] 🏗️ BUILD - callState=$callState, isMinimized=$_isMinimized');
+
+        // Handle reset when call ends
+        if (callState == CallState.ended && !_resetScheduled) {
+          print('[PersistentCallOverlay] 📵 Call ENDED - scheduling immediate reset via microtask');
+          _resetScheduled = true;
+          Future.microtask(() {
+            if (mounted) {
+              print('[PersistentCallOverlay] 🔄 MICROTASK executing - calling reset()');
+              callStateManager.reset();
+              _resetScheduled = false;
+              print('[PersistentCallOverlay] ✅ Reset completed, flag cleared');
+            }
+          });
+        }
+
+        // Clean up state when idle/ended
+        if (callState == CallState.ended || callState == CallState.idle) {
+          _isMinimized = false;
+          _remoteUserProfile = null;
+          _remoteUid = 0;
+          if (callState == CallState.idle) {
+            _resetScheduled = false;
+          }
+        }
+
         // When call state changes, load remote user profile
-        if (callState != CallState.idle && payload != null) {
+        if (callState != CallState.idle && callState != CallState.ended && payload != null) {
           final remoteUserId =
               payload['toUserId'] as int? ?? payload['fromUserId'] as int? ?? 0;
           if (remoteUserId > 0 && _remoteUserProfile == null) {
@@ -102,21 +130,22 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
           }
         }
 
-        // No call overlay if idle
-        if (callState == CallState.idle) {
-          _isMinimized = false;
-          _remoteUserProfile = null;
-          _remoteUid = 0;
-          return widget.child;
-        }
+        // Determine overlay visibility
+        final showFullOverlay = callState != CallState.idle && 
+                                callState != CallState.ended && 
+                                !_isMinimized;
+        final showMinimized = callState != CallState.idle && 
+                              callState != CallState.ended && 
+                              _isMinimized;
 
-        // If minimized, show appropriate minimized view
-        if (_isMinimized) {
+        if (showFullOverlay) {
+          final channelName = payload?['channelName'] as String? ?? '';
+          CallNotificationService().cancelCallNotification(channelName);
+        } else if (showMinimized) {
           final isVideo = payload?['isVideo'] as bool? ?? false;
           final channelName = payload?['channelName'] as String? ?? '';
           final remoteUserId = payload?['toUserId'] as int? ?? payload?['fromUserId'] as int? ?? 0;
           
-          // Show notification when minimized
           Future.microtask(() async {
             await CallNotificationService().showMinimizedCallNotification(
               userName: _remoteUserProfile?.fullName ?? 'User $remoteUserId',
@@ -124,42 +153,33 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
               callId: channelName,
             );
           });
-          
-          // Video calls: show floating video preview
-          if (isVideo) {
-            return Stack(
-              children: [
-                widget.child,
-                _buildFloatingVideoPreview(context, callStateManager),
-              ],
-            );
-          }
-          
-          // Audio calls: show text bar at top
-          return Stack(
-            children: [
-              widget.child,
+        }
+
+        print('[PersistentCallOverlay] 🎯 Building Stack - overlay visible: $showFullOverlay, minimized: $showMinimized');
+
+        // 🔥 CRITICAL FIX: ALWAYS return Stack with same structure
+        // Never change what wraps widget.child - this prevents Navigator rebuilds
+        final isVideo = payload?['isVideo'] as bool? ?? false;
+        
+        return Stack(
+          children: [
+            // Child widget (MainApp with IndexedStack) - ALWAYS at index 0
+            widget.child,
+            
+            // Only add overlay widgets when actually needed
+            // This keeps Stack structure constant but children list dynamic
+            if (showFullOverlay)
+              Positioned.fill(
+                child: _buildFullCallOverlay(context, callStateManager),
+              ),
+            
+            if (showMinimized && !isVideo)
               _buildMinimizedCallBar(context, callStateManager),
-            ],
-          );
-        }
-
-        // Otherwise show full call screen overlay
-        if (callState != CallState.idle) {
-          final channelName = payload?['channelName'] as String? ?? '';
-          
-          // Cancel notification when expanded
-          CallNotificationService().cancelCallNotification(channelName);
-          
-          return Stack(
-            children: [
-              widget.child,
-              _buildFullCallOverlay(context, callStateManager),
-            ],
-          );
-        }
-
-        return widget.child;
+              
+            if (showMinimized && isVideo)
+              _buildFloatingVideoPreview(context, callStateManager),
+          ],
+        );
       },
     );
   }
@@ -198,16 +218,16 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
       left: 0,
       right: 0,
       child: Material(
-        color: Colors.green[700],
-        child: SafeArea(
-          bottom: false,
-          child: Container(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
-            child: Row(
-              children: [
-                // Tap to expand
-                Expanded(
-                  child: GestureDetector(
+          color: Colors.green[700],
+          child: SafeArea(
+            bottom: false,
+            child: Container(
+              padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+              child: Row(
+                children: [
+                  // Tap to expand
+                  Expanded(
+                    child: GestureDetector(
                     onTap: () {
                       setState(() {
                         _isMinimized = false;
@@ -249,8 +269,8 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
                       ],
                     ),
                   ),
-                ),
-                const SizedBox(width: 8),
+                  ),
+                  const SizedBox(width: 8),
                 // Maximize button
                 GestureDetector(
                   onTap: () {
@@ -315,6 +335,7 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
           ),
         ),
       ),
+
     );
   }
 
@@ -330,37 +351,37 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
       left: _videoWindowPosition.dx,
       top: _videoWindowPosition.dy,
       child: GestureDetector(
-        onPanUpdate: (details) {
-          // Allow dragging the video window
-          setState(() {
+          onPanUpdate: (details) {
+            // Allow dragging the video window
+            setState(() {
             _videoWindowPosition = Offset(
               (_videoWindowPosition.dx + details.delta.dx).clamp(0.0, 300),
               (_videoWindowPosition.dy + details.delta.dy).clamp(0.0, 600),
             );
-          });
-        },
-        child: GestureDetector(
-          onTap: () {
-            // Expand to full screen
-            setState(() {
-              _isMinimized = false;
             });
           },
-          child: Container(
-            width: 140,
-            height: 200,
-            decoration: BoxDecoration(
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.white, width: 2),
-              boxShadow: [
+          child: GestureDetector(
+            onTap: () {
+              // Expand to full screen
+              setState(() {
+                _isMinimized = false;
+              });
+            },
+            child: Container(
+              width: 140,
+              height: 200,
+              decoration: BoxDecoration(
+                borderRadius: BorderRadius.circular(12),
+                border: Border.all(color: Colors.white, width: 2),
+                boxShadow: [
                 BoxShadow(
                   color: Colors.black.withOpacity(0.3),
                   blurRadius: 8,
                   spreadRadius: 2,
                 ),
               ],
-            ),
-            child: ClipRRect(
+              ),
+              child: ClipRRect(
               borderRadius: BorderRadius.circular(10),
               child: Stack(
                 children: [
@@ -422,25 +443,31 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
     final callState = callStateManager.currentState;
     final payload = callStateManager.activeCallPayload;
 
+    print('[PersistentCallOverlay] 🎨 _buildFullCallOverlay - state=$callState');
+
     // Determine remote user ID
     final remoteUserId =
         payload?['toUserId'] as int? ?? payload?['fromUserId'] as int? ?? 0;
 
-    return Positioned.fill(
-      child: Material(
-        color: Colors.transparent,
+    print('[PersistentCallOverlay] 🎨 Building call overlay with BLACK background, remoteUserId=$remoteUserId');
+
+    // Full-screen overlay that blocks ALL touches to child underneath
+    return SizedBox.expand(
+      child: Container(
+        color: Colors.black,
         child: Stack(
           children: [
-            // Semi-transparent background
+            // Background - tap to minimize
             GestureDetector(
               onTap: () {
                 // Tapping background minimizes call
+                print('[PersistentCallOverlay] 👆 Background tapped - minimizing');
                 setState(() {
                   _isMinimized = true;
                 });
               },
               child: Container(
-                color: Colors.black26,
+                color: Colors.black.withOpacity(0.01),  // Transparent but tappable
               ),
             ),
             // Call screen content
@@ -483,16 +510,21 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
     int remoteUserId,
     CallStateManager callStateManager,
   ) {
+    print('[PersistentCallOverlay] 🎬 _buildCallScreenForState - state=$callState');
+    
     switch (callState) {
       case CallState.outgoingCalling:
+        print('[PersistentCallOverlay] 📞 Returning CallingLoaderScreen');
         return CallingLoaderScreen(payload: payload ?? {});
 
       case CallState.incomingRinging:
+        print('[PersistentCallOverlay] 📲 Returning IncomingCallScreen');
         return IncomingCallScreen(
           payload: payload ?? {},
         );
 
       case CallState.inCall:
+        print('[PersistentCallOverlay] 📱 _buildCallScreenForState - Returning CallScreen (in call)');
         final channelName = payload?['channelName'] as String? ?? '';
         final isVideo = payload?['isVideo'] as bool? ?? false;
         return CallScreen(
@@ -502,6 +534,7 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
         );
 
       default:
+        print('[PersistentCallOverlay] ⚠️ _buildCallScreenForState - DEFAULT case (state=$callState) - Returning SizedBox.shrink');
         return const SizedBox.shrink();
     }
   }

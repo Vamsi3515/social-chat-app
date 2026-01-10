@@ -44,6 +44,10 @@ Future<void> main() async {
   WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
   print('[MAIN] ✅ App lifecycle observer registered for presence updates');
 
+  // Initialize CallOverlayManager to listen for call state changes
+  CallOverlayManager();
+  print('[MAIN] ✅ CallOverlayManager initialized');
+
   // Create global ChatStore instance
   final chatStore = ChatStore();
   print('[MAIN] ✅ ChatStore created');

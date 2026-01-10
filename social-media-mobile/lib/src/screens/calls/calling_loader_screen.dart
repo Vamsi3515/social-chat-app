@@ -75,22 +75,32 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
     final userName = _otherUserProfile?.fullName ?? 'User $toUserId';
     final userInitials = _getInitials(userName);
 
-    return Scaffold(
-      body: Container(
-        width: double.infinity,
-        height: double.infinity,
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.primary.withOpacity(0.1),
-              theme.scaffoldBackgroundColor,
-              theme.scaffoldBackgroundColor,
-            ],
-          ),
-        ),
-        child: SafeArea(
+    return WillPopScope(
+      onWillPop: () async {
+        // Handle back button - minimize call instead of ending
+        print('[CallingLoaderScreen] 📱 Back pressed - minimizing call');
+        CallStateManager().setMinimized(true);
+        Navigator.of(context).pop();
+        return false;
+      },
+      child: Scaffold(
+        body: Stack(
+          children: [
+            Container(
+              width: double.infinity,
+              height: double.infinity,
+              decoration: BoxDecoration(
+                gradient: LinearGradient(
+                  begin: Alignment.topCenter,
+                  end: Alignment.bottomCenter,
+                  colors: [
+                    theme.colorScheme.primary.withOpacity(0.1),
+                    theme.scaffoldBackgroundColor,
+                    theme.scaffoldBackgroundColor,
+                  ],
+                ),
+              ),
+              child: SafeArea(
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.center,
             children: [
@@ -182,9 +192,11 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                     final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
                     final toUserId = widget.payload['toUserId'] as int? ?? 0;
                     
+                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON PRESSED (calling state) ============');
                     print('[CallingLoaderScreen] ❌ End button pressed - cancelling call');
                     
                     try {
+                      print('[CallingLoaderScreen] 🔴 Sending CALL_REJECT signal...');
                       // Send CALL_REJECT to notify receiver
                       CallSignalingService().sendCallReject(
                         fromUserId: fromUserId,
@@ -237,11 +249,13 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                     }
                     
                     try {
+                      print('[CallingLoaderScreen] 🔴 Calling CallStateManager().reset()...');
                       // Reset call state to IDLE
                       CallStateManager().reset();
                     } catch (e) {
                       print('[CallingLoaderScreen] ⚠️ Failed to reset call state: $e');
                     }
+                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON COMPLETE (calling state) ============');
                     
                     // Pop back to previous screen
                     if (context.mounted) {
@@ -272,6 +286,35 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
               ),
             ],
           ),
+        ),
+            ),
+            // Minimize button at top left
+            Positioned(
+              top: 16,
+              left: 16,
+              child: SafeArea(
+                child: GestureDetector(
+                  onTap: () {
+                    print('[CallingLoaderScreen] 📱 Minimize button pressed');
+                    CallStateManager().setMinimized(true);
+                    Navigator.of(context).pop();
+                  },
+                  child: Container(
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: Colors.black.withOpacity(0.5),
+                      shape: BoxShape.circle,
+                    ),
+                    child: const Icon(
+                      Icons.keyboard_arrow_down,
+                      color: Colors.white,
+                      size: 28,
+                    ),
+                  ),
+                ),
+              ),
+            ),
+          ],
         ),
       ),
     );

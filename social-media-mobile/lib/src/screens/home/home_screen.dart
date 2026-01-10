@@ -54,15 +54,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
             }
           }
         }
-        setState(() {
-          _notificationCount = notifCount;
-          _followerRequestCount = followReqCount;
-        });
+        // 🔴 FIX: Only call setState if widget is still mounted
+        if (mounted) {
+          setState(() {
+            _notificationCount = notifCount;
+            _followerRequestCount = followReqCount;
+          });
+        }
       } catch (e) {
-        setState(() {
-          _notificationCount = 0;
-          _followerRequestCount = 0;
-        });
+        // 🔴 FIX: Only call setState if widget is still mounted
+        if (mounted) {
+          setState(() {
+            _notificationCount = 0;
+            _followerRequestCount = 0;
+          });
+        }
       }
     }
   bool _hasTriggeredLoad = false;

@@ -22,6 +22,8 @@ class MainApp extends ConsumerWidget {
     final currentTabFromState = appState.currentTab;
     final showWelcomeFromState = appState.showWelcome;
 
+    print('[MainApp] 🏗️ BUILD CALLED - currentTab=$currentTabFromState (index=${currentTabFromState.index})');
+
     // Stack for welcome screen overlay
     final screens = [
       const HomeScreen(),
@@ -31,6 +33,8 @@ class MainApp extends ConsumerWidget {
     ];
 
     final tabIndex = currentTabFromState.index;
+    
+    print('[MainApp] 🏗️ Building IndexedStack with index=$tabIndex (showing ${['HomeScreen', 'ChatsScreen', 'CallsScreen', 'ProfileScreen'][tabIndex]})');
 
     return WillPopScope(
       onWillPop: () async {

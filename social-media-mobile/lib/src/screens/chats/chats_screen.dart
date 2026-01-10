@@ -202,17 +202,20 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
   Future<List<Conversation>> _loadConversations() async {
     try {
       final conversations = await ApiService.getConversations();
-      setState(() {
-        _conversations = conversations;
-        _filteredConversations = conversations;
-        
-        // 🔴 OPTIMIZATION: Update tracking after loading conversations
-        // This prevents unnecessary reloads on typing indicators
-        _lastKnownConversationUserIds = conversations.map((c) => c.userId).toSet();
-        for (final conv in conversations) {
-          _lastMessageContentByUser[conv.userId] = conv.lastMessage;
-        }
-      });
+      // 🔴 FIX: Only call setState if widget is still mounted
+      if (mounted) {
+        setState(() {
+          _conversations = conversations;
+          _filteredConversations = conversations;
+          
+          // 🔴 OPTIMIZATION: Update tracking after loading conversations
+          // This prevents unnecessary reloads on typing indicators
+          _lastKnownConversationUserIds = conversations.map((c) => c.userId).toSet();
+          for (final conv in conversations) {
+            _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+          }
+        });
+      }
       
       // TODO: When backend endpoint ready, use contact-based subscription
       // For now, broadcast approach is active - optimize after backend implementation
@@ -263,7 +266,10 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
 
   Future<void> _deleteSelected() async {
     if (_selectedUserIds.isEmpty) return;
-    setState(() => _isLoading = true);
+    // 🔴 FIX: Only call setState if widget is still mounted
+    if (mounted) {
+      setState(() => _isLoading = true);
+    }
     try {
       for (final uid in _selectedUserIds.toList()) {
         await ApiService.deleteConversation(uid);
@@ -272,11 +278,16 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
       _filteredConversations = _conversations;
       _clearSelection();
     } catch (e) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text('Delete failed: $e')),
-      );
+      if (mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text('Delete failed: $e')),
+        );
+      }
     } finally {
-      setState(() => _isLoading = false);
+      // 🔴 FIX: Only call setState if widget is still mounted
+      if (mounted) {
+        setState(() => _isLoading = false);
+      }
     }
   }
 
@@ -307,9 +318,12 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
             MaterialPageRoute(builder: (context) => const NewChatScreen()),
           ).then((_) {
             // Refresh conversations when returning from new chat
-            setState(() {
-              _conversationsFuture = _loadConversations();
-            });
+            // Add mounted check to prevent setState after dispose
+            if (mounted) {
+              setState(() {
+                _conversationsFuture = _loadConversations();
+              });
+            }
           });
         },
         backgroundColor: Colors.green,
@@ -444,9 +458,12 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
                                     ),
                                   ).then((_) {
                                     // Refresh conversations after returning from chat
-                                    setState(() {
-                                      _conversationsFuture = _loadConversations();
-                                    });
+                                    // Add mounted check to prevent setState after dispose
+                                    if (mounted) {
+                                      setState(() {
+                                        _conversationsFuture = _loadConversations();
+                                      });
+                                    }
                                   });
                                 }
                               },

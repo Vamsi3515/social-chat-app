@@ -246,18 +246,23 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _endCall() async {
+    print('[CallScreen] 🔴 ============ END CALL BUTTON PRESSED ============');
+    print('[CallScreen] 🔴 Stopping call timer...');
     _callTimer?.stop();
     
     // Calculate call duration in seconds
     final durationSeconds = _callTimer?.elapsedMilliseconds ?? 0 ~/ 1000;
+    print('[CallScreen] 🔴 Call duration: $durationSeconds seconds');
     
     try {
+      print('[CallScreen] 🔴 Sending CALL_END signal to user ${widget.otherUserId}');
       // Send end signal to other user
       CallSignalingService().sendCallEnd(
           fromUserId: _myUserId,
           toUserId: widget.otherUserId,
           channelName: widget.channelName);
       
+      print('[CallScreen] 🔴 Updating call log with duration...');
       // Log the call end with duration immediately
       await CallSignalingService().updateCallEnded(
         fromUserId: _myUserId,
@@ -271,13 +276,16 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     }
 
     // Reset state to idle (not just ended) to properly cleanup overlay
+    print('[CallScreen] 🔴 Calling CallStateManager().reset()...');
     try {
       CallStateManager().reset();
     } catch (_) {}
 
+    print('[CallScreen] 🔴 Canceling subscriptions...');
     // Subscriptions canceled; Agora cleanup is performed by CallStateManager.
     _acceptSub?.cancel();
     _rejectSub?.cancel();
+    print('[CallScreen] 🔴 ============ END CALL COMPLETE ============');
   }
 
   // Cleanup when remote signals CALL_END. Do not send signaling back or change CallState.
@@ -429,62 +437,79 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     final userName = _otherUserProfile?.fullName ?? 'User ${widget.otherUserId}';
     final userInitials = _getInitials(userName);
     
-    return Scaffold(
-      body: Container(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: [
-              theme.colorScheme.primary.withOpacity(0.1),
-              theme.scaffoldBackgroundColor,
-              theme.scaffoldBackgroundColor,
-            ],
+    return WillPopScope(
+      onWillPop: () async {
+        // Handle back button - minimize call instead of ending
+        final currentState = CallStateManager().currentState;
+        if (currentState == CallState.outgoingCalling || 
+            currentState == CallState.inCall ||
+            currentState == CallState.incomingRinging) {
+          print('[CallScreen] 📱 Back pressed - minimizing call');
+          CallStateManager().setMinimized(true);
+          Navigator.of(context).pop(); // Close fullscreen
+          return false; // Prevent default back action
+        }
+        return true; // Allow default back action if not in call
+      },
+      child: Scaffold(
+        body: Container(
+          decoration: BoxDecoration(
+            gradient: LinearGradient(
+              begin: Alignment.topCenter,
+              end: Alignment.bottomCenter,
+              colors: [
+                theme.colorScheme.primary.withOpacity(0.1),
+                theme.scaffoldBackgroundColor,
+                theme.scaffoldBackgroundColor,
+              ],
+            ),
           ),
+          child: _errorMsg != null
+              ? Center(
+                  child: Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
+              : _joined
+                  ? _buildInCallScreen(context, userName, userInitials, theme)
+                  : _buildIncomingCallScreen(context, userName, userInitials, theme),
         ),
-        child: _errorMsg != null
-            ? Center(
-                child: Text(_errorMsg!, style: const TextStyle(color: Colors.red)))
-            : _joined
-                ? _buildInCallScreen(context, userName, userInitials, theme)
-                : _buildIncomingCallScreen(context, userName, userInitials, theme),
       ),
     );
   }
 
   Widget _buildInCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {
-    return Column(
+    return Stack(
       children: [
-        // Timer display
-        SafeArea(
-          child: Padding(
-            padding: const EdgeInsets.all(16.0),
-            child: ValueListenableBuilder<Duration>(
-              valueListenable: _callDuration,
-              builder: (context, duration, _) {
-                final min = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
-                final sec = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
-                return Container(
-                  padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-                  decoration: BoxDecoration(
-                    color: Colors.black.withOpacity(0.3),
-                    borderRadius: BorderRadius.circular(20),
-                  ),
-                  child: Row(
-                    mainAxisSize: MainAxisSize.min,
-                    children: [
-                      Icon(Icons.phone_in_talk, color: Colors.green, size: 16),
-                      const SizedBox(width: 8),
-                      Text('$min:$sec', style: TextStyle(color: theme.colorScheme.onBackground, fontWeight: FontWeight.bold, fontSize: 16)),
-                    ],
-                  ),
-                );
-              },
+        Column(
+          children: [
+            // Timer display
+            SafeArea(
+              child: Padding(
+                padding: const EdgeInsets.all(16.0),
+                child: ValueListenableBuilder<Duration>(
+                  valueListenable: _callDuration,
+                  builder: (context, duration, _) {
+                    final min = duration.inMinutes.remainder(60).toString().padLeft(2, '0');
+                    final sec = duration.inSeconds.remainder(60).toString().padLeft(2, '0');
+                    return Container(
+                      padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
+                      decoration: BoxDecoration(
+                        color: Colors.black.withOpacity(0.3),
+                        borderRadius: BorderRadius.circular(20),
+                      ),
+                      child: Row(
+                        mainAxisSize: MainAxisSize.min,
+                        children: [
+                          Icon(Icons.phone_in_talk, color: Colors.green, size: 16),
+                          const SizedBox(width: 8),
+                          Text('$min:$sec', style: TextStyle(color: theme.colorScheme.onBackground, fontWeight: FontWeight.bold, fontSize: 16)),
+                        ],
+                      ),
+                    );
+                  },
+                ),
+              ),
             ),
-          ),
-        ),
-        Expanded(
-          child: widget.isVideo
+            Expanded(
+              child: widget.isVideo
               ? Stack(
                   children: [
                     Positioned.fill(child: _buildPrimaryVideo()),
@@ -586,7 +611,35 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
           ),
         ),
       ],
-    );
+    ),
+    // Minimize button at top left
+    Positioned(
+      top: 16,
+      left: 16,
+      child: SafeArea(
+        child: GestureDetector(
+          onTap: () {
+            print('[CallScreen] 📱 Minimize button pressed');
+            CallStateManager().setMinimized(true);
+            Navigator.of(context).pop();
+          },
+          child: Container(
+            padding: const EdgeInsets.all(12),
+            decoration: BoxDecoration(
+              color: Colors.black.withOpacity(0.5),
+              shape: BoxShape.circle,
+            ),
+            child: const Icon(
+              Icons.keyboard_arrow_down,
+              color: Colors.white,
+              size: 28,
+            ),
+          ),
+        ),
+      ),
+    ),
+  ],
+);
   }
 
   Widget _buildIncomingCallScreen(BuildContext context, String userName, String userInitials, ThemeData theme) {

@@ -850,6 +850,7 @@ extension _MediaWidgets on _ChatDetailScreenState {
     print('[ChatScreen] 📞 payload=$payload');
 
     // Update state first, then send invite. Per rules: do NOT navigate or start Agora here.
+    // CallingLoaderScreen will be shown automatically by CallOverlayManager
     print('[ChatScreen] 📞 calling cm.setOutgoingCall()');
     cm.setOutgoingCall(payload);
     print('[ChatScreen] 📞 calling CallSignalingService().sendCallInvite()');
