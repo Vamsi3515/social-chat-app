@@ -18,13 +18,14 @@ class CallOverlayManager {
   }
 
   bool _isCallScreenVisible = false;
+  CallState? _currentVisibleScreenState; // Track which screen is currently shown
 
   void _onCallStateChanged() {
     final callState = CallStateManager().currentState;
     final payload = CallStateManager().activeCallPayload;
     final isMinimized = CallStateManager().isMinimized;
 
-    print('[CallOverlayManager] 🎬 Call state changed: $callState, isMinimized=$isMinimized');
+    print('[CallOverlayManager] 🎬 Call state changed: $callState, isMinimized=$isMinimized, currentVisibleScreen=$_currentVisibleScreenState');
 
     // Call ended or idle - dismiss call screen if visible
     if (callState == CallState.idle || callState == CallState.ended) {
@@ -35,6 +36,7 @@ class CallOverlayManager {
             print('[CallOverlayManager] 🔙 Popping call screen now');
             Navigator.of(rootNavigatorKey.currentContext!).pop();
             _isCallScreenVisible = false;
+            _currentVisibleScreenState = null;
           }
         });
       }
@@ -44,6 +46,22 @@ class CallOverlayManager {
     // If minimized, don't show any screen
     if (isMinimized) {
       print('[CallOverlayManager] 📱 Call is minimized - not showing screen');
+      return;
+    }
+
+    // Handle state transitions: if state changed and screen is visible, replace it
+    if (_isCallScreenVisible && _currentVisibleScreenState != callState && rootNavigatorKey.currentContext != null) {
+      print('[CallOverlayManager] 🔄 Call state changed from $_currentVisibleScreenState to $callState - replacing screen');
+      SchedulerBinding.instance.addPostFrameCallback((_) {
+        if (rootNavigatorKey.currentContext != null && _isCallScreenVisible) {
+          // Pop current screen
+          Navigator.of(rootNavigatorKey.currentContext!).pop();
+          _isCallScreenVisible = false;
+          _currentVisibleScreenState = null;
+          // Show new screen for new state
+          _showCallScreen(callState, payload);
+        }
+      });
       return;
     }
 
@@ -84,6 +102,7 @@ class CallOverlayManager {
     }
 
     _isCallScreenVisible = true;
+    _currentVisibleScreenState = callState; // Track which screen is showing
     
     Navigator.of(context).push(
       MaterialPageRoute(
@@ -94,6 +113,7 @@ class CallOverlayManager {
       // When screen is popped manually, update flag
       print('[CallOverlayManager] 📤 Call screen popped');
       _isCallScreenVisible = false;
+      _currentVisibleScreenState = null;
       
       // Only reset if user dismissed screen manually (not via minimize button)
       final callManager = CallStateManager();
