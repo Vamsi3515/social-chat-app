@@ -18,6 +18,7 @@ class CallingLoaderScreen extends StatefulWidget {
 
 class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   UserProfile? _otherUserProfile;
+  bool _isEndingCall = false; // Prevent multiple clicks
 
   @override
   void initState() {
@@ -188,16 +189,22 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                 padding: const EdgeInsets.only(bottom: 60),
                 child: GestureDetector(
                   onTap: () async {
+                    // CRITICAL: Prevent multiple clicks
+                    if (_isEndingCall) {
+                      print('[CallingLoaderScreen] ⚠️ End call already in progress, ignoring');
+                      return;
+                    }
+                    _isEndingCall = true;
+                    
                     final channel = widget.payload['channelName'] as String? ?? '';
                     final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
                     final toUserId = widget.payload['toUserId'] as int? ?? 0;
                     
-                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON PRESSED (calling state) ============');
-                    print('[CallingLoaderScreen] ❌ End button pressed - cancelling call');
+                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON PRESSED ============');
                     
+                    // Send CALL_REJECT immediately (don't await)
                     try {
                       print('[CallingLoaderScreen] 🔴 Sending CALL_REJECT signal...');
-                      // Send CALL_REJECT to notify receiver
                       CallSignalingService().sendCallReject(
                         fromUserId: fromUserId,
                         toUserId: toUserId,
@@ -207,60 +214,46 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                       print('[CallingLoaderScreen] ⚠️ Failed to send reject signal: $e');
                     }
                     
+                    // Reset state IMMEDIATELY to close the screen
                     try {
-                      // Update the call record in the database with "rejected" status
-                      print('[CallingLoaderScreen] 📝 Fetching calls to find call ID for channel: $channel');
-                      final calls = await CallApi.fetchCallHistory();
-                      
-                      // Find the call matching this channel (should be the most recent one with this channel)
-                      CallHistory? targetCall;
-                      for (final call in calls) {
-                        if (call.status == CallStatus.initiated) {
-                          targetCall = call;
-                          break;
-                        }
-                      }
-                      
-                      if (targetCall != null) {
-                        print('[CallingLoaderScreen] ✅ Found call ID: ${targetCall.id} for channel: $channel');
-                        final success = await CallApi.updateCallStatus(targetCall.id, 'rejected', duration: 0);
-                        if (success) {
-                          print('[CallingLoaderScreen] ✅ Call status updated to rejected');
-                          
-                          // Notify all listeners that call history changed - use WebSocket to notify CallsScreenV2
-                          print('[CallingLoaderScreen] 📡 Broadcasting CALL_HISTORY_UPDATED notification');
-                          try {
-                            ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
-                              'type': 'CALL_STATUS_CHANGED',
-                              'callId': targetCall.id,
-                              'status': 'rejected',
-                            });
-                          } catch (e) {
-                            print('[CallingLoaderScreen] ⚠️ Failed to broadcast: $e');
-                          }
-                        } else {
-                          print('[CallingLoaderScreen] ❌ Failed to update call status');
-                        }
-                      } else {
-                        print('[CallingLoaderScreen] ⚠️ Call not found in history for channel: $channel');
-                      }
-                    } catch (e) {
-                      print('[CallingLoaderScreen] ⚠️ Error updating call status: $e');
-                    }
-                    
-                    try {
-                      print('[CallingLoaderScreen] 🔴 Calling CallStateManager().reset()...');
-                      // Reset call state to IDLE
+                      print('[CallingLoaderScreen] 🔴 Calling reset() IMMEDIATELY...');
                       CallStateManager().reset();
                     } catch (e) {
-                      print('[CallingLoaderScreen] ⚠️ Failed to reset call state: $e');
+                      print('[CallingLoaderScreen] ⚠️ Failed to reset: $e');
                     }
-                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON COMPLETE (calling state) ============');
+                    print('[CallingLoaderScreen] 🔴 ============ END BUTTON COMPLETE ============');
                     
-                    // Pop back to previous screen
-                    if (context.mounted) {
-                      Navigator.of(context).pop();
-                    }
+                    // Update call status in BACKGROUND (don't block UI)
+                    Future.microtask(() async {
+                      try {
+                        print('[CallingLoaderScreen] 📝 Updating call status (background)...');
+                        final calls = await CallApi.fetchCallHistory();
+                        
+                        CallHistory? targetCall;
+                        for (final call in calls) {
+                          if (call.status == CallStatus.initiated) {
+                            targetCall = call;
+                            break;
+                          }
+                        }
+                        
+                        if (targetCall != null) {
+                          final success = await CallApi.updateCallStatus(targetCall.id, 'rejected', duration: 0);
+                          if (success) {
+                            print('[CallingLoaderScreen] ✅ Call status updated');
+                            try {
+                              ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
+                                'type': 'CALL_STATUS_CHANGED',
+                                'callId': targetCall.id,
+                                'status': 'rejected',
+                              });
+                            } catch (_) {}
+                          }
+                        }
+                      } catch (e) {
+                        print('[CallingLoaderScreen] ⚠️ Background update error: $e');
+                      }
+                    });
                   },
                   child: Container(
                     width: 70,

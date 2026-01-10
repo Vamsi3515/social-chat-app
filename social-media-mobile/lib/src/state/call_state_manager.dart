@@ -55,16 +55,48 @@ class CallStateManager extends ChangeNotifier {
 
   void setOutgoingCall(Map<String, dynamic>? payload) {
     print('[CallStateManager] 📞 setOutgoingCall CALLED payload=$payload');
+    print('[CallStateManager] 📞 Current state: $currentState');
+    
+    // CRITICAL: Only allow outgoing call if we're idle
+    if (currentState != CallState.idle) {
+      print('[CallStateManager] ❌ BLOCKING setOutgoingCall - not in idle state (current=$currentState)');
+      return;
+    }
+    
     _update(CallState.outgoingCalling, payload);
   }
 
   void setIncomingCall(Map<String, dynamic>? payload) {
     print('[CallStateManager] 📳 setIncomingCall CALLED payload=$payload');
+    print('[CallStateManager] 📳 Current state: $currentState');
+    
+    // CRITICAL: Only allow incoming call if we're idle
+    // This prevents the sender from accidentally showing IncomingCallScreen
+    if (currentState != CallState.idle) {
+      print('[CallStateManager] ❌ BLOCKING setIncomingCall - not in idle state (current=$currentState)');
+      return;
+    }
+    
     _update(CallState.incomingRinging, payload);
   }
 
   void setInCall(Map<String, dynamic>? payload) {
+    print('[CallStateManager] 🟢 setInCall CALLED - ACCEPTING THE CALL');
+    print('[CallStateManager] 🟢 Current state BEFORE: $currentState');
+    print('[CallStateManager] 🟢 Payload: $payload');
+    
+    // CRITICAL: Only allow inCall transition from valid states
+    // Valid: outgoingCalling (caller received CALL_ACCEPT)
+    // Valid: incomingRinging (callee clicked Accept)
+    // Invalid: idle (no call in progress), inCall (already in call)
+    if (currentState != CallState.outgoingCalling && currentState != CallState.incomingRinging) {
+      print('[CallStateManager] ❌ BLOCKING setInCall - invalid state transition from $currentState');
+      return;
+    }
+    
     _update(CallState.inCall, payload);
+    print('[CallStateManager] 🟢 State updated to: $currentState');
+    print('[CallStateManager] 🟢 Calling _initAgoraForPayload...');
     _initAgoraForPayload(payload); // async fire-and-forget
   }
 
@@ -149,6 +181,24 @@ class CallStateManager extends ChangeNotifier {
       _agoraService!.onRemoteUid.listen((remoteUid) {
         print('[CallStateManager] 👤 Remote user joined: $remoteUid');
         // Do not change CallState here. UI may listen to this stream from the AgoraService.
+      });
+
+      // CRITICAL: Listen for remote user leaving - this is a BACKUP mechanism
+      // In case CALL_END WebSocket signal doesn't arrive, end the call when Agora detects user left
+      _agoraService!.onRemoteUserLeft.listen((remoteUid) {
+        print('[CallStateManager] 🔴 ============ REMOTE USER LEFT (Agora backup) ============');
+        print('[CallStateManager] 🔴 Remote user $remoteUid left the Agora channel');
+        print('[CallStateManager] 🔴 Current state: $currentState');
+        
+        // Only reset if we're still in a call
+        if (currentState == CallState.inCall) {
+          print('[CallStateManager] 🔴 Ending call because remote user left');
+          reset();
+          print('[CallStateManager] 🔴 Call ended via Agora backup mechanism');
+        } else {
+          print('[CallStateManager] 🔴 Ignoring - not in inCall state');
+        }
+        print('[CallStateManager] 🔴 ============================================');
       });
 
       print('[CallStateManager] 🎥 Joining Agora channel: $channel with token');

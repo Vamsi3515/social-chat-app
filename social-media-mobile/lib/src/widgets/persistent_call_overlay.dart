@@ -120,6 +120,13 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
           // Subscribe to remote UID updates for video calls
           final isVideo = payload['isVideo'] as bool? ?? false;
           if (isVideo && callState == CallState.inCall) {
+            // CRITICAL: Initialize _remoteUid from stored value (for when minimized/restored)
+            final storedRemoteUid = callStateManager.agoraService?.lastRemoteUid ?? 0;
+            if (_remoteUid == 0 && storedRemoteUid != 0) {
+              print('[PersistentCallOverlay] 🔄 Restoring remote UID: $storedRemoteUid');
+              _remoteUid = storedRemoteUid;
+            }
+            
             callStateManager.agoraService?.onRemoteUid.listen((uid) {
               if (mounted) {
                 setState(() {
@@ -346,6 +353,13 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
     final payload = callStateManager.activeCallPayload;
     final agoraService = callStateManager.agoraService;
     final channelName = payload?['channelName'] as String? ?? '';
+    
+    // Use stored lastRemoteUid as fallback when _remoteUid is 0
+    final effectiveRemoteUid = _remoteUid != 0 
+        ? _remoteUid 
+        : (agoraService?.lastRemoteUid ?? 0);
+    
+    print('[PersistentCallOverlay] 🎥 FloatingVideo: _remoteUid=$_remoteUid, lastRemoteUid=${agoraService?.lastRemoteUid}, effective=$effectiveRemoteUid');
 
     return Positioned(
       left: _videoWindowPosition.dx,
@@ -386,11 +400,11 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
               child: Stack(
                 children: [
                   // Remote video feed from Agora
-                  if (agoraService?.engine != null && _remoteUid != 0)
+                  if (agoraService?.engine != null && effectiveRemoteUid != 0)
                     AgoraVideoView(
                       controller: VideoViewController.remote(
                         rtcEngine: agoraService!.engine!,
-                        canvas: VideoCanvas(uid: _remoteUid),
+                        canvas: VideoCanvas(uid: effectiveRemoteUid),
                         connection: RtcConnection(channelId: channelName),
                       ),
                     )

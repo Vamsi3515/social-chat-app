@@ -167,187 +167,239 @@ List<Widget> buildMinimizedCallOverlay({
     );
   }
   
-  // For video calls: Show floating draggable video preview (ALL states)
+  // For video calls: Show floating DRAGGABLE video preview (ALL states)
   if (isVideo) {
-    final agoraEngine = CallStateManager().agoraService?.engine;
+    widgets.add(
+      DraggableVideoPreview(
+        callPayload: callPayload,
+        onMaximize: maximizeCall,
+        onEndCall: endCall,
+      ),
+    );
+  }
+  
+  return widgets;
+}
+
+/// Draggable floating video preview widget
+class DraggableVideoPreview extends StatefulWidget {
+  final Map<String, dynamic> callPayload;
+  final VoidCallback onMaximize;
+  final VoidCallback onEndCall;
+
+  const DraggableVideoPreview({
+    super.key,
+    required this.callPayload,
+    required this.onMaximize,
+    required this.onEndCall,
+  });
+
+  @override
+  State<DraggableVideoPreview> createState() => _DraggableVideoPreviewState();
+}
+
+class _DraggableVideoPreviewState extends State<DraggableVideoPreview> {
+  // Position state for dragging
+  Offset _position = const Offset(20, 100);
+  
+  @override
+  Widget build(BuildContext context) {
+    final screenSize = MediaQuery.of(context).size;
+    final callState = CallStateManager().currentState;
+    final agoraService = CallStateManager().agoraService;
+    final agoraEngine = agoraService?.engine;
     final isConnected = callState == CallState.inCall;
     
-    widgets.add(
-      Positioned(
-        right: 20, // Fixed position at top-right
-        top: 100,
-        child: GestureDetector(
-          onTap: () {
-            print('[MinimizedCallOverlay] 📱 Video preview tapped - maximizing');
-            maximizeCall();
-          },
-          child: Container(
-            width: 120,
-            height: 160,
-            decoration: BoxDecoration(
-              color: Colors.black,
-              borderRadius: BorderRadius.circular(12),
-              border: Border.all(color: Colors.green, width: 3),
-              boxShadow: [
-                BoxShadow(
-                  color: Colors.black.withOpacity(0.5),
-                  blurRadius: 10,
-                  spreadRadius: 2,
-                ),
-              ],
-            ),
-            child: Stack(
-              children: [
-                // Background - gradient like calling screen (when not connected)
-                if (!isConnected)
-                  Container(
-                    decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.topCenter,
-                        end: Alignment.bottomCenter,
-                        colors: [
-                          const Color(0xFFB8E6D5),
-                          const Color(0xFFA8D8C8),
-                        ],
-                      ),
-                      borderRadius: BorderRadius.circular(10),
+    // Use Agora's lastRemoteUid
+    final remoteAgoraUid = agoraService?.lastRemoteUid ?? 0;
+    
+    // Get user info
+    final toUserId = widget.callPayload['toUserId'] as int? ?? 
+                     widget.callPayload['fromUserId'] as int? ?? 0;
+    final cachedProfile = UserProfileCache().getCachedOnly(toUserId);
+    final userName = cachedProfile?.fullName ?? 'User';
+    
+    // Constrain position to screen bounds
+    final maxX = screenSize.width - 130; // 120 width + 10 padding
+    final maxY = screenSize.height - 200; // 160 height + 40 padding for bottom nav
+    
+    return Positioned(
+      left: _position.dx.clamp(10.0, maxX),
+      top: _position.dy.clamp(50.0, maxY), // 50 for status bar
+      child: GestureDetector(
+        onPanUpdate: (details) {
+          setState(() {
+            _position = Offset(
+              (_position.dx + details.delta.dx).clamp(10.0, maxX),
+              (_position.dy + details.delta.dy).clamp(50.0, maxY),
+            );
+          });
+        },
+        onTap: widget.onMaximize,
+        child: Container(
+          width: 120,
+          height: 160,
+          decoration: BoxDecoration(
+            color: Colors.black,
+            borderRadius: BorderRadius.circular(12),
+            border: Border.all(color: Colors.green, width: 3),
+            boxShadow: [
+              BoxShadow(
+                color: Colors.black.withOpacity(0.5),
+                blurRadius: 10,
+                spreadRadius: 2,
+              ),
+            ],
+          ),
+          child: Stack(
+            children: [
+              // Background - gradient (when not connected)
+              if (!isConnected || remoteAgoraUid == 0)
+                Container(
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.topCenter,
+                      end: Alignment.bottomCenter,
+                      colors: [
+                        const Color(0xFFB8E6D5),
+                        const Color(0xFFA8D8C8),
+                      ],
                     ),
-                  ),
-                
-                // Video feed (only when connected and engine available)
-                if (isConnected && agoraEngine != null)
-                  ClipRRect(
                     borderRadius: BorderRadius.circular(10),
-                    child: AgoraVideoView(
-                      controller: VideoViewController.remote(
-                        rtcEngine: agoraEngine,
-                        canvas: VideoCanvas(uid: toUserId),
-                        connection: RtcConnection(
-                          channelId: callPayload['channelName'] as String? ?? '',
-                        ),
+                  ),
+                ),
+              
+              // Video feed (only when connected and remote UID exists)
+              if (isConnected && agoraEngine != null && remoteAgoraUid != 0)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(10),
+                  child: AgoraVideoView(
+                    controller: VideoViewController.remote(
+                      rtcEngine: agoraEngine,
+                      canvas: VideoCanvas(uid: remoteAgoraUid),
+                      connection: RtcConnection(
+                        channelId: widget.callPayload['channelName'] as String? ?? '',
                       ),
                     ),
                   ),
-                
-                // Receiver's profile picture (when not connected - calling/ringing)
-                if (!isConnected)
-                  Center(
-                    child: Container(
-                      width: 80,
-                      height: 80,
-                      decoration: BoxDecoration(
-                        shape: BoxShape.circle,
-                        border: Border.all(color: Colors.white, width: 2),
-                        boxShadow: [
-                          BoxShadow(
-                            color: Colors.black.withOpacity(0.2),
-                            blurRadius: 8,
-                            spreadRadius: 2,
-                          ),
-                        ],
-                      ),
-                      child: ClipOval(
-                        child: cachedProfile?.profilePictureUrl != null
-                            ? Image.network(
-                                cachedProfile!.profilePictureUrl!,
-                                fit: BoxFit.cover,
-                                errorBuilder: (context, error, stackTrace) {
-                                  // Fallback to first letter if image fails
-                                  return Container(
-                                    color: Colors.grey[300],
-                                    child: Center(
-                                      child: Text(
-                                        userName.isNotEmpty ? userName[0].toUpperCase() : '?',
-                                        style: TextStyle(
-                                          color: Colors.grey[700],
-                                          fontSize: 32,
-                                          fontWeight: FontWeight.bold,
-                                        ),
-                                      ),
-                                    ),
-                                  );
-                                },
-                              )
-                            : Container(
-                                color: Colors.grey[300],
-                                child: Center(
-                                  child: Text(
-                                    userName.isNotEmpty ? userName[0].toUpperCase() : '?',
-                                    style: TextStyle(
-                                      color: Colors.grey[700],
-                                      fontSize: 32,
-                                      fontWeight: FontWeight.bold,
-                                    ),
-                                  ),
-                                ),
-                              ),
-                      ),
-                    ),
-                  ),
-                
-                // User name overlay at bottom
-                Positioned(
-                  bottom: 0,
-                  left: 0,
-                  right: 0,
+                ),
+              
+              // Profile picture (when not connected)
+              if (!isConnected || remoteAgoraUid == 0)
+                Center(
                   child: Container(
-                    padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                    width: 60,
+                    height: 60,
                     decoration: BoxDecoration(
-                      gradient: LinearGradient(
-                        begin: Alignment.bottomCenter,
-                        end: Alignment.topCenter,
-                        colors: [
-                          Colors.black.withOpacity(0.7),
-                          Colors.transparent,
-                        ],
-                      ),
-                      borderRadius: const BorderRadius.only(
-                        bottomLeft: Radius.circular(10),
-                        bottomRight: Radius.circular(10),
-                      ),
+                      shape: BoxShape.circle,
+                      border: Border.all(color: Colors.white, width: 2),
                     ),
-                    child: Text(
-                      userName,
-                      style: const TextStyle(
-                        color: Colors.white,
-                        fontSize: 12,
-                        fontWeight: FontWeight.w600,
-                      ),
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
+                    child: ClipOval(
+                      child: cachedProfile?.profilePictureUrl != null
+                          ? Image.network(
+                              cachedProfile!.profilePictureUrl!,
+                              fit: BoxFit.cover,
+                              errorBuilder: (_, __, ___) => _buildInitialAvatar(userName),
+                            )
+                          : _buildInitialAvatar(userName),
                     ),
                   ),
                 ),
-                
-                // End call button at top-right of preview
-                Positioned(
-                  top: 8,
-                  right: 8,
-                  child: GestureDetector(
-                    onTap: endCall,
-                    child: Container(
-                      width: 32,
-                      height: 32,
-                      decoration: const BoxDecoration(
-                        shape: BoxShape.circle,
-                        color: Colors.red,
-                      ),
-                      child: const Icon(
-                        Icons.call_end,
-                        color: Colors.white,
-                        size: 16,
-                      ),
+              
+              // User name at bottom
+              Positioned(
+                bottom: 0,
+                left: 0,
+                right: 0,
+                child: Container(
+                  padding: const EdgeInsets.symmetric(vertical: 4, horizontal: 8),
+                  decoration: BoxDecoration(
+                    gradient: LinearGradient(
+                      begin: Alignment.bottomCenter,
+                      end: Alignment.topCenter,
+                      colors: [
+                        Colors.black.withOpacity(0.7),
+                        Colors.transparent,
+                      ],
+                    ),
+                    borderRadius: const BorderRadius.only(
+                      bottomLeft: Radius.circular(10),
+                      bottomRight: Radius.circular(10),
+                    ),
+                  ),
+                  child: Text(
+                    userName,
+                    style: const TextStyle(
+                      color: Colors.white,
+                      fontSize: 11,
+                      fontWeight: FontWeight.w600,
+                    ),
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    textAlign: TextAlign.center,
+                  ),
+                ),
+              ),
+              
+              // End call button
+              Positioned(
+                top: 6,
+                right: 6,
+                child: GestureDetector(
+                  onTap: widget.onEndCall,
+                  child: Container(
+                    width: 28,
+                    height: 28,
+                    decoration: const BoxDecoration(
+                      shape: BoxShape.circle,
+                      color: Colors.red,
+                    ),
+                    child: const Icon(
+                      Icons.call_end,
+                      color: Colors.white,
+                      size: 14,
                     ),
                   ),
                 ),
-              ],
-            ),
+              ),
+              
+              // Drag indicator
+              Positioned(
+                top: 6,
+                left: 6,
+                child: Container(
+                  padding: const EdgeInsets.all(4),
+                  decoration: BoxDecoration(
+                    color: Colors.black.withOpacity(0.5),
+                    borderRadius: BorderRadius.circular(4),
+                  ),
+                  child: const Icon(
+                    Icons.open_with,
+                    color: Colors.white70,
+                    size: 12,
+                  ),
+                ),
+              ),
+            ],
           ),
         ),
       ),
     );
   }
   
-  return widgets;
+  Widget _buildInitialAvatar(String name) {
+    return Container(
+      color: Colors.grey[300],
+      child: Center(
+        child: Text(
+          name.isNotEmpty ? name[0].toUpperCase() : '?',
+          style: TextStyle(
+            color: Colors.grey[700],
+            fontSize: 24,
+            fontWeight: FontWeight.bold,
+          ),
+        ),
+      ),
+    );
+  }
 }

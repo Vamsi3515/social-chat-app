@@ -9,14 +9,23 @@ class AgoraService {
   final String appId;
   RtcEngine? _engine;
   RtcEngine? get engine => _engine;
+  
+  /// Store the last known remote user ID so new screens can retrieve it
+  int _lastRemoteUid = 0;
+  int get lastRemoteUid => _lastRemoteUid;
 
   final StreamController<int> _remoteUidController =
       StreamController.broadcast();
   Stream<int> get onRemoteUid => _remoteUidController.stream;
 
-    final StreamController<bool> _remoteVideoMutedController =
+  final StreamController<bool> _remoteVideoMutedController =
       StreamController.broadcast();
-    Stream<bool> get onRemoteVideoMuted => _remoteVideoMutedController.stream;
+  Stream<bool> get onRemoteVideoMuted => _remoteVideoMutedController.stream;
+
+  // NEW: Stream to notify when remote user leaves the call
+  final StreamController<int> _remoteUserLeftController =
+      StreamController.broadcast();
+  Stream<int> get onRemoteUserLeft => _remoteUserLeftController.stream;
 
   Future<void> initialize() async {
     if (_engine != null) return;
@@ -39,11 +48,21 @@ class AgoraService {
         },
         onUserJoined: (connection, remoteUid, elapsed) {
           print('[AgoraService] onUserJoined uid=$remoteUid');
+          _lastRemoteUid = remoteUid;  // Store for later retrieval
           _remoteUidController.add(remoteUid);
         },
         onUserOffline: (connection, remoteUid, reason) {
           print('[AgoraService] onUserOffline uid=$remoteUid reason=$reason');
+          _lastRemoteUid = 0;  // Clear stored UID
           _remoteUidController.add(0);
+          
+          // CRITICAL: Notify that remote user has left - this is a backup for CALL_END
+          // If the WebSocket signal doesn't arrive, this will still end the call
+          if (reason == UserOfflineReasonType.userOfflineQuit || 
+              reason == UserOfflineReasonType.userOfflineDropped) {
+            print('[AgoraService] 🔴 Remote user LEFT the call - emitting onRemoteUserLeft');
+            _remoteUserLeftController.add(remoteUid);
+          }
         },
         onRemoteVideoStateChanged: (
           connection,
@@ -114,6 +133,7 @@ class AgoraService {
     await leaveChannel();
     await _remoteUidController.close();
     await _remoteVideoMutedController.close();
+    await _remoteUserLeftController.close();
     if (_engine != null) {
       await _engine!.release();
       _engine = null;

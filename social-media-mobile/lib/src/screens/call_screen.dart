@@ -38,6 +38,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   bool _speakerOn = true;
   bool _switchingCamera = false;
   bool _showLocalPrimary = false;
+  bool _isEndingCall = false; // Prevent multiple end call clicks
   String? _errorMsg;
   Stopwatch? _callTimer;
   late final ValueNotifier<Duration> _callDuration;
@@ -53,6 +54,13 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   @override
   void initState() {
     super.initState();
+    print('\n\n===== [CallScreen] CONSTRUCTOR/INIT CALLED =====');
+    print('[CallScreen] 📱 channelName: ${widget.channelName}');
+    print('[CallScreen] 📱 otherUserId: ${widget.otherUserId}');
+    print('[CallScreen] 📱 isVideo: ${widget.isVideo}');
+    print('[CallScreen] 📱 Current CallState: ${CallStateManager().currentState}');
+    print('=============================================\n');
+    
     _rippleController = AnimationController(
       vsync: this,
       duration: const Duration(milliseconds: 1500),
@@ -62,12 +70,20 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     _endSub = CallSignalingService().onEnd.listen((payload) {
       final ch = payload['channelName'] as String?;
       if (ch == widget.channelName) {
-        // remote ended: update local UI cleanup (signaling handler already updates CallStateManager)
+        print('[CallScreen] 📵 Received CALL_END signal from remote');
+        // remote ended: cleanup UI and reset state to idle
         _cleanupAfterRemoteEnd();
+        // Ensure state is reset to idle
+        try {
+          CallStateManager().reset();
+        } catch (e) {
+          print('[CallScreen] ⚠️ Error resetting state: $e');
+        }
       }
     });
     // Determine role (caller vs callee) from channel name: chat_{caller}_{callee}
     ApiService.getUserId().then((id) {
+      print('[CallScreen] 🔍 getUserId completed: id=$id');
       _myUserId = id ?? 0;
       try {
         final parts = widget.channelName.split('_');
@@ -77,13 +93,30 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         }
       } catch (_) {}
 
+      print('[CallScreen] 🔍 Parsed channel: callerId=$_callerId, calleeId=$_calleeId, myUserId=$_myUserId');
+      
+      // Check current call state - if already inCall, don't send CALL_INVITE
+      final currentState = CallStateManager().currentState;
+      print('[CallScreen] 🎬 Current state when determining role: $currentState');
+      
+      if (currentState == CallState.inCall) {
+        // Already in a call (e.g., accepted incoming call) - don't send CALL_INVITE
+        print('[CallScreen] ✅ Already in call (RECEIVER ACCEPTED) - skipping CALL_INVITE');
+        print('[CallScreen] ✅ This is NOT a new outgoing call!');
+        return;
+      }
+
       if (_myUserId != 0 && _myUserId == _callerId) {
         // I'm the caller: send CALL_INVITE and wait for accept/reject
+        print('[CallScreen] 📞 I am the CALLER (initiating new call) - starting caller flow');
+        print('[CallScreen] 📞 Sending CALL_INVITE to user $_calleeId');
         _startCallerFlow();
       } else {
         // I'm the callee or unknown: do not start Agora here. Wait for CallState to become `inCall`.
+        print('[CallScreen] 📞 I am the CALLEE (received call) - waiting for state to become inCall');
       }
-    }).catchError((_) {
+    }).catchError((e) {
+      print('[CallScreen] ❌ Error getting userId: $e');
       // Fallback: do nothing; CallStateManager will control Agora lifecycle.
     });
 
@@ -91,20 +124,35 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     try {
       final cm = CallStateManager();
       _cmListener = () {
+        if (!mounted) return; // Guard against setState after dispose
+        
         final nowCmService = cm.agoraService;
         if (_agoraService == null && nowCmService != null) {
           _agoraService = nowCmService;
+          
+          // CRITICAL: Initialize _remoteUid from stored value (for screen recreation)
+          if (_agoraService!.lastRemoteUid != 0) {
+            print('[CallScreen] 🔄 Restoring remote UID from AgoraService: ${_agoraService!.lastRemoteUid}');
+            _remoteUid = _agoraService!.lastRemoteUid;
+          }
+          
           _agoraService!.onRemoteUid.listen((remoteUid) {
-            setState(() => _remoteUid = remoteUid);
+            if (mounted) {
+              setState(() => _remoteUid = remoteUid);
+            }
           });
           _agoraService!.onRemoteVideoMuted.listen((muted) {
-            setState(() => _remoteVideoMuted = muted);
+            if (mounted) {
+              setState(() => _remoteVideoMuted = muted);
+            }
           });
-          setState(() {
-            _joined = cm.isAgoraJoined;
-            _errorMsg = null;
-            _isIncomingCall = false; // Switch to in-call screen
-          });
+          if (mounted) {
+            setState(() {
+              _joined = cm.isAgoraJoined;
+              _errorMsg = null;
+              _isIncomingCall = false; // Switch to in-call screen
+            });
+          }
           _rippleController.stop(); // Stop animation when call starts
           _callTimer = Stopwatch()..start();
           _startTimerTicker();
@@ -118,6 +166,13 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       // If already available, attach immediately
       if (cm.agoraService != null) {
         _agoraService = cm.agoraService;
+        
+        // CRITICAL: Initialize _remoteUid from stored value (for screen recreation)
+        if (_agoraService!.lastRemoteUid != 0) {
+          print('[CallScreen] 🔄 Immediately restoring remote UID: ${_agoraService!.lastRemoteUid}');
+          _remoteUid = _agoraService!.lastRemoteUid;
+        }
+        
         _agoraService!.onRemoteUid.listen((remoteUid) {
           setState(() => _remoteUid = remoteUid);
         });
@@ -155,6 +210,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   }
 
   void _startCallerFlow() {
+    print('[CallScreen] 🔔 _startCallerFlow CALLED');
+    print('[CallScreen] 🔔 Sending CALL_INVITE: from=$_myUserId to=$_calleeId channel=${widget.channelName}');
     // Send CALL_INVITE
     try {
       CallSignalingService().sendCallInvite(
@@ -162,8 +219,9 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
           toUserId: _calleeId,
           channelName: widget.channelName,
           isVideo: widget.isVideo);
+      print('[CallScreen] 🔔 CALL_INVITE sent successfully');
     } catch (e) {
-      print('[CallScreen] failed to send invite: $e');
+      print('[CallScreen] ❌ Failed to send invite: $e');
     }
 
     // Listen for accept/reject
@@ -246,54 +304,68 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
   }
 
   Future<void> _endCall() async {
+    // CRITICAL: Prevent multiple clicks
+    if (_isEndingCall) {
+      print('[CallScreen] ⚠️ End call already in progress, ignoring duplicate click');
+      return;
+    }
+    _isEndingCall = true;
+    
     print('[CallScreen] 🔴 ============ END CALL BUTTON PRESSED ============');
     print('[CallScreen] 🔴 Stopping call timer...');
     _callTimer?.stop();
     
     // Calculate call duration in seconds
-    final durationSeconds = _callTimer?.elapsedMilliseconds ?? 0 ~/ 1000;
+    final durationSeconds = (_callTimer?.elapsedMilliseconds ?? 0) ~/ 1000;
     print('[CallScreen] 🔴 Call duration: $durationSeconds seconds');
     
+    // Send end signal IMMEDIATELY (don't await)
+    print('[CallScreen] 🔴 Sending CALL_END signal to user ${widget.otherUserId}');
     try {
-      print('[CallScreen] 🔴 Sending CALL_END signal to user ${widget.otherUserId}');
-      // Send end signal to other user
       CallSignalingService().sendCallEnd(
           fromUserId: _myUserId,
           toUserId: widget.otherUserId,
           channelName: widget.channelName);
-      
-      print('[CallScreen] 🔴 Updating call log with duration...');
-      // Log the call end with duration immediately
-      await CallSignalingService().updateCallEnded(
-        fromUserId: _myUserId,
-        toUserId: widget.otherUserId,
-        channelName: widget.channelName,
-        isVideo: widget.isVideo,
-        durationSeconds: durationSeconds,
-      );
     } catch (e) {
-      print('[CallScreen] ❌ Error ending call: $e');
+      print('[CallScreen] ❌ Error sending CALL_END: $e');
     }
 
-    // Reset state to idle (not just ended) to properly cleanup overlay
-    print('[CallScreen] 🔴 Calling CallStateManager().reset()...');
+    // Reset state IMMEDIATELY to close the screen
+    print('[CallScreen] 🔴 Calling CallStateManager().reset() IMMEDIATELY...');
     try {
       CallStateManager().reset();
     } catch (_) {}
 
     print('[CallScreen] 🔴 Canceling subscriptions...');
-    // Subscriptions canceled; Agora cleanup is performed by CallStateManager.
     _acceptSub?.cancel();
     _rejectSub?.cancel();
     print('[CallScreen] 🔴 ============ END CALL COMPLETE ============');
+    
+    // Update call log in BACKGROUND (don't block UI)
+    Future.microtask(() async {
+      try {
+        print('[CallScreen] 🔴 Updating call log with duration (background)...');
+        await CallSignalingService().updateCallEnded(
+          fromUserId: _myUserId,
+          toUserId: widget.otherUserId,
+          channelName: widget.channelName,
+          isVideo: widget.isVideo,
+          durationSeconds: durationSeconds,
+        );
+        print('[CallScreen] ✅ Call log updated successfully');
+      } catch (e) {
+        print('[CallScreen] ⚠️ Failed to update call log: $e');
+      }
+    });
   }
 
-  // Cleanup when remote signals CALL_END. Do not send signaling back or change CallState.
+  // Cleanup when remote signals CALL_END. Do not send signaling back.
   void _cleanupAfterRemoteEnd() {
+    print('[CallScreen] 🧹 Cleaning up after remote ended call');
     try {
       _callTimer?.stop();
     } catch (_) {}
-    // Agora cleanup will be handled by CallStateManager when state transitioned to ended.
+    // Agora cleanup will be handled by CallStateManager when state is reset.
     try {
       _acceptSub?.cancel();
       _rejectSub?.cancel();

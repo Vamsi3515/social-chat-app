@@ -50,49 +50,117 @@ class CallSignalingService {
             '[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
 
         if (type == 'CALL_INVITE') {
-          print('[CallSignalingService] 📨 CALL_INVITE handler branch');
-          // Only set incoming if we're currently idle
-          if (cm.currentState == CallState.idle) {
-            print(
-                '[CallSignalingService] ✅ state is idle, applying incoming call -> setIncomingCall');
-            
-            // 🔄 PRE-FETCH caller's profile for instant display
-            final fromUserId = payload['fromUserId'] as int?;
-            if (fromUserId != null && fromUserId > 0) {
-              print('[CallSignalingService] 🔄 Pre-fetching profile for caller userId=$fromUserId');
-              UserProfileCache().prefetchProfile(fromUserId).ignore();
-            }
-            
-            cm.setIncomingCall(payload);
-            print('[CallSignalingService] ✅ setIncomingCall completed');
-          } else {
-            print(
-                '[CallSignalingService] ❌ ignored CALL_INVITE because currentState=${cm.currentState} (need idle)');
+          print('[CallSignalingService] 📨 ============ CALL_INVITE RECEIVED ============');
+          
+          final fromUserId = payload['fromUserId'] as int?;
+          final toUserId = payload['toUserId'] as int?;
+          
+          // Use cached user ID to check if this is our own CALL_INVITE
+          final myUserId = _cachedUserId;
+          
+          print('[CallSignalingService] 📨 from=$fromUserId to=$toUserId myId=$myUserId');
+          print('[CallSignalingService] 📨 currentState=${cm.currentState}');
+          
+          // Ignore CALL_INVITE if we're NOT idle (any active call state)
+          if (cm.currentState != CallState.idle) {
+            print('[CallSignalingService] ❌ Ignoring CALL_INVITE - NOT in idle state (current=${cm.currentState})');
+            print('[CallSignalingService] ============ CALL_INVITE IGNORED ============');
+            return;
           }
+          
+          // Ignore if this is our own CALL_INVITE echoed back
+          if (myUserId != null && fromUserId == myUserId) {
+            print('[CallSignalingService] ❌ Ignoring CALL_INVITE - echo of our own call');
+            print('[CallSignalingService] ============ CALL_INVITE IGNORED ============');
+            return;
+          }
+          
+          // Ignore if we're not the intended recipient
+          if (myUserId != null && toUserId != null && toUserId != myUserId) {
+            print('[CallSignalingService] ❌ Ignoring CALL_INVITE - not for me (to=$toUserId, me=$myUserId)');
+            print('[CallSignalingService] ============ CALL_INVITE IGNORED ============');
+            return;
+          }
+          
+          print('[CallSignalingService] ✅ ACCEPTING CALL_INVITE - setting incoming call');
+          
+          // 🔄 PRE-FETCH caller's profile for instant display
+          if (fromUserId != null && fromUserId > 0) {
+            print('[CallSignalingService] 🔄 Pre-fetching profile for caller userId=$fromUserId');
+            UserProfileCache().prefetchProfile(fromUserId).ignore();
+          }
+          
+          cm.setIncomingCall(payload);
+          print('[CallSignalingService] ✅ setIncomingCall completed');
+          print('[CallSignalingService] ============ CALL_INVITE PROCESSED ============');
         } else if (type == 'CALL_ACCEPT') {
-          print(
-              '[CallSignalingService] 📞 CALL_ACCEPT handler branch | currentState=${cm.currentState}');
+          final fromUserId = payload['fromUserId'] as int?;
+          final toUserId = payload['toUserId'] as int?;
+          final myUserId = _cachedUserId;
+          
+          print('[CallSignalingService] 📞 ============ CALL_ACCEPT RECEIVED ============');
+          print('[CallSignalingService] 📞 from=$fromUserId to=$toUserId myId=$myUserId');
+          print('[CallSignalingService] 📞 currentState=${cm.currentState}');
+          print('[CallSignalingService] 📞 existing payload=${cm.activeCallPayload}');
+          
+          // Ignore if this is our own CALL_ACCEPT echoed back
+          if (myUserId != null && fromUserId == myUserId) {
+            print('[CallSignalingService] ❌ Ignoring CALL_ACCEPT - echo of our own accept');
+            print('[CallSignalingService] ============ CALL_ACCEPT IGNORED ============');
+            return;
+          }
+          
           // Only transition to inCall if we initiated an outgoing call
           if (cm.currentState == CallState.outgoingCalling) {
-            print(
-                '[CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall');
-            cm.setInCall(payload);
+            print('[CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall');
+            // CRITICAL: Use the EXISTING activeCallPayload, not the CALL_ACCEPT payload
+            // The existing payload has correct fromUserId (us) and toUserId (them)
+            // The CALL_ACCEPT payload has swapped IDs from receiver's perspective
+            final existingPayload = cm.activeCallPayload;
+            if (existingPayload != null) {
+              print('[CallSignalingService] ✅ Using existing payload for setInCall');
+              cm.setInCall(existingPayload);
+            } else {
+              print('[CallSignalingService] ⚠️ No existing payload, using CALL_ACCEPT payload');
+              cm.setInCall(payload);
+            }
             print('[CallSignalingService] ✅ setInCall completed');
           } else {
-            print(
-                '[CallSignalingService] ❌ Ignoring CALL_ACCEPT, not in outgoingCalling state (current=${cm.currentState})');
+            print('[CallSignalingService] ❌ Ignoring CALL_ACCEPT, not in outgoingCalling state');
           }
+          
           try {
             _acceptController.add(payload);
           } catch (_) {}
+          print('[CallSignalingService] ============ CALL_ACCEPT PROCESSED ============');
         } else if (type == 'CALL_REJECT' || type == 'CALL_END') {
-          print(
-              '[CallSignalingService] 📵 CALL_REJECT or CALL_END handler branch');
-          cm.endCall();
+          final fromUserId = payload['fromUserId'] as int?;
+          final toUserId = payload['toUserId'] as int?;
+          final channelName = payload['channelName'] as String?;
+          final myUserId = _cachedUserId;
+          
+          print('[CallSignalingService] 📵 ============ CALL_REJECT/CALL_END RECEIVED ============');
+          print('[CallSignalingService] 📵 type=$type');
+          print('[CallSignalingService] 📵 fromUserId=$fromUserId toUserId=$toUserId');
+          print('[CallSignalingService] 📵 channelName=$channelName');
+          print('[CallSignalingService] 📵 myUserId=$myUserId');
+          print('[CallSignalingService] 📵 currentState=${cm.currentState}');
+          
+          // Only process if we're in a call state (not idle)
+          if (cm.currentState == CallState.idle) {
+            print('[CallSignalingService] ⚠️ Ignoring $type - already in idle state');
+          } else {
+            // Reset to idle immediately so user can make new calls
+            print('[CallSignalingService] 🔄 Resetting call state to IDLE');
+            cm.reset();
+            print('[CallSignalingService] ✅ Call state reset completed');
+          }
+          
           try {
             if (type == 'CALL_REJECT') _rejectController.add(payload);
             if (type == 'CALL_END') _endController.add(payload);
           } catch (_) {}
+          print('[CallSignalingService] 📵 ============ END HANDLER COMPLETE ============');
         } else {
           print(
               '[CallSignalingService] ⚠️ UNKNOWN type=$type (not CALL_INVITE/ACCEPT/REJECT/END)');
@@ -211,7 +279,10 @@ class CallSignalingService {
       {required int fromUserId,
       required int toUserId,
       required String channelName}) {
-    print('[CallSignalingService] 📤 sendCallEnd CALLED');
+    print('[CallSignalingService] 📤 ============ SENDING CALL_END ============');
+    print('[CallSignalingService] 📤 fromUserId=$fromUserId');
+    print('[CallSignalingService] 📤 toUserId=$toUserId');
+    print('[CallSignalingService] 📤 channelName=$channelName');
     final payload = {
       'fromUserId': fromUserId,
       'toUserId': toUserId,
@@ -219,7 +290,8 @@ class CallSignalingService {
     };
     print('[CallSignalingService] 📤 calling sendCallSignal CALL_END');
     ChatWebSocketService().sendCallSignal('CALL_END', payload);
-    print('[CallSignalingService] ✅ sendCallEnd COMPLETED');
+    print('[CallSignalingService] ✅ CALL_END sent successfully');
+    print('[CallSignalingService] 📤 ==========================================');
   }
 
   // Helper method to log calls to backend
