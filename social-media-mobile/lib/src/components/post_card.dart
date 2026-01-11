@@ -66,17 +66,25 @@ class _PostCardState extends ConsumerState<PostCard> with SingleTickerProviderSt
   void didUpdateWidget(PostCard oldWidget) {
     super.didUpdateWidget(oldWidget);
     
-    // ✅ FIX: When post object changes (due to list reordering/deletion),
-    // update local state to match the new post data
-    // This prevents the "No likes yet" bug when posts are deleted
-    if (oldWidget.post.id != widget.post.id || 
-        oldWidget.post.likes != widget.post.likes ||
-        oldWidget.post.sampleLikers != widget.post.sampleLikers) {
-      print('[PostCard] 🔄 Post updated: old=${oldWidget.post.id}, new=${widget.post.id}');
-      
-      // Update local state to match new post
-      _currentLikeCount = widget.post.likes;
-      _currentSampleLikers = List.from(widget.post.sampleLikers ?? []);
+    // ✅ FIX: Sync local state when post data changes
+    // This ensures the UI shows updated data after likes/saves/etc.
+    if (oldWidget.post.id == widget.post.id) {
+      // Same post, check if likes or likers changed
+      if (oldWidget.post.likes != widget.post.likes || 
+          oldWidget.post.sampleLikers != widget.post.sampleLikers) {
+        print('[PostCard] 🔄 Post data updated: likes ${oldWidget.post.likes} -> ${widget.post.likes}');
+        setState(() {
+          _currentLikeCount = widget.post.likes;
+          _currentSampleLikers = List.from(widget.post.sampleLikers ?? []);
+        });
+      }
+    } else {
+      // Different post (widget recycling), reset all state
+      print('[PostCard] 🔄 Different post: old=${oldWidget.post.id}, new=${widget.post.id}');
+      setState(() {
+        _currentLikeCount = widget.post.likes;
+        _currentSampleLikers = List.from(widget.post.sampleLikers ?? []);
+      });
     }
   }
 

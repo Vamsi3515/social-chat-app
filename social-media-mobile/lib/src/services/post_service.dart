@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter/material.dart';
 import '../models/post.dart';
+import '../models/user_profile.dart';
 import 'api_service.dart';
 
 class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
@@ -77,6 +78,27 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     } catch (e) {
       state = AsyncValue.error(e, StackTrace.current);
     }
+  }
+
+  /// Update a post's like state without refetching all posts
+  void updatePostLikeState({
+    required int postId,
+    required bool isLiked,
+    required int likesCount,
+    required List<UserProfile> sampleLikers,
+  }) {
+    state = state.whenData((posts) {
+      return posts.map((post) {
+        if (post.id == postId) {
+          return post.copyWith(
+            isLiked: isLiked,
+            likes: likesCount,
+            sampleLikers: sampleLikers,
+          );
+        }
+        return post;
+      }).toList();
+    });
   }
 }
 
