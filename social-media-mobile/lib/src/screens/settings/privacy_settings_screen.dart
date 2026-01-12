@@ -5,6 +5,7 @@ import '../../services/api_service.dart';
 import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
 import 'blocked_users_screen.dart';
+import '../forgot_password/forgot_password_otp_screen.dart';
 
 class PrivacySettingsScreen extends ConsumerStatefulWidget {
   const PrivacySettingsScreen({super.key});
@@ -134,14 +135,24 @@ class _PrivacySettingsScreenState extends ConsumerState<PrivacySettingsScreen> {
     try {
       await ApiService.requestPasswordReset(email);
       if (mounted) {
+        // Show dialog saying OTP is sent
         showDialog(
           context: context,
-          builder: (context) => AlertDialog(
-            title: const Text('Password Reset Sent'),
-            content: Text('A password reset link has been sent to $email'),
+          barrierDismissible: false,
+          builder: (dialogContext) => AlertDialog(
+            title: const Text('OTP Sent'),
+            content: Text('An OTP has been sent to $email'),
             actions: [
               TextButton(
-                onPressed: () => Navigator.of(context).pop(),
+                onPressed: () {
+                  Navigator.of(dialogContext).pop();
+                  // Navigate to OTP verification screen
+                  Navigator.of(context).push(
+                    MaterialPageRoute(
+                      builder: (context) => ForgotPasswordOtpScreen(email: email),
+                    ),
+                  );
+                },
                 child: const Text('OK'),
               ),
             ],

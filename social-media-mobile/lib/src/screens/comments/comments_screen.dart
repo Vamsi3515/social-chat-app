@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
 import '../../models/post.dart';
 import '../../models/comment.dart';
+import '../../models/user_profile.dart';
 import '../../services/post_interaction_service.dart';
+import '../../services/api_service.dart';
+import '../../services/user_profile_cache.dart';
 
 class CommentsScreen extends StatefulWidget {
   final Post post;
@@ -24,17 +27,35 @@ class _CommentsScreenState extends State<CommentsScreen> {
   bool _isSubmitting = false;
   int? _replyingToCommentId;
   String? _replyingToUsername;
+  UserProfile? _currentUserProfile;
 
   @override
   void initState() {
     super.initState();
     _fetchComments();
+    _loadCurrentUserProfile();
   }
 
   @override
   void dispose() {
     _commentController.dispose();
     super.dispose();
+  }
+
+  Future<void> _loadCurrentUserProfile() async {
+    try {
+      final userId = await ApiService.getUserId();
+      if (userId != null) {
+        final profile = await UserProfileCache().getProfile(userId);
+        if (mounted) {
+          setState(() {
+            _currentUserProfile = profile;
+          });
+        }
+      }
+    } catch (e) {
+      print('Error loading current user profile: $e');
+    }
   }
 
   Future<void> _fetchComments() async {
@@ -157,10 +178,17 @@ class _CommentsScreenState extends State<CommentsScreen> {
                       CircleAvatar(
                         backgroundColor: theme.colorScheme.primary,
                         radius: 18,
-                        child: const Text(
-                          'M',
-                          style: TextStyle(color: Colors.white),
-                        ),
+                        backgroundImage: _currentUserProfile?.profilePictureUrl != null
+                            ? NetworkImage(_currentUserProfile!.profilePictureUrl!)
+                            : null,
+                        child: _currentUserProfile?.profilePictureUrl == null
+                            ? Text(
+                                _currentUserProfile?.fullName.isNotEmpty == true
+                                    ? _currentUserProfile!.fullName[0].toUpperCase()
+                                    : 'M',
+                                style: const TextStyle(color: Colors.white),
+                              )
+                            : null,
                       ),
                       const SizedBox(width: 12),
                       Expanded(

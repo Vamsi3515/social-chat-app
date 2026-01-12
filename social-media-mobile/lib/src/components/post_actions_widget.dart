@@ -4,6 +4,7 @@ import '../models/post.dart';
 import '../models/user_profile.dart';
 import '../services/post_interaction_service.dart';
 import '../services/api_service.dart';
+import '../services/post_service.dart';
 import '../screens/comments/comments_screen.dart';
 import '../state/saved_posts_notifier.dart';
 
@@ -60,16 +61,45 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
   @override
   void didUpdateWidget(PostActionsWidget oldWidget) {
     super.didUpdateWidget(oldWidget);
-    // ✅ FIX: Only sync if we're showing a DIFFERENT post
-    // If same post ID, keep our local updated state from like/unlike actions
-    if (widget.post.id != oldWidget.post.id) {
+    // ✅ FIX: Sync state when post object changes from parent (e.g., after global state update)
+    // Always sync to ensure consistency with the updated Post object
+    if (widget.post.id == oldWidget.post.id) {
+      // Same post, sync updated values from the Post object only if they differ
+      bool needsUpdate = false;
+      
+      if (widget.post.isLiked != _isLiked || 
+          widget.post.likes != _likesCount || 
+          widget.post.sampleLikers.length != _sampleLikers.length) {
+        needsUpdate = true;
+      }
+      
+      if (widget.post.isSaved != _isSaved || widget.post.saves != _savesCount) {
+        needsUpdate = true;
+      }
+      
+      if (widget.post.comments != _commentsCount) {
+        needsUpdate = true;
+      }
+      
+      if (needsUpdate) {
+        setState(() {
+          _isLiked = widget.post.isLiked;
+          _isSaved = widget.post.isSaved;
+          _likesCount = widget.post.likes;
+          _savesCount = widget.post.saves;
+          _commentsCount = widget.post.comments;
+          _sampleLikers = List.from(widget.post.sampleLikers ?? []);
+        });
+      }
+    } else {
+      // Different post, reset all state
       setState(() {
         _isLiked = widget.post.isLiked;
         _isSaved = widget.post.isSaved;
         _likesCount = widget.post.likes;
         _savesCount = widget.post.saves;
         _commentsCount = widget.post.comments;
-        _sampleLikers = List.from(widget.post.sampleLikers ?? []);  // ✅ Sync likers
+        _sampleLikers = List.from(widget.post.sampleLikers ?? []);
       });
     }
   }
@@ -286,9 +316,12 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
       
       // ✅ CONFIRM: Update with exact data from backend
       print('[POST ACTIONS] 📝 Result from API: isLiked=${result['isLiked']}, count=${result['likesCount']}');
+      final confirmedIsLiked = result['isLiked'] as bool? ?? !previousLikeState;
+      final confirmedLikesCount = result['likesCount'] as int? ?? newLikesCount;
+      
       setState(() {
-        _isLiked = result['isLiked'] as bool? ?? !previousLikeState;
-        _likesCount = result['likesCount'] as int? ?? newLikesCount;
+        _isLiked = confirmedIsLiked;
+        _likesCount = confirmedLikesCount;
       });
       
       // ✅ CONFIRM: Pass confirmed count and likers to parent
@@ -297,13 +330,22 @@ class _PostActionsWidgetState extends ConsumerState<PostActionsWidget> {
       
       // Also pass updated likers list (already UserProfile objects, not JSON)
       final sampleLikers = result['sampleLikers'] as List? ?? [];
+      List<UserProfile> confirmedLikers = [];
       if (sampleLikers.isNotEmpty) {
         // sampleLikers are already UserProfile objects from the Post model
-        final likersList = sampleLikers.cast<UserProfile>();
-        widget.onLikersUpdated?.call(likersList);
+        confirmedLikers = sampleLikers.cast<UserProfile>();
+        widget.onLikersUpdated?.call(confirmedLikers);
       } else {
         widget.onLikersUpdated?.call([]);
       }
+      
+      // ✅ UPDATE GLOBAL STATE: Update the post in the provider so it persists across scrolling
+      ref.read(postProvider.notifier).updatePostLikeState(
+        postId: widget.post.id,
+        isLiked: confirmedIsLiked,
+        likesCount: confirmedLikesCount,
+        sampleLikers: confirmedLikers,
+      );
       
       print('[POST ACTIONS] ✅ Like updated - isLiked: $_isLiked, count: $_likesCount');
     } catch (e) {

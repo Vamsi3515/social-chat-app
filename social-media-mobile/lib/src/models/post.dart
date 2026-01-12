@@ -110,6 +110,43 @@ class Post {
       return DateTime.now();
     }
   }
+
+  /// Create a copy of this post with updated fields
+  Post copyWith({
+    int? id,
+    int? userId,
+    String? authorName,
+    String? profilePicUrl,
+    DateTime? timestamp,
+    String? content,
+    List<String>? imageUrls,
+    List<SelectedMedia>? media,
+    int? likes,
+    int? comments,
+    int? shares,
+    int? saves,
+    bool? isLiked,
+    bool? isSaved,
+    List<UserProfile>? sampleLikers,
+  }) {
+    return Post(
+      id: id ?? this.id,
+      userId: userId ?? this.userId,
+      authorName: authorName ?? this.authorName,
+      profilePicUrl: profilePicUrl ?? this.profilePicUrl,
+      timestamp: timestamp ?? this.timestamp,
+      content: content ?? this.content,
+      imageUrls: imageUrls ?? this.imageUrls,
+      media: media ?? this.media,
+      likes: likes ?? this.likes,
+      comments: comments ?? this.comments,
+      shares: shares ?? this.shares,
+      saves: saves ?? this.saves,
+      isLiked: isLiked ?? this.isLiked,
+      isSaved: isSaved ?? this.isSaved,
+      sampleLikers: sampleLikers ?? this.sampleLikers,
+    );
+  }
 }
 
 final mockPosts = <Post>[
