@@ -86,7 +86,21 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                     } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return const Center(child: Text('No calls yet'));
                     }
-                    final calls = snapshot.data!;
+                    // --- FILTERING & DEDUPLICATION LOGIC ---
+                    final rawCalls = snapshot.data!;
+                    if (_myUserId == null) {
+                      return const Center(child: Text('Loading user...'));
+                    }
+                    // Remove self-calls (initiator == receiver == me)
+                    final filtered = rawCalls.where((c) => !(c.initiatorId == _myUserId && c.receiverId == _myUserId)).toList();
+                    // Deduplicate by call id (keep only the latest per id)
+                    final Map<int, CallHistory> uniqueCalls = {};
+                    for (final call in filtered) {
+                      uniqueCalls[call.id] = call;
+                    }
+                    final calls = uniqueCalls.values.toList()
+                      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                    // --- END FILTERING & DEDUPLICATION ---
                     return ListView.separated(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: calls.length,
