@@ -517,6 +517,27 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: SafeArea(
         child: Column(
           children: [
+            // ✅ NEW: Show offline indicator when not connected
+            if (!_webSocketService.isConnected)
+              Container(
+                width: double.infinity,
+                padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
+                color: Colors.red[100],
+                child: Row(
+                  children: [
+                    Icon(Icons.wifi_off, color: Colors.red[700], size: 16),
+                    const SizedBox(width: 8),
+                    Text(
+                      'You\'re offline',
+                      style: TextStyle(
+                        color: Colors.red[700],
+                        fontSize: 12,
+                        fontWeight: FontWeight.w500,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
             // ✅ NEW: Hide private account warning in offline mode (allow messaging locally)
             if (!_canSendMessages && _webSocketService.isConnected)
               Container(
@@ -689,8 +710,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       Icons.send,
                       color: Colors.green,
                     ),
-                    onPressed:
-                      (!_isLoading && _canSendMessages) ? _sendMessage : null,
+                    onPressed: (!_isLoading && _canSendMessages && _webSocketService.isConnected) 
+                      ? _sendMessage 
+                      : null,
                   ),
                 ],
               ),
