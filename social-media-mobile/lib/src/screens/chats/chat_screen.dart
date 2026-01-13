@@ -59,6 +59,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     // Ensure WebSocket is connected. Do NOT fetch messages or send read receipts here.
     _initializeWebSocket();
 
+    // ✅ NEW: Load currentUserId from storage immediately for offline mode
+    _loadCurrentUserId();
+
     // Presence and messages are provided by ChatStore; do not subscribe UI to WebSocket directly.
 
     // Initialize active chat and load messages
@@ -187,6 +190,21 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   // Message handling is now performed inside `ChatWebSocketService` and
   // the UI consumes the conversation list via `messagesForUser(otherUserId)`.
 
+  /// ✅ NEW: Load current user ID from storage for offline mode
+  Future<void> _loadCurrentUserId() async {
+    try {
+      final userId = await ApiService.getUserId();
+      if (userId != null && userId > 0) {
+        setState(() {
+          _currentUserId = userId;
+        });
+        print('[ChatDetailScreen] ✅ Loaded currentUserId=$_currentUserId from storage');
+      }
+    } catch (e) {
+      print('[ChatDetailScreen] Failed to load currentUserId from storage: $e');
+    }
+  }
+
   void _onUserTyping(String text) {
     try {
       final chatId = widget.conversation.userId;
@@ -245,7 +263,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   }
 
   Future<void> _sendMessage() async {
-    if (!_canSendMessages) {
+    // ✅ NEW: Allow sending messages in offline mode (even if account is private)
+    if (!_canSendMessages && _webSocketService.isConnected) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
             content: Text('This account is private. Follow to send messages.')),
@@ -498,7 +517,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            if (!_canSendMessages)
+            // ✅ NEW: Hide private account warning in offline mode (allow messaging locally)
+            if (!_canSendMessages && _webSocketService.isConnected)
               Container(
                 width: double.infinity,
                 color: Colors.amber[100],
@@ -656,7 +676,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                         contentPadding: const EdgeInsets.symmetric(
                             horizontal: 16, vertical: 8),
                       ),
-                      enabled: !_isLoading && _canSendMessages,
+                      // ✅ NEW: Allow input in offline mode even if account is private
+                      enabled: !_isLoading && (_canSendMessages || !_webSocketService.isConnected),
                       minLines: 1,
                       maxLines: 4,
                       textInputAction: TextInputAction.send,

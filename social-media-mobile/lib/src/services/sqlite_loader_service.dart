@@ -13,8 +13,10 @@ class SQLiteLoaderService {
   final LocalChatRepository _repo = LocalChatRepository();
 
   /// Load all chat data from SQLite and populate ChatStore
-  Future<void> loadChatDataFromSQLite(ChatStore chatStore) async {
+  /// currentUserId is needed to properly distinguish sent vs received messages
+  Future<void> loadChatDataFromSQLite(ChatStore chatStore, int currentUserId) async {
     print('[SQLITE_LOADER] ========== LOADING CHAT DATA FROM SQLite ==========');
+    print('[SQLITE_LOADER] Current User ID: $currentUserId');
 
     try {
       // Step 1: Load all conversations
@@ -63,8 +65,17 @@ class SQLiteLoaderService {
 
         // Add conversation to ChatStore
         if (apiMessages.isNotEmpty) {
-          print(
-              '[SQLITE_LOADER]    ├─ Conv with user=$otherUserId: ${apiMessages.length} messages');
+          // Sort by timestamp
+          apiMessages.sort((a, b) => a.createdAt.compareTo(b.createdAt));
+          
+          // Count sent vs received
+          int sentCount = apiMessages.where((m) => m.senderId == currentUserId).length;
+          int receivedCount = apiMessages.length - sentCount;
+          
+          print('[SQLITE_LOADER]    ├─ Conv with user=$otherUserId: ${apiMessages.length} messages');
+          print('[SQLITE_LOADER]    │  ├─ Sent (senderId=$currentUserId): $sentCount messages');
+          print('[SQLITE_LOADER]    │  └─ Received (senderId=$otherUserId): $receivedCount messages');
+          
           chatStore.loadConversationFromSQLite(otherUserId, apiMessages);
         }
       }

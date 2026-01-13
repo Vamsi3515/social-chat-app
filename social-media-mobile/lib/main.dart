@@ -129,7 +129,7 @@ Future<void> main() async {
             // ✅ NEW: Load saved messages from SQLite (offline viewing)
             print('[MAIN] 📂 Loading chat data from SQLite for offline viewing...');
             final loaderService = SQLiteLoaderService();
-            await loaderService.loadChatDataFromSQLite(chatStore);
+            await loaderService.loadChatDataFromSQLite(chatStore, userId);
             print('[MAIN] ✅ Offline chat data loaded successfully');
           } catch (e) {
             print('[MAIN] ⚠️ SQLite initialization error (non-blocking): $e');

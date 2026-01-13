@@ -7,6 +7,7 @@ import 'package:provider/provider.dart';
 import '../../state/chat_store.dart';
 import 'chat_screen.dart';
 import 'new_chat_screen.dart';
+import '../../database/local_chat_repository.dart';
 // Call invite handling moved to global CallOverlayManager; imports removed
 
 class ChatsScreen extends StatefulWidget {
@@ -201,30 +202,104 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
 
   Future<List<Conversation>> _loadConversations() async {
     try {
-      final conversations = await ApiService.getConversations();
-      // 🔴 FIX: Only call setState if widget is still mounted
-      if (mounted) {
-        setState(() {
-          _conversations = conversations;
-          _filteredConversations = conversations;
-          
-          // 🔴 OPTIMIZATION: Update tracking after loading conversations
-          // This prevents unnecessary reloads on typing indicators
-          _lastKnownConversationUserIds = conversations.map((c) => c.userId).toSet();
+      // ✅ NEW: Try to load from API, fall back to SQLite if offline
+      try {
+        final conversations = await ApiService.getConversations();
+        
+        // ✅ NEW: Save conversations to SQLite for offline access
+        try {
           for (final conv in conversations) {
-            _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+            final repo = LocalChatRepository();
+            await repo.upsertConversation(
+              SQLiteConversation(
+                chatId: conv.userId,
+                otherUserId: conv.userId,
+                otherUserName: conv.fullName,
+                otherUserProfilePic: conv.profilePictureUrl,
+                lastMessage: conv.lastMessage,
+                lastMessageTime: conv.lastMessageTime?.millisecondsSinceEpoch,
+                unreadCount: conv.unreadCount,
+              ),
+            );
           }
-        });
+          print('[ChatsScreen] 💾 Saved ${conversations.length} conversations to SQLite');
+        } catch (e) {
+          print('[ChatsScreen] ⚠️ Failed to save conversations to SQLite: $e (non-blocking)');
+        }
+        
+        // 🔴 FIX: Only call setState if widget is still mounted
+        if (mounted) {
+          setState(() {
+            _conversations = conversations;
+            _filteredConversations = conversations;
+            
+            // 🔴 OPTIMIZATION: Update tracking after loading conversations
+            // This prevents unnecessary reloads on typing indicators
+            _lastKnownConversationUserIds = conversations.map((c) => c.userId).toSet();
+            for (final conv in conversations) {
+              _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+            }
+          });
+        }
+        
+        return conversations;
+      } catch (apiError) {
+        print('[ChatsScreen] 🔄 API load failed: $apiError, trying SQLite...');
+        
+        // Fall back to loading from SQLite when offline
+        final repo = LocalChatRepository();
+        final sqliteConversations = await repo.loadAllConversations();
+        
+        if (sqliteConversations.isEmpty) {
+          print('[ChatsScreen] ❌ SQLite also empty - no cached data available');
+          throw Exception('No offline data available. Network error: $apiError');
+        }
+        
+        print('[ChatsScreen] ✅ Loaded ${sqliteConversations.length} conversations from SQLite');
+        
+        // Convert SQLite conversations to Conversation objects
+        List<Conversation> offlineConversations = [];
+        for (final conv in sqliteConversations) {
+          offlineConversations.add(
+            Conversation(
+              userId: conv.otherUserId,
+              username: conv.otherUserId.toString(),
+              fullName: conv.otherUserName ?? 'Unknown',
+              profilePictureUrl: conv.otherUserProfilePic,
+              lastMessage: conv.lastMessage ?? '[Offline - No recent message]',
+              lastMessageTime: conv.lastMessageTime != null 
+                ? DateTime.fromMillisecondsSinceEpoch(conv.lastMessageTime!)
+                : null,
+              unreadCount: conv.unreadCount,
+              isOnline: false, // Can't determine online status offline
+            ),
+          );
+        }
+        
+        if (mounted) {
+          setState(() {
+            _conversations = offlineConversations;
+            _filteredConversations = offlineConversations;
+            _lastKnownConversationUserIds = offlineConversations.map((c) => c.userId).toSet();
+            for (final conv in offlineConversations) {
+              _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+            }
+          });
+          
+          // Show offline indicator
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(
+              content: const Text('📵 Offline Mode'),
+              duration: const Duration(seconds: 3),
+              backgroundColor: Colors.orange[700],
+            ),
+          );
+        }
+        
+        return offlineConversations;
       }
-      
-      // TODO: When backend endpoint ready, use contact-based subscription
-      // For now, broadcast approach is active - optimize after backend implementation
-      // final contactIds = conversations.map((c) => c.userId).toList();
-      // _webSocketService.subscribeToContactsPresence(contactIds);
-      
-      return conversations;
     } catch (e) {
-      print('Error loading conversations: $e');
+      print('[ChatsScreen] ❌ Error loading conversations: $e');
       rethrow;
     }
   }
@@ -390,15 +465,31 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
                           child: Column(
                             mainAxisAlignment: MainAxisAlignment.center,
                             children: [
-                              Text('Error: ${snapshot.error}'),
+                              Icon(Icons.wifi_off, size: 64, color: Colors.grey[400]),
                               const SizedBox(height: 16),
-                              ElevatedButton(
+                              Text(
+                                '📵 Offline Mode',
+                                style: TextStyle(
+                                  color: Colors.grey[700],
+                                  fontSize: 18,
+                                  fontWeight: FontWeight.bold,
+                                ),
+                              ),
+                              const SizedBox(height: 8),
+                              Text(
+                                'Unable to load conversations.\nCheck your network connection.',
+                                textAlign: TextAlign.center,
+                                style: TextStyle(color: Colors.grey[600], fontSize: 14),
+                              ),
+                              const SizedBox(height: 16),
+                              ElevatedButton.icon(
                                 onPressed: () {
                                   setState(() {
                                     _conversationsFuture = _loadConversations();
                                   });
                                 },
-                                child: const Text('Retry'),
+                                icon: const Icon(Icons.refresh),
+                                label: const Text('Retry'),
                               ),
                             ],
                           ),
