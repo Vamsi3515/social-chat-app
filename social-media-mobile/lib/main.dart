@@ -9,6 +9,8 @@ import 'src/services/call_overlay_manager.dart';
 import 'src/services/notification_service.dart';
 import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
+import 'src/database/database_helper.dart';
+import 'src/services/sqlite_persistence_helper.dart';
 
 /// App lifecycle observer to handle presence updates (PHASE 3 - NEW)
 class _AppLifecycleObserver extends WidgetsBindingObserver {
@@ -106,6 +108,25 @@ Future<void> main() async {
           print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
           await ChatWebSocketService().connect(token, userId);
           print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
+          
+          // Initialize SQLite persistence (write-behind cache for messages/conversations)
+          try {
+            print('[MAIN] 🗄️  Initializing SQLite persistence layer...');
+            final dbHelper = DatabaseHelper();
+            final db = await dbHelper.database;
+            print('[MAIN] ✅ SQLite database initialized');
+            
+            // Attach persistence helper to listen to message streams
+            final persistenceHelper = SQLitePersistenceHelper();
+            final chatService = ChatWebSocketService();
+            persistenceHelper.attachToChatService(
+              chatService.messageStream,
+              chatService.readReceiptStream,
+            );
+            print('[MAIN] ✅ SQLite persistence attached to realtime streams');
+          } catch (e) {
+            print('[MAIN] ⚠️ SQLite initialization error (non-blocking): $e');
+          }
           
           // Initialize notification service to listen to real-time notifications
           try {

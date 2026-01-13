@@ -230,3 +230,14 @@ class Conversation {
     return formatTimeAgo(diff);
   }
 }
+
+/// ReadReceipt model for tracking when messages are read
+class ReadReceipt {
+  final int fromUserId;
+  final List<int> messageIds;
+
+  ReadReceipt({
+    required this.fromUserId,
+    required this.messageIds,
+  });
+}

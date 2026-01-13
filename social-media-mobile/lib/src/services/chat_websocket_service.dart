@@ -56,6 +56,14 @@ class ChatWebSocketService {
   final _errorController = StreamController<String>.broadcast();
   Stream<String> get errorStream => _errorController.stream;
   
+  // Message stream for SQLite persistence helper (write-behind cache)
+  final _messageController = StreamController<Message>.broadcast();
+  Stream<Message> get messageStream => _messageController.stream;
+  
+  // Read receipt stream for SQLite persistence helper
+  final _readReceiptController = StreamController<ReadReceipt>.broadcast();
+  Stream<ReadReceipt> get readReceiptStream => _readReceiptController.stream;
+  
   // Ready future for services waiting for connection
   Future<void> get readyFuture => _connectCompleter?.future ?? Future.value();
 
@@ -749,11 +757,15 @@ class ChatWebSocketService {
         
         // Let ChatStore handle reconciliation - it will find optimistic message and update
         _chatStore?.addIncomingMessage(message, _currentUserId);
+        // Emit to SQLite persistence stream (write-behind cache)
+        _messageController.add(message);
         return;
       }
 
       // Otherwise, incoming message from other user
       _chatStore?.addIncomingMessage(message, _currentUserId);
+      // Emit to SQLite persistence stream (write-behind cache)
+      _messageController.add(message);
       print('\n\n🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢');
       print('[RECEIVER] [ChatWebSocketService] ===== MESSAGE RECEIVED FROM OTHER USER =====');
       print('[RECEIVER] [ChatWebSocketService] ✅ Added incoming message from user=$senderId');
@@ -873,6 +885,13 @@ class ChatWebSocketService {
       // We need to update messages in OUR conversation with that person
       // These messages are the ones WE SENT (senderId = currentUserId)
       _chatStore!.markMessagesAsReadByRecipient(fromUserId, ids);
+      
+      // Emit to SQLite persistence stream (write-behind cache)
+      final readReceipt = ReadReceipt(
+        fromUserId: fromUserId,
+        messageIds: ids,
+      );
+      _readReceiptController.add(readReceipt);
       
       print('[ChatWebSocketService] ✅ Read receipt processed - messages should show double ticks');
     } catch (e, st) {
