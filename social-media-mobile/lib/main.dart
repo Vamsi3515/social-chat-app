@@ -11,6 +11,7 @@ import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
 import 'src/database/database_helper.dart';
 import 'src/services/sqlite_persistence_helper.dart';
+import 'src/services/sqlite_loader_service.dart';
 
 /// App lifecycle observer to handle presence updates (PHASE 3 - NEW)
 class _AppLifecycleObserver extends WidgetsBindingObserver {
@@ -124,6 +125,12 @@ Future<void> main() async {
               chatService.readReceiptStream,
             );
             print('[MAIN] ✅ SQLite persistence attached to realtime streams');
+            
+            // ✅ NEW: Load saved messages from SQLite (offline viewing)
+            print('[MAIN] 📂 Loading chat data from SQLite for offline viewing...');
+            final loaderService = SQLiteLoaderService();
+            await loaderService.loadChatDataFromSQLite(chatStore);
+            print('[MAIN] ✅ Offline chat data loaded successfully');
           } catch (e) {
             print('[MAIN] ⚠️ SQLite initialization error (non-blocking): $e');
           }

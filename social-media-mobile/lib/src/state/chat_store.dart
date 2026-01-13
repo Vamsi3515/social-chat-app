@@ -484,6 +484,13 @@ class ChatStore extends ChangeNotifier {
     }
   }
 
+  /// ✅ NEW: Load conversation from SQLite (for offline loading)
+  void loadConversationFromSQLite(int otherUserId, List<Message> messages) {
+    _messagesByUser[otherUserId] = messages;
+    print('[CHATSTORE] 📂 loadConversationFromSQLite: Loaded ${messages.length} messages for user=$otherUserId');
+    notifyListeners();
+  }
+
   /// Ensure a conversation exists for a user (called when new conversation notification arrives)
   /// This creates an empty conversation if it doesn't exist, so it appears in the chat list
   void ensureConversation(int otherUserId) {
