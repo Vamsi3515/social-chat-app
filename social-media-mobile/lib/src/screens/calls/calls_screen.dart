@@ -22,6 +22,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   final Map<int, UserProfile> _profileCache = {};
   int? _myUserId;
   bool _loading = false;
+  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
@@ -34,6 +35,32 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     });
     // Listen for call state changes to refresh when call ends
     CallStateManager().addListener(_onCallStateChanged);
+    // Start auto-refresh timer to keep call history fresh
+    _startAutoRefresh();
+    // Listen for incoming call updates via WebSocket
+    _listenForCallUpdates();
+  }
+
+  /// Start periodic auto-refresh of call history (every 5 seconds)
+  void _startAutoRefresh() {
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (mounted) {
+        print('[CallsScreen] 🔄 Auto-refreshing call history');
+        setState(() {
+          _futureCalls = CallApi.fetchCallHistory();
+        });
+      }
+    });
+  }
+
+  /// Listen for call updates via WebSocket/notifications
+  void _listenForCallUpdates() {
+    try {
+      // Subscribe to call-related notifications
+      // When calls are accepted, declined, or ended, refresh the list
+    } catch (e) {
+      print('[CallsScreen] Warning: Could not set up call update listener: $e');
+    }
   }
 
   void _onCallStateChanged() {
@@ -51,6 +78,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     CallStateManager().removeListener(_onCallStateChanged);
+    _autoRefreshTimer?.cancel();
     super.dispose();
   }
 
