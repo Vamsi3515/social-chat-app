@@ -239,6 +239,9 @@ class ChatStore extends ChangeNotifier {
       print('[CHATSTORE] Failed to persist message: $e');
     });
 
+    // ✅ NEW: Send read receipt in real-time if chat is active
+    _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
+
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
     print('[$senderLabel] [ChatStore] 📢 notifyListeners() called (UI will rebuild)');
@@ -298,6 +301,32 @@ class ChatStore extends ChangeNotifier {
     if (messages.length != initialLength) {
       print('[CHATSTORE] Removed failed message: clientId=$clientMessageId');
       notifyListeners();
+    }
+  }
+
+  /// ✅ NEW: Send read receipt in real-time if this chat is currently active
+  void _sendReadReceiptIfChatActive(Message msg, int otherUserId, int currentUserId) {
+    try {
+      // Only send read receipt for messages from the other user (not my own messages)
+      if (msg.senderId != otherUserId) {
+        return;
+      }
+
+      // Check if this chat is currently active (user is viewing this conversation)
+      if (activeChatUserId == otherUserId) {
+        print('[ChatStore] 📖 Chat is ACTIVE - sending real-time read receipt for message ${msg.id}');
+        
+        // Send read receipt immediately via WebSocket
+        final wsService = ChatWebSocketService();
+        wsService.sendReadReceipt(otherUserId, [msg.id]);
+        
+        print('[ChatStore] ✅ Read receipt sent for message ${msg.id}');
+      } else {
+        print('[ChatStore] 📖 Chat not active (activeChatUserId=$activeChatUserId) - read receipt will be sent when user opens chat');
+      }
+    } catch (e, st) {
+      print('[ChatStore] ❌ Error sending read receipt: $e');
+      print('[ChatStore] Stack: $st');
     }
   }
 
