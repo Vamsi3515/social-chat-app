@@ -307,26 +307,37 @@ class ChatStore extends ChangeNotifier {
   /// ✅ NEW: Send read receipt in real-time if this chat is currently active
   void _sendReadReceiptIfChatActive(Message msg, int otherUserId, int currentUserId) {
     try {
-      // Only send read receipt for messages from the other user (not my own messages)
+      // CRITICAL: Only send read receipt if ALL these conditions are met:
+      // 1. Message is from the OTHER user (not my own message)
+      // 2. Message is UNREAD (not already marked as read)
+      // 3. Chat is currently ACTIVE (user is viewing this conversation RIGHT NOW)
+      
+      // Condition 1: Check if message is from other user
       if (msg.senderId != otherUserId) {
-        return;
+        return;  // This is my own message, don't send read receipt
       }
 
-      // Check if this chat is currently active (user is viewing this conversation)
-      if (activeChatUserId == otherUserId) {
-        print('[ChatStore] 📖 Chat is ACTIVE - sending real-time read receipt for message ${msg.id}');
-        
-        // Send read receipt immediately via WebSocket
-        final wsService = ChatWebSocketService();
-        wsService.sendReadReceipt(otherUserId, [msg.id]);
-        
-        print('[ChatStore] ✅ Read receipt sent for message ${msg.id}');
-      } else {
-        print('[ChatStore] 📖 Chat not active (activeChatUserId=$activeChatUserId) - read receipt will be sent when user opens chat');
+      // Condition 2: Check if message is UNREAD
+      if (msg.isRead) {
+        return;  // Already read, don't send read receipt again
       }
+
+      // Condition 3: Check if this chat is currently active
+      final isActive = activeChatUserId == otherUserId;
+      
+      if (!isActive) {
+        print('[ChatStore] 📖 Chat NOT active - skipping read receipt (activeChatUserId=$activeChatUserId, otherUserId=$otherUserId)');
+        return;  // Chat is not active, don't send read receipt
+      }
+      
+      // All conditions met - send read receipt
+      print('[ChatStore] 📖 Conditions met - sending real-time read receipt for message ${msg.id}');
+      final wsService = ChatWebSocketService();
+      wsService.sendReadReceipt(otherUserId, [msg.id]);
+      print('[ChatStore] ✅ Read receipt sent');
+      
     } catch (e, st) {
-      print('[ChatStore] ❌ Error sending read receipt: $e');
-      print('[ChatStore] Stack: $st');
+      print('[ChatStore] ❌ Error in _sendReadReceiptIfChatActive: $e\n$st');
     }
   }
 
