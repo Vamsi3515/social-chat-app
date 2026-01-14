@@ -264,6 +264,10 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] ✅ ENABLED temporarily - will optimize after backend ready');
     _subscribeToAllUsersPresence();  // ✅ ENABLED temporarily - will optimize after backend ready
     
+    // Subscribe to read receipts
+    print('[ChatWebSocketService] 🔔 Subscribing to read receipts for user=$_currentUserId...');
+    _subscribeToReadReceipts();
+    
     _processOfflineQueue();
     
     _notifyPresenceUpdate(true);
@@ -1301,6 +1305,43 @@ class ChatWebSocketService {
       }
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR in _onPresenceUpdate: $e');
+    }
+  }
+
+  /// ✅ NEW: Subscribe to read receipts (double ticks ✓✓)
+  void _subscribeToReadReceipts() {
+    final topic = '/user/queue/read-receipts';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to $topic');
+      return;
+    }
+
+    print('[ChatWebSocketService] 📖 SUBSCRIBING to read receipts at $topic...');
+    
+    try {
+      // Store the unsubscribe function to prevent garbage collection
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (frame) {
+          print('[ChatWebSocketService] 📖📖📖 READ RECEIPT RECEIVED 📖📖📖');
+          try {
+            final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+            _handleReadReceipt(data);
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
+          }
+        },
+        headers: {'id': 'sub-read-receipts-${_currentUserId}', 'ack': 'auto'},
+      );
+      
+      // Store handler to prevent GC
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      
+      print('[ChatWebSocketService] ✅ Subscribed to $topic - Read receipts active');
+      print('[ChatWebSocketService]    └─ Handler stored: ${unsubscribeFn != null}');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to read receipts: $e');
     }
   }
 

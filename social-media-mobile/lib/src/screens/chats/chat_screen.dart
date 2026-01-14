@@ -99,6 +99,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
               print('[ChatDetailScreen] cached load failed (non-blocking): $e');
             }
 
+            // ✅ NEW: Send read receipt for unread messages
+            _markMessagesAsRead();
+            
             // If ChatStore has no messages for this conversation, load initial
             // history once so past messages appear in the UI.
             try {
@@ -147,6 +150,40 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       } else {
         print('[ChatDetailScreen] ❌ Went offline - UI updated');
       }
+    }
+  }
+
+  /// ✅ NEW: Send read receipt for unread messages when opening chat
+  void _markMessagesAsRead() {
+    try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      final otherUserId = widget.conversation.userId;
+      
+      // Get unread messages from the other user
+      final messages = chatStore.messagesForUser(otherUserId);
+      final unreadMessages = messages
+          .where((m) => 
+              !m.isRead &&  // Not yet marked as read
+              m.senderId == otherUserId &&  // From the other user (not me)
+              m.status != MessageStatus.sending)  // Not pending
+          .toList();
+      
+      if (unreadMessages.isNotEmpty) {
+        final messageIds = unreadMessages.map((m) => m.id).toList();
+        print('[ChatDetailScreen] 📖 Sending read receipt for ${messageIds.length} messages');
+        
+        // Send read receipt to the other user
+        _webSocketService.sendReadReceipt(otherUserId, messageIds);
+        
+        // Mark locally as read
+        chatStore.markMessagesRead(otherUserId);
+        print('[ChatDetailScreen] 📖 ✅ Read receipt sent');
+      } else {
+        print('[ChatDetailScreen] 📖 No unread messages from $otherUserId');
+      }
+    } catch (e, st) {
+      print('[ChatDetailScreen] ❌ Error marking messages as read: $e');
+      print('[ChatDetailScreen] Stack: $st');
     }
   }
 
@@ -1042,7 +1079,7 @@ extension _MediaWidgets on _ChatDetailScreenState {
           Icons.done_all,
           key: const ValueKey('read'),
           size: 14,
-          color: Colors.white70,
+          color: Colors.blue,  // 📖 Blue double ticks for read messages
         );
         break;
       case MessageStatus.sent:

@@ -1,6 +1,10 @@
 import '../utils/time_utils.dart';
 
-enum MessageStatus { sending, sent, read }
+enum MessageStatus { 
+  sending,    // ⏱ Pending (not yet sent)
+  sent,       // ✓ Sent to server
+  read        // ✓✓ Read by recipient (blue ticks)
+}
 
 class Message {
   final int id; // server message id (0 when not yet assigned)
