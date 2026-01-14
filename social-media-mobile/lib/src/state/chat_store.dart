@@ -312,6 +312,10 @@ class ChatStore extends ChangeNotifier {
         messages[i] = messages[i].copyWith(status: newStatus);
         print('[CHATSTORE] ✅ Updated message status: $oldStatus → $newStatus');
         print('[CHATSTORE]    └─ clientId: $clientMessageId');
+        
+        // ✅ NEW: Also update the database so status persists
+        _persistence.saveMessage(messages[i], otherUserId);
+        
         notifyListeners();
         return;
       }
@@ -363,7 +367,12 @@ class ChatStore extends ChangeNotifier {
         markedCount += 1;
         markedMessageIds.add(m.id);  // COLLECT ID (NEW)
         print('[CHATSTORE] 📖 Marking message as read: id=${m.id}, clientId=${m.clientMessageId}, senderId=${m.senderId}, recipientId=${m.recipientId}');
-        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        final updatedMsg = m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        
+        // ✅ NEW: Save to database so status persists
+        _persistence.saveMessage(updatedMsg, otherUserId);
+        
+        return updatedMsg;
       }
       return m;
     }).toList();
@@ -408,7 +417,12 @@ class ChatStore extends ChangeNotifier {
         changed = true;
         markedCount++;
         print('[CHATSTORE] ✅✅ Marking as READ (double tick): id=${m.id}, content="${m.content.substring(0, m.content.length > 20 ? 20 : m.content.length)}..."');
-        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        final updatedMsg = m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        
+        // ✅ NEW: Save to database so status persists
+        _persistence.saveMessage(updatedMsg, otherUserId);
+        
+        return updatedMsg;
       }
       return m;
     }).toList();

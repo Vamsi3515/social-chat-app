@@ -1,6 +1,7 @@
 import 'dart:io';
 import 'dart:typed_data';
 import 'dart:async';
+import 'dart:math';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
@@ -10,6 +11,8 @@ import '../../models/message.dart';
 import '../../models/chat.dart';
 import '../../services/api_service.dart';
 import '../../services/chat_websocket_service.dart';
+import '../../services/connectivity_service.dart';
+import '../../services/message_queue_service.dart';
 import '../../state/chat_store.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
 import '../fullscreen_media/fullscreen_video_player.dart';
@@ -37,11 +40,15 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   final ScrollController _scrollController = ScrollController();
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
+  late ConnectivityService _connectivityService;
   int _currentUserId = 0;
+  String _currentUserName = '';  // ✅ NEW: Store current user's name
+  String? _currentUserProfilePic;  // ✅ NEW: Store current user's profile pic
   String? _lastMessageKey;
   bool _canSendMessages = true;
   bool _isTargetPrivate = false;
   bool _isTargetFollowing = false;
+  bool _isNetworkOnline = true; // ✅ NEW: Track network status
   bool _targetShowActivityStatus =
       true; // Whether target user shows their online status
   bool _targetShowReadReceipts =
@@ -55,6 +62,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
   void initState() {
     super.initState();
     _webSocketService = ChatWebSocketService();
+    _connectivityService = ConnectivityService();
+
+    // ✅ NEW: Listen to network connectivity changes
+    _isNetworkOnline = _connectivityService.isOnline;
+    _connectivityService.addListener(_onConnectivityChanged);
 
     // Ensure WebSocket is connected. Do NOT fetch messages or send read receipts here.
     _initializeWebSocket();
@@ -117,6 +129,25 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Evaluate chat permissions based on target's privacy and follow status
     _evaluateChatPermission();
+
+    // ✅ NEW: Listen for WebSocket connection changes to update UI
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
+    });
+  }
+
+  /// ✅ NEW: Called when WebSocket connection status changes
+  void _onWebSocketConnectionChanged(bool isConnected) {
+    if (mounted) {
+      setState(() {
+        // Trigger rebuild to update offline indicator and send button
+      });
+      if (isConnected) {
+        print('[ChatDetailScreen] ✅ Back online - UI updated');
+      } else {
+        print('[ChatDetailScreen] ❌ Went offline - UI updated');
+      }
+    }
   }
 
   Future<void> _evaluateChatPermission() async {
@@ -151,6 +182,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
       final token = await ApiService.getToken();
       final profile = await ApiService.getMyProfile();
       _currentUserId = profile['userId'] as int? ?? 0;
+      _currentUserName = profile['fullName'] as String? ?? profile['name'] as String? ?? 'Unknown';
+      _currentUserProfilePic = profile['profilePic'] as String?;
       if (mounted) setState(() {}); // ensure UI alignment updates with current user id
 
       if (token != null && _currentUserId > 0) {
@@ -203,6 +236,28 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     } catch (e) {
       print('[ChatDetailScreen] Failed to load currentUserId from storage: $e');
     }
+  }
+
+  /// ✅ NEW: Handle connectivity changes
+  void _onConnectivityChanged(bool isOnline) {
+    print('[ChatDetailScreen] Connectivity changed: ${isOnline ? "🟢 ONLINE" : "🔴 OFFLINE"}');
+    
+    if (!mounted) return;
+    
+    setState(() {
+      _isNetworkOnline = isOnline;
+    });
+    
+    // Show toast notification
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          isOnline ? '🟢 Back Online' : '🔴 You\'re Offline',
+        ),
+        duration: const Duration(seconds: 2),
+        backgroundColor: isOnline ? Colors.green[700] : Colors.red[700],
+      ),
+    );
   }
 
   void _onUserTyping(String text) {
@@ -277,11 +332,55 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     _messageController.clear();
 
     try {
-      // Send message via WebSocket
-      // sendChatMessage handles optimistic updates internally
       final recipientId = widget.conversation.userId;
-      _webSocketService.sendChatMessage(recipientId, messageText);
-      print('[Chat] MESSAGE_SEND sent to userId=$recipientId');
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      final clientMessageId = '${_currentUserId}_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(999999)}';
+      
+      // If offline or connection unstable, queue the message for retry
+      if (!_isNetworkOnline) {
+        print('[Chat] Network offline - queueing message with clock icon');
+        
+        // 1. Create optimistic message with PENDING status (⏱)
+        final optimisticMessage = Message(
+          id: 0,
+          clientMessageId: clientMessageId,
+          senderId: _currentUserId,
+          senderName: _currentUserName,
+          senderProfilePic: _currentUserProfilePic,
+          recipientId: recipientId,
+          content: messageText,
+          status: MessageStatus.sending,  // ⏱ Clock icon
+          createdAt: DateTime.now(),
+          isRead: false,
+        );
+        
+        // 2. Add to chat immediately so user sees ⏱
+        chatStore.addIncomingMessage(optimisticMessage, _currentUserId);
+        print('[Chat] Added optimistic message with ⏱ icon: $clientMessageId');
+        
+        // 3. Queue message to SQLite for retry when online
+        final messageQueueService = MessageQueueService();
+        await messageQueueService.queueMessage(
+          clientMessageId: clientMessageId,
+          chatId: recipientId,
+          senderId: _currentUserId,
+          receiverId: recipientId,
+          content: messageText,
+          createdAt: DateTime.now(),
+        );
+        
+        print('[Chat] Message queued to SQLite: $clientMessageId');
+      } else {
+        // Online - send immediately via WebSocket
+        print('[Chat] Network online - sending message immediately');
+        
+        // DON'T add optimistic message here - let ChatWebSocketService handle it
+        // to avoid duplicate message in chat
+        // Just send via WebSocket (it will create optimistic message internally)
+        _webSocketService.sendChatMessage(recipientId, messageText);
+      }
+      
+      print('[Chat] MESSAGE_SEND sent/queued to userId=$recipientId');
     } catch (e) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -406,6 +505,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
 
     // Cancel any timers/listeners owned by the screen
     _participantTypingTimer?.cancel();
+    
+    // ✅ NEW: Remove connectivity listener
+    _connectivityService.removeListener(_onConnectivityChanged);
+    
     // Clear active chat marker
     try {
       final chatStore = Provider.of<ChatStore>(context, listen: false);
@@ -518,7 +621,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
         child: Column(
           children: [
             // ✅ NEW: Show offline indicator when not connected
-            if (!_webSocketService.isConnected)
+            if (!_isNetworkOnline)
               Container(
                 width: double.infinity,
                 padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
@@ -539,7 +642,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 ),
               ),
             // ✅ NEW: Hide private account warning in offline mode (allow messaging locally)
-            if (!_canSendMessages && _webSocketService.isConnected)
+            if (!_canSendMessages && _isNetworkOnline)
               Container(
                 width: double.infinity,
                 color: Colors.amber[100],
@@ -680,7 +783,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                 children: [
                   IconButton(
                     icon: const Icon(Icons.add_circle, color: Colors.green),
-                    onPressed: _canSendMessages ? _pickAttachment : null,
+                    onPressed: _canSendMessages && _isNetworkOnline ? _pickAttachment : null,
                   ),
                   Expanded(
                     child: TextField(
@@ -710,7 +813,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
                       Icons.send,
                       color: Colors.green,
                     ),
-                    onPressed: (!_isLoading && _canSendMessages && _webSocketService.isConnected) 
+                    onPressed: (!_isLoading && _canSendMessages && _isNetworkOnline) 
                       ? _sendMessage 
                       : null,
                   ),
