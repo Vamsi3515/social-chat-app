@@ -117,6 +117,15 @@ public class CloseFriendService {
     }
 
     /**
+     * ✅ ADDED: Get users who have this user as close friend
+     * Used for feed to include posts from users who have viewer as close friend
+     */
+    @Transactional(readOnly = true)
+    public List<Long> getUsersWhoHaveAsCloseFriend(Long userId) {
+        return closeFriendRepository.findUsersWhoHaveAsCloseFriend(userId);
+    }
+
+    /**
      * Count close friends
      */
     @Transactional(readOnly = true)

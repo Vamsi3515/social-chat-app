@@ -3,6 +3,11 @@ import '../utils/post_timestamp_utils.dart';
 
 import 'user_profile.dart';
 
+enum PostVisibility {
+  PUBLIC,
+  CLOSE_FRIENDS,
+}
+
 class Post {
   final int id;
   final int userId;
@@ -18,6 +23,7 @@ class Post {
   final int saves;
   final bool isLiked;
   final bool isSaved;
+  final PostVisibility visibility;
   final List<UserProfile> sampleLikers;
 
   const Post({
@@ -35,6 +41,7 @@ class Post {
     this.saves = 0,
     this.isLiked = false,
     this.isSaved = false,
+    this.visibility = PostVisibility.PUBLIC,
     this.sampleLikers = const [],
   });
 
@@ -71,6 +78,13 @@ class Post {
     final sampleLikers = sampleLikersJson != null
         ? sampleLikersJson.map((e) => UserProfile.fromJson(e as Map<String, dynamic>)).toList()
         : <UserProfile>[];
+    
+    // Parse visibility (Close Friends feature)
+    final visibilityStr = json['visibility']?.toString() ?? 'PUBLIC';
+    final visibility = visibilityStr == 'CLOSE_FRIENDS' 
+        ? PostVisibility.CLOSE_FRIENDS 
+        : PostVisibility.PUBLIC;
+    
     return Post(
       id: (json['id'] is int) ? json['id'] as int : int.tryParse(json['id']?.toString() ?? '') ?? 0,
       userId: userIdRaw is int ? userIdRaw : int.tryParse(userIdRaw?.toString() ?? '') ?? 0,
@@ -89,6 +103,7 @@ class Post {
       saves: saves is int ? saves : int.tryParse(saves?.toString() ?? '') ?? 0,
       isLiked: json['isLikedByCurrentUser'] == true,
       isSaved: json['isSavedByCurrentUser'] == true,
+      visibility: visibility,
       media: const [],
       sampleLikers: sampleLikers,
     );
@@ -127,6 +142,7 @@ class Post {
     int? saves,
     bool? isLiked,
     bool? isSaved,
+    PostVisibility? visibility,
     List<UserProfile>? sampleLikers,
   }) {
     return Post(
@@ -144,6 +160,7 @@ class Post {
       saves: saves ?? this.saves,
       isLiked: isLiked ?? this.isLiked,
       isSaved: isSaved ?? this.isSaved,
+      visibility: visibility ?? this.visibility,
       sampleLikers: sampleLikers ?? this.sampleLikers,
     );
   }

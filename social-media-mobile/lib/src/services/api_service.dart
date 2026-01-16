@@ -249,9 +249,9 @@ class ApiService {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
 
-    print('\n========== FETCHING POSTS ==========');
+    print('\n========== FETCHING USER FEED ==========');  // ✅ CHANGED: Now fetching personal feed
     final response = await http.get(
-      Uri.parse('$baseUrl/social/posts/explore?page=0&size=20'),
+      Uri.parse('$baseUrl/social/posts/feed?page=0&size=20'),  // ✅ CHANGED: Using /feed instead of /explore
       headers: {'Authorization': 'Bearer $token'},
     );
 
@@ -264,19 +264,54 @@ class ApiService {
       // Accept both Spring Page responses and bare lists.
       if (decoded is Map<String, dynamic> && decoded['content'] is List) {
         final List<dynamic> data = decoded['content'] as List;
-        print('Found ${data.length} posts in Page response');
+        print('Found ${data.length} posts in feed Page response');  // ✅ CHANGED: Updated message
         return data.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
       }
 
       if (decoded is List) {
-        print('Found ${decoded.length} posts in List response');
+        print('Found ${decoded.length} posts in feed List response');  // ✅ CHANGED: Updated message
         return decoded.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
       }
 
-      throw Exception('Unexpected posts response');
+      throw Exception('Unexpected feed response');  // ✅ CHANGED: Updated message
     }
 
-    final message = _extractErrorMessage(response, 'Failed to load posts (code ${response.statusCode})');
+    final message = _extractErrorMessage(response, 'Failed to load feed (code ${response.statusCode})');  // ✅ CHANGED: Updated message
+    throw Exception(message);
+  }
+
+  // ✅ ADDED: Separate method for explore functionality (public posts from all users)
+  static Future<List<Post>> getExplorePosts() async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    print('\n========== FETCHING EXPLORE POSTS ==========');
+    final response = await http.get(
+      Uri.parse('$baseUrl/social/posts/explore?page=0&size=20'),
+      headers: {'Authorization': 'Bearer $token'},
+    );
+
+    print('Response Status: ${response.statusCode}');
+    print('Response Body: ${response.body}');
+
+    if (response.statusCode == 200) {
+      final decoded = json.decode(response.body);
+
+      if (decoded is Map<String, dynamic> && decoded['content'] is List) {
+        final List<dynamic> data = decoded['content'] as List;
+        print('Found ${data.length} explore posts in Page response');
+        return data.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      if (decoded is List) {
+        print('Found ${decoded.length} explore posts in List response');
+        return decoded.map((json) => Post.fromJson(json as Map<String, dynamic>)).toList();
+      }
+
+      throw Exception('Unexpected explore response');
+    }
+
+    final message = _extractErrorMessage(response, 'Failed to load explore posts (code ${response.statusCode})');
     throw Exception(message);
   }
 
@@ -320,23 +355,31 @@ class ApiService {
 
     print('[CREATE POST] 🔒 Creating post with visibility: $visibility');
 
+    final requestBody = {
+      'content': content.trim(),
+      'imageUrls': imageUrls,
+      'visibility': visibility,  // Backend will set isPublic based on visibility
+    };
+    
+    print('[CREATE POST] 📤 Request body: ${json.encode(requestBody)}');
+
     final response = await http.post(
       Uri.parse('$baseUrl/social/posts'),
       headers: {
         'Authorization': 'Bearer $token',
         'Content-Type': 'application/json',
       },
-      body: json.encode({
-        'content': content.trim(),
-        'imageUrls': imageUrls,
-        'isPublic': true,
-        'visibility': visibility,  // NEW: Send visibility to backend
-      }),
+      body: json.encode(requestBody),
     );
+
+    print('[CREATE POST] 📥 Response status: ${response.statusCode}');
+    print('[CREATE POST] 📥 Response body: ${response.body}');
 
     if (response.statusCode == 200) {
       final data = json.decode(response.body);
-      return Post.fromJson(data as Map<String, dynamic>);
+      final post = Post.fromJson(data as Map<String, dynamic>);
+      print('[CREATE POST] ✅ Created post with visibility: ${post.visibility}');
+      return post;
     }
 
     final message = _extractErrorMessage(response, 'Failed to create post (code ${response.statusCode})');
@@ -360,7 +403,12 @@ class ApiService {
     throw Exception(message);
   }
 
-  static Future<Post> updatePost(int postId, String content, List<String> imageUrls) async {
+  static Future<Post> updatePost(
+    int postId, 
+    String content, 
+    List<String> imageUrls, 
+    {String visibility = 'PUBLIC'}
+  ) async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');
 
@@ -373,6 +421,7 @@ class ApiService {
       body: json.encode({
         'content': content.trim(),
         'imageUrls': imageUrls,
+        'visibility': visibility,
       }),
     );
 

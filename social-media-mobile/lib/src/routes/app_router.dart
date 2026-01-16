@@ -150,6 +150,8 @@ class AppRouter {
               return CreatePostScreen(
                 editingPostId: extra != null ? extra['editingPostId'] as int? : null,
                 initialContent: extra != null ? extra['initialContent'] as String? : null,
+                initialImageUrls: extra != null ? extra['initialImageUrls'] as List<String>? : null,
+                initialVisibility: extra != null ? extra['initialVisibility'] as PostVisibility? : null,
               );
             },
           ),

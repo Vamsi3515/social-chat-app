@@ -445,14 +445,31 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                 Row(
                   children: [
                     PostTimestampWidget(timestamp: _cachedTimestamp ?? widget.post.timestamp, style: theme.textTheme.bodySmall),
-                    // NEW: Show privacy badge for close-friends posts
-                    if (false) ...[  // Privacy feature pending backend implementation
+                    // Close Friends badge
+                    if (post.visibility == PostVisibility.CLOSE_FRIENDS) ...[
                       const SizedBox(width: 8),
-                      Icon(Icons.people, size: 12, color: theme.hintColor),
-                      const SizedBox(width: 4),
-                      Text(
-                        'Close Friends',
-                        style: theme.textTheme.bodySmall?.copyWith(fontSize: 11, color: theme.hintColor),
+                      Container(
+                        padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
+                        decoration: BoxDecoration(
+                          color: Colors.green.shade100,
+                          borderRadius: BorderRadius.circular(4),
+                          border: Border.all(color: Colors.green, width: 1),
+                        ),
+                        child: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            Icon(Icons.star, size: 11, color: Colors.green.shade700),
+                            const SizedBox(width: 3),
+                            Text(
+                              'Close Friends',
+                              style: TextStyle(
+                                fontSize: 10,
+                                color: Colors.green.shade700,
+                                fontWeight: FontWeight.w600,
+                              ),
+                            ),
+                          ],
+                        ),
                       ),
                     ],
                   ],
@@ -472,6 +489,7 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                       editingPostId: post.id,
                       initialContent: post.content,
                       initialImageUrls: post.imageUrls,
+                      initialVisibility: post.visibility,
                     ),
                   ),
                 );

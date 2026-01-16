@@ -42,4 +42,11 @@ public interface CloseFriendRepository extends JpaRepository<CloseFriend, Long> 
      * Count close friends
      */
     long countByUserId(Long userId);
+
+    /**
+     * ✅ ADDED: Find users who have a specific user as close friend
+     * Used for feed to include Close Friends posts from users who have viewer as close friend
+     */
+    @Query("SELECT cf.userId FROM CloseFriend cf WHERE cf.closeFriendUserId = :targetUserId")
+    List<Long> findUsersWhoHaveAsCloseFriend(@Param("targetUserId") Long targetUserId);
 }

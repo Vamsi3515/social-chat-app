@@ -20,11 +20,13 @@ class CreatePostScreen extends ConsumerStatefulWidget {
   final int? editingPostId;
   final String? initialContent;
   final List<String>? initialImageUrls; // Add this to pass existing media URLs
+  final PostVisibility? initialVisibility; // Add this to preserve visibility when editing
   const CreatePostScreen({
     super.key, 
     this.editingPostId, 
     this.initialContent,
     this.initialImageUrls,
+    this.initialVisibility,
   });
 
   @override
@@ -39,6 +41,9 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
   bool _uploading = false;
   double _progress = 0.0;
   List<UserSearch> _taggedUsers = [];
+  
+  // Close Friends feature - visibility state
+  PostVisibility _selectedVisibility = PostVisibility.PUBLIC;
   
   // Track existing media URLs (for editing)
   List<String> _existingMediaUrls = [];
@@ -62,6 +67,10 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
     // Load existing media URLs for editing
     if (widget.initialImageUrls != null) {
       _existingMediaUrls = List.from(widget.initialImageUrls!);
+    }
+    // Load existing visibility for editing (CRITICAL FIX)
+    if (widget.initialVisibility != null) {
+      _selectedVisibility = widget.initialVisibility!;
     }
     _loadUserProfile();
   }
@@ -204,6 +213,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
           widget.editingPostId!,
           content: content,
           imageUrls: finalUrls,
+          visibility: _selectedVisibility.name,
         );
       } else {
         final currentUserId = await ApiService.getUserId();
@@ -216,6 +226,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
               imageUrls: uploadedUrls,
               taggedUserIds: filteredTaggedUserIds,
               actorName: actorName,
+              visibility: _selectedVisibility.name,
             );
       }
       success = true;
@@ -575,24 +586,67 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
 
                 const SizedBox(height: 12),
 
-                // privacy toggle
-                Row(
-                  children: [
-                    const Text('Privacy:'),
-                    const SizedBox(width: 8),
-                    ToggleButtons(
-                      isSelected: [true, false],
-                      onPressed: (i) {},
-                      children: const [
-                        Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('Public')),
-                        Padding(
-                            padding: EdgeInsets.symmetric(horizontal: 12),
-                            child: Text('Friends'))
-                      ],
-                    ),
-                  ],
+                // Visibility selector (Close Friends feature)
+                Container(
+                  padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                  decoration: BoxDecoration(
+                    border: Border.all(color: Colors.grey.shade300),
+                    borderRadius: BorderRadius.circular(8),
+                  ),
+                  child: Row(
+                    children: [
+                      Icon(Icons.public, size: 20, color: Colors.grey.shade600),
+                      const SizedBox(width: 12),
+                      const Text(
+                        'Visibility:',
+                        style: TextStyle(
+                          fontSize: 14,
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                      const SizedBox(width: 12),
+                      Expanded(
+                        child: DropdownButtonHideUnderline(
+                          child: DropdownButton<PostVisibility>(
+                            value: _selectedVisibility,
+                            isExpanded: true,
+                            items: [
+                              DropdownMenuItem(
+                                value: PostVisibility.PUBLIC,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.public, size: 18, color: primary),
+                                    const SizedBox(width: 8),
+                                    const Text('Public'),
+                                  ],
+                                ),
+                              ),
+                              DropdownMenuItem(
+                                value: PostVisibility.CLOSE_FRIENDS,
+                                child: Row(
+                                  children: [
+                                    Icon(Icons.star, size: 18, color: Colors.green),
+                                    const SizedBox(width: 8),
+                                    Text(
+                                      'Close Friends',
+                                      style: TextStyle(color: Colors.green),
+                                    ),
+                                  ],
+                                ),
+                              ),
+                            ],
+                            onChanged: (value) {
+                              if (value != null) {
+                                setState(() {
+                                  _selectedVisibility = value;
+                                });
+                              }
+                            },
+                          ),
+                        ),
+                      ),
+                    ],
+                  ),
                 ),
 
                 const SizedBox(height: 40),

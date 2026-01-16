@@ -3,11 +3,13 @@ package com.socialmedia.social.service;
 import com.socialmedia.social.dto.PostRequest;
 import com.socialmedia.social.dto.PostResponse;
 import com.socialmedia.social.entity.Post;
+import com.socialmedia.social.entity.Post.PostVisibility;
 import com.socialmedia.social.repository.*;
 import com.socialmedia.social.entity.UserProfile;
 import lombok.RequiredArgsConstructor;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.data.domain.Page;
+import org.springframework.data.domain.PageImpl;
 import org.springframework.data.domain.Pageable;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -28,6 +30,7 @@ public class PostService {
     private final FollowerService followerService;
     private final BlockService blockService;
     private final UserProfileRepository userProfileRepository;
+    private final CloseFriendService closeFriendService;
 
     @Value("${aws.s3.bucket-name:social-media-gidut-54513}")
     private String bucketName;
@@ -37,15 +40,27 @@ public class PostService {
 
     @Transactional
     public PostResponse createPost(PostRequest request, Long userId) {
+        System.out.println("[CREATE POST DEBUG] Received request - visibility: " + request.getVisibility() + ", isPublic: " + request.getIsPublic());
+        
         Post post = new Post();
         post.setUserId(userId);
         // Handle null or empty content
         String content = request.getContent();
         post.setContent(content != null ? content.trim() : "");
         post.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : new ArrayList<>());
-        post.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : Boolean.TRUE);
+        
+        // Handle visibility (new Close Friends feature)
+        PostVisibility visibility = request.getVisibility() != null 
+            ? request.getVisibility() 
+            : PostVisibility.PUBLIC;
+        post.setVisibility(visibility); // ✅ FIXED: This now automatically sets isPublic
+        
+        System.out.println("[CREATE POST DEBUG] Saving post with visibility: " + post.getVisibility() + ", isPublic: " + post.getIsPublic());
         
         Post savedPost = postRepository.saveAndFlush(post);
+        
+        System.out.println("[CREATE POST DEBUG] Saved post - ID: " + savedPost.getId() + ", visibility: " + savedPost.getVisibility() + ", isPublic: " + savedPost.getIsPublic());
+        
         return mapToResponse(savedPost, userId);
     }
 
@@ -61,7 +76,11 @@ public class PostService {
         String content = request.getContent();
         post.setContent(content != null ? content.trim() : "");
         post.setImageUrls(request.getImageUrls() != null ? request.getImageUrls() : new ArrayList<>());
-        post.setIsPublic(request.getIsPublic() != null ? request.getIsPublic() : post.getIsPublic());
+        
+        // Update visibility if provided
+        if (request.getVisibility() != null) {
+            post.setVisibility(request.getVisibility()); // ✅ FIXED: This now automatically sets isPublic
+        }
         
         Post updatedPost = postRepository.save(post);
         return mapToResponse(updatedPost, userId);
@@ -110,34 +129,77 @@ public class PostService {
         }
 
         Page<Post> posts = postRepository.findByUserIdOrderByCreatedAtDesc(targetUserId, pageable);
-        return posts.map(post -> mapToResponse(post, currentUserId));
+        
+        // ✅ FIXED: Use unified visibility rule - check per post
+        List<Post> visiblePosts = posts.getContent().stream()
+            .filter(post -> isPostVisibleToUser(post, currentUserId))
+            .collect(Collectors.toList());
+        
+        return new PageImpl<>(
+            visiblePosts.stream().map(p -> mapToResponse(p, currentUserId)).collect(Collectors.toList()),
+            pageable,
+            visiblePosts.size()
+        );
     }
 
     @Transactional(readOnly = true)
     public Page<PostResponse> getPublicPosts(Long userId, Pageable pageable) {
-        Page<Post> posts = postRepository.findByIsPublicTrueOrderByCreatedAtDesc(pageable);
-        return posts.map(post -> mapToResponse(post, userId));
+        // ✅ FIXED: Use database-level filtering for PUBLIC posts only
+        // This prevents CLOSE_FRIENDS posts from leaking into public feeds
+        Page<Post> posts = postRepository.findPublicPosts(pageable);
+
+        return new PageImpl<>(
+            posts.getContent().stream().map(p -> mapToResponse(p, userId)).collect(Collectors.toList()),
+            pageable,
+            posts.getTotalElements()
+        );
     }
 
     @Transactional(readOnly = true)
     public Page<PostResponse> getFeed(Long userId, Pageable pageable) {
-        List<Long> followingIds = followerService.getFollowingIds(userId);
+        System.out.println("[FEED DEBUG] Getting feed for user: " + userId);
         
-        followingIds.add(userId);
+        // ✅ FIXED: Build list of users whose CLOSE_FRIENDS posts should be visible
+        // This includes: 1) the viewer themselves, 2) users who have viewer as close friend
+        List<Long> eligibleUserIdsForCloseFriends = new ArrayList<>();
+        eligibleUserIdsForCloseFriends.add(userId); // Always include self
         
+        List<Long> closeFriendOfIds = closeFriendService.getUsersWhoHaveAsCloseFriend(userId);
+        eligibleUserIdsForCloseFriends.addAll(closeFriendOfIds);
+        System.out.println("[FEED DEBUG] Users whose CLOSE_FRIENDS posts are visible: " + eligibleUserIdsForCloseFriends);
+        
+        // Get blocked users to exclude from feed
         List<Long> blockedUserIds = blockService.getBlockedUserIds(userId);
         List<Long> blockerUserIds = blockService.getBlockerUserIds(userId);
+        List<Long> excludedUserIds = new ArrayList<>();
+        excludedUserIds.addAll(blockedUserIds);
+        excludedUserIds.addAll(blockerUserIds);
+        System.out.println("[FEED DEBUG] Excluded users (blocked): " + excludedUserIds);
         
-        followingIds = followingIds.stream()
-            .filter(id -> !blockedUserIds.contains(id) && !blockerUserIds.contains(id))
+        // Filter eligible users to exclude blocked users
+        eligibleUserIdsForCloseFriends = eligibleUserIdsForCloseFriends.stream()
+            .filter(id -> !excludedUserIds.contains(id))
             .collect(Collectors.toList());
+        System.out.println("[FEED DEBUG] Final eligible users for CLOSE_FRIENDS: " + eligibleUserIdsForCloseFriends);
         
-        if (followingIds.isEmpty()) {
-            return Page.empty(pageable);
-        }
+        // ✅ FIXED: Fetch home feed posts
+        // Query returns: ALL PUBLIC posts + CLOSE_FRIENDS posts from eligible users
+        // This works even if eligibleUserIds is empty (will still get PUBLIC posts)
+        Page<Post> posts = postRepository.findHomeFeedPosts(eligibleUserIdsForCloseFriends, pageable);
+        System.out.println("[FEED DEBUG] Found " + posts.getContent().size() + " posts from database");
         
-        Page<Post> posts = postRepository.findByUserIdIn(followingIds, pageable);
-        return posts.map(post -> mapToResponse(post, userId));
+        // Filter out posts from blocked users and apply visibility rules
+        List<Post> visiblePosts = posts.getContent().stream()
+            .filter(post -> !excludedUserIds.contains(post.getUserId())) // Exclude blocked users
+            .filter(post -> isPostVisibleToUser(post, userId)) // Double-check visibility
+            .collect(Collectors.toList());
+        System.out.println("[FEED DEBUG] After filtering: " + visiblePosts.size() + " posts");
+        
+        return new PageImpl<>(
+            visiblePosts.stream().map(p -> mapToResponse(p, userId)).collect(Collectors.toList()),
+            pageable,
+            posts.getTotalElements()
+        );
     }
 
     private PostResponse mapToResponse(Post post, Long userId) {
@@ -160,6 +222,7 @@ public class PostService {
         response.setImageUrls(fullImageUrls);
         
         response.setIsPublic(post.getIsPublic());
+        response.setVisibility(post.getVisibility());
         response.setLikesCount(post.getLikesCount());
         response.setCommentsCount(post.getCommentsCount());
         response.setSharesCount(post.getSharesCount());
@@ -238,5 +301,25 @@ public class PostService {
         // --- End sampleLikers logic ---
 
         return response;
+    }
+
+    // ✅ UNIFIED VISIBILITY RULE: Single method for all post visibility checks
+    private boolean isPostVisibleToUser(Post post, Long userId) {
+        // Always show user's own posts regardless of visibility
+        if (post.getUserId().equals(userId)) {
+            return true;
+        }
+        
+        // For posts from others, check visibility rules
+        if (post.getVisibility() == PostVisibility.PUBLIC) {
+            return true;
+        }
+        
+        if (post.getVisibility() == PostVisibility.CLOSE_FRIENDS) {
+            // Show if current user is in the post owner's close friends list
+            return closeFriendService.isCloseFriend(post.getUserId(), userId);
+        }
+        
+        return false;
     }
 }

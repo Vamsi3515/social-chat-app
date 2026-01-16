@@ -1,5 +1,8 @@
 package com.socialmedia.social.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.socialmedia.social.entity.Post.PostVisibility;
+
 import lombok.AllArgsConstructor;
 import lombok.Data;
 import lombok.NoArgsConstructor;
@@ -15,7 +18,12 @@ public class PostResponse {
     private Long userId;
     private String content;
     private List<String> imageUrls;
+    
+    @JsonProperty("isPublic")
     private Boolean isPublic;
+    
+    @JsonProperty("visibility")
+    private PostVisibility visibility;
     private Integer likesCount;
     private Integer commentsCount;
     private Integer sharesCount;

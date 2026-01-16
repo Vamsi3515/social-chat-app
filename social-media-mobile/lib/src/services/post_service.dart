@@ -54,10 +54,15 @@ class PostNotifier extends StateNotifier<AsyncValue<List<Post>>> {
     }
   }
 
-  Future<Post> editPost(int postId, {required String content, List<String> imageUrls = const []}) async {
+  Future<Post> editPost(
+    int postId, {
+    required String content, 
+    List<String> imageUrls = const [], 
+    String visibility = 'PUBLIC',
+  }) async {
     final previous = state;
     try {
-      final updated = await ApiService.updatePost(postId, content, imageUrls);
+      final updated = await ApiService.updatePost(postId, content, imageUrls, visibility: visibility);
       state = state.whenData((posts) => posts.map((p) => p.id == postId ? updated : p).toList());
       return updated;
     } catch (e) {

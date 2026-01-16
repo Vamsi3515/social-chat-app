@@ -12,6 +12,8 @@ import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.GenerationType;
 import jakarta.persistence.Id;
@@ -29,6 +31,14 @@ import lombok.NoArgsConstructor;
 @NoArgsConstructor
 @AllArgsConstructor
 public class Post {
+    
+    /**
+     * Post visibility options for Close Friends feature
+     */
+    public enum PostVisibility {
+        PUBLIC,           // Visible to all followers/public
+        CLOSE_FRIENDS     // Visible only to close friends
+    }
     
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,6 +58,10 @@ public class Post {
     @Column(nullable = false)
     private Boolean isPublic = true;
     
+    @Enumerated(EnumType.STRING)
+    @Column(nullable = false, length = 20)
+    private PostVisibility visibility = PostVisibility.PUBLIC;
+    
     @Column(nullable = false)
     private Integer likesCount = 0;
     
@@ -66,16 +80,26 @@ public class Post {
     @Column(nullable = false)
     private LocalDateTime updatedAt;
     
+    // ✅ ADDED: Ensure visibility and isPublic stay in sync
+    public void setVisibility(PostVisibility visibility) {
+        this.visibility = visibility;
+        this.isPublic = (visibility == PostVisibility.PUBLIC);
+    }
+    
     // Force UTC timezone on post creation and update
     @PrePersist
     protected void onCreate() {
         LocalDateTime now = LocalDateTime.now(ZoneId.of("UTC"));
         this.createdAt = now;
         this.updatedAt = now;
+        // Ensure consistency on creation
+        this.isPublic = (this.visibility == PostVisibility.PUBLIC);
     }
     
     @PreUpdate
     protected void onUpdate() {
         this.updatedAt = LocalDateTime.now(ZoneId.of("UTC"));
+        // Ensure consistency on update
+        this.isPublic = (this.visibility == PostVisibility.PUBLIC);
     }
 }

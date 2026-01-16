@@ -342,6 +342,7 @@ class _PostDetailMenuState extends ConsumerState<_PostDetailMenu> {
                 editingPostId: post.id,
                 initialContent: post.content,
                 initialImageUrls: post.imageUrls,
+                initialVisibility: post.visibility,
               ),
             ),
           );

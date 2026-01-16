@@ -13,24 +13,38 @@ import java.util.List;
 
 @Repository
 public interface PostRepository extends JpaRepository<Post, Long> {
-    
+
     Page<Post> findByUserIdOrderByCreatedAtDesc(Long userId, Pageable pageable);
-    
-    Page<Post> findByIsPublicTrueOrderByCreatedAtDesc(Pageable pageable);
-    
+
+    // ✅ FIXED: Query by visibility enum instead of boolean
+    Page<Post> findByVisibilityOrderByCreatedAtDesc(Post.PostVisibility visibility, Pageable pageable);
+
     @Query("SELECT p FROM Post p WHERE p.userId IN :userIds ORDER BY p.createdAt DESC")
     Page<Post> findByUserIdIn(@Param("userIds") List<Long> userIds, Pageable pageable);
-    
+
+    // ✅ ADDED: Get posts visible to a specific user (for explore feed)
+    @Query("SELECT p FROM Post p WHERE p.visibility = 'PUBLIC' ORDER BY p.createdAt DESC")
+    Page<Post> findPublicPosts(Pageable pageable);
+
+    // ✅ FIXED: Get home feed posts - all PUBLIC posts + CLOSE_FRIENDS posts from eligible users
+    // When eligibleUserIds is empty, still returns all PUBLIC posts
+    @Query("SELECT p FROM Post p WHERE " +
+           "p.visibility = 'PUBLIC' OR " +
+           "(p.visibility = 'CLOSE_FRIENDS' AND p.userId IN :eligibleUserIds) " +
+           "ORDER BY p.createdAt DESC")
+    Page<Post> findHomeFeedPosts(@Param("eligibleUserIds") List<Long> eligibleUserIds, 
+                                   Pageable pageable);
+
     Long countByUserId(Long userId);
-    
+
     @Modifying
     @Query("DELETE FROM Post p WHERE p.userId = :userId")
     void deleteByUserProfileId(@Param("userId") Long userId);
-    
+
     @Modifying
     @Query("UPDATE Post p SET p.likesCount = p.likesCount + 1 WHERE p.id = :postId")
     void incrementLikesCount(@Param("postId") Long postId);
-    
+
     @Modifying
     @Query("UPDATE Post p SET p.likesCount = CASE WHEN p.likesCount > 0 THEN p.likesCount - 1 ELSE 0 END WHERE p.id = :postId")
     void decrementLikesCount(@Param("postId") Long postId);

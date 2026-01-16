@@ -139,6 +139,7 @@ CREATE TABLE IF NOT EXISTS posts (
     user_id BIGINT NOT NULL,
     content TEXT,
     is_public BOOLEAN NOT NULL DEFAULT TRUE,
+    visibility ENUM('PUBLIC', 'CLOSE_FRIENDS') NOT NULL DEFAULT 'PUBLIC' COMMENT 'Post visibility: PUBLIC (visible to followers) or CLOSE_FRIENDS (visible to close friends only)',
     
     -- Denormalized counters (updated by triggers/application)
     likes_count INT NOT NULL DEFAULT 0,
@@ -153,7 +154,9 @@ CREATE TABLE IF NOT EXISTS posts (
         REFERENCES users(id) ON DELETE CASCADE,
     INDEX idx_user_posts (user_id, created_at DESC),
     INDEX idx_created_at (created_at DESC),
-    INDEX idx_is_public (is_public)
+    INDEX idx_is_public (is_public),
+    INDEX idx_visibility (visibility),
+    INDEX idx_user_visibility (user_id, visibility)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci;
 
 -- Post media (images/videos)
@@ -293,6 +296,26 @@ CREATE TABLE IF NOT EXISTS blocked_users (
     INDEX idx_blocker (blocker_id),
     INDEX idx_blocked (blocked_id)
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4;
+
+-- ============================================
+-- CLOSE FRIENDS
+-- ============================================
+
+-- Close friends relationships
+CREATE TABLE IF NOT EXISTS close_friends (
+    id BIGINT PRIMARY KEY AUTO_INCREMENT,
+    user_id BIGINT NOT NULL COMMENT 'User who owns the close friends list',
+    close_friend_user_id BIGINT NOT NULL COMMENT 'User who is in the close friends list',
+    created_at DATETIME NOT NULL DEFAULT CURRENT_TIMESTAMP,
+    
+    UNIQUE KEY uk_close_friends_pair (user_id, close_friend_user_id),
+    CONSTRAINT fk_close_friends_user FOREIGN KEY (user_id) 
+        REFERENCES users(id) ON DELETE CASCADE,
+    CONSTRAINT fk_close_friends_close_friend FOREIGN KEY (close_friend_user_id) 
+        REFERENCES users(id) ON DELETE CASCADE,
+    INDEX idx_user_id (user_id),
+    INDEX idx_close_friend_user_id (close_friend_user_id)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_unicode_ci COMMENT='Stores close friends relationships - users can share posts exclusively with close friends';
 
 -- ============================================
 -- MESSAGING
@@ -625,7 +648,7 @@ CREATE TABLE IF NOT EXISTS schema_version (
 ) ENGINE=InnoDB;
 
 INSERT INTO schema_version (version, description) VALUES 
-('2.0.3', 'Fixed image URL storage - Store S3 keys only, not full URLs - Jan 7, 2026')
+('2.1.0', 'Added Close Friends feature - visibility column in posts table and close_friends table - Jan 12, 2026')
 ON DUPLICATE KEY UPDATE version=version;
 
 -- ============================================
@@ -662,13 +685,13 @@ SECURITY RECOMMENDATIONS:
 -- MIGRATION SUMMARY (Jan 6, 2026 - Updated)
 -- ============================================
 /*
-TABLES CREATED: 20
+TABLES CREATED: 21
 - users (with is_private, is_verified, is_online, last_seen_at)
 - user_roles
 - password_reset_token
 - otp_verifications (NEW - Email OTP verification)
 - user_profile_extensions (with show_read_receipts, show_activity_status)
-- posts
+- posts (with visibility for Close Friends feature)
 - post_images
 - likes
 - comments
@@ -677,6 +700,7 @@ TABLES CREATED: 20
 - followers
 - follow_requests
 - blocked_users
+- close_friends (NEW - Close Friends feature)
 - messages (with media_url, client_message_id, read_at)
 - chat_deletions (WhatsApp fix)
 - notifications
@@ -713,7 +737,14 @@ KEY FEATURES:
 ✓ AWS RDS compatible
 ✓ Automated OTP cleanup procedures
 
-LATEST CHANGES (Jan 7, 2026):
+LATEST CHANGES (Jan 12, 2026):
+- Added Close Friends feature with visibility control for posts
+- Added close_friends table for managing close friends relationships
+- Added visibility ENUM column to posts table (PUBLIC, CLOSE_FRIENDS)
+- Posts can now be shared exclusively with close friends
+- Added indexes for efficient visibility filtering
+
+PREVIOUS CHANGES (Jan 7, 2026):
 - Fixed image URL storage to prevent double concatenation bug
 - post_images.image_url now stores S3 keys only (e.g., 'abc123.jpg')
 - messages.media_url now stores S3 keys only

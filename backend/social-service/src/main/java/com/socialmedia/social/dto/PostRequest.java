@@ -1,5 +1,7 @@
 package com.socialmedia.social.dto;
 
+import com.fasterxml.jackson.annotation.JsonProperty;
+import com.socialmedia.social.entity.Post.PostVisibility;
 import jakarta.validation.constraints.AssertTrue;
 import jakarta.validation.constraints.Size;
 import lombok.Data;
@@ -15,7 +17,11 @@ public class PostRequest {
     
     private List<String> imageUrls = new ArrayList<>();
     
+    @JsonProperty("isPublic")
     private Boolean isPublic = true;
+    
+    @JsonProperty("visibility")
+    private PostVisibility visibility = PostVisibility.PUBLIC;
     
     @AssertTrue(message = "Post must have either content or images")
     private boolean isValid() {

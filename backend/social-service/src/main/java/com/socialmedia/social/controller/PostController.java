@@ -22,7 +22,9 @@ public class PostController {
     public ResponseEntity<PostResponse> createPost(
             @Valid @RequestBody PostRequest request,
             @RequestAttribute("userId") Long userId) {
+        System.out.println("[CONTROLLER DEBUG] Received POST request - visibility: " + request.getVisibility() + ", isPublic: " + request.getIsPublic());
         PostResponse response = postService.createPost(request, userId);
+        System.out.println("[CONTROLLER DEBUG] Response visibility: " + response.getVisibility());
         return ResponseEntity.ok(response);
     }
 
