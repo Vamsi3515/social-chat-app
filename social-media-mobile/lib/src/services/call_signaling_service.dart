@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../services/call_api.dart';
 import '../services/user_profile_cache.dart';
 import '../state/call_state_manager.dart';
+import '../models/call_history.dart';
 
 class CallSignalingService {
   static final CallSignalingService _instance =
@@ -309,7 +310,7 @@ class CallSignalingService {
     }
   }
 
-  // Log call end with duration
+  // Log call end with duration (update existing entry, don't create new one)
   Future<void> updateCallEnded({
     required int fromUserId,
     required int toUserId,
@@ -318,14 +319,33 @@ class CallSignalingService {
     required int durationSeconds,
   }) async {
     try {
-      await CallApi.logCall({
-        'fromUserId': fromUserId,
-        'toUserId': toUserId,
-        'channelName': channelName,
-        'isVideo': isVideo,
-        'durationSeconds': durationSeconds,
-      });
-      print('[CallSignalingService] ✅ Call ended logged: fromUserId=$fromUserId toUserId=$toUserId duration=${durationSeconds}s');
+      // First, fetch the existing call to get its ID
+      final history = await CallApi.fetchCallHistory();
+      CallHistory? existingCall;
+      
+      // Find the call that matches both users and is recent
+      for (final call in history) {
+        if ((call.initiatorId == fromUserId && call.receiverId == toUserId) ||
+            (call.initiatorId == toUserId && call.receiverId == fromUserId)) {
+          // Check if it's recent (within last 10 minutes)
+          if (call.createdAt.difference(DateTime.now()).inMinutes.abs() < 10) {
+            existingCall = call;
+            break;
+          }
+        }
+      }
+      
+      if (existingCall != null) {
+        // Update existing call with duration and status
+        final success = await CallApi.updateCallStatus(existingCall.id, 'ENDED', duration: durationSeconds);
+        if (success) {
+          print('[CallSignalingService] ✅ Call ended logged (updated): fromUserId=$fromUserId toUserId=$toUserId duration=${durationSeconds}s');
+        } else {
+          print('[CallSignalingService] ⚠️ Failed to update call end status');
+        }
+      } else {
+        print('[CallSignalingService] ⚠️ Could not find existing call to update');
+      }
     } catch (e) {
       print('[CallSignalingService] ❌ Failed to log call end: $e');
     }

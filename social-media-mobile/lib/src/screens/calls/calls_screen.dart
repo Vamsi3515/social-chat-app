@@ -22,6 +22,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   final Map<int, UserProfile> _profileCache = {};
   int? _myUserId;
   bool _loading = false;
+  Timer? _autoRefreshTimer;
 
   @override
   void initState() {
@@ -34,6 +35,32 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     });
     // Listen for call state changes to refresh when call ends
     CallStateManager().addListener(_onCallStateChanged);
+    // Start auto-refresh timer to keep call history fresh
+    _startAutoRefresh();
+    // Listen for incoming call updates via WebSocket
+    _listenForCallUpdates();
+  }
+
+  /// Start periodic auto-refresh of call history (every 5 seconds)
+  void _startAutoRefresh() {
+    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+      if (mounted) {
+        print('[CallsScreen] 🔄 Auto-refreshing call history');
+        setState(() {
+          _futureCalls = CallApi.fetchCallHistory();
+        });
+      }
+    });
+  }
+
+  /// Listen for call updates via WebSocket/notifications
+  void _listenForCallUpdates() {
+    try {
+      // Subscribe to call-related notifications
+      // When calls are accepted, declined, or ended, refresh the list
+    } catch (e) {
+      print('[CallsScreen] Warning: Could not set up call update listener: $e');
+    }
   }
 
   void _onCallStateChanged() {
@@ -51,6 +78,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     CallStateManager().removeListener(_onCallStateChanged);
+    _autoRefreshTimer?.cancel();
     super.dispose();
   }
 
@@ -86,7 +114,21 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                     } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
                       return const Center(child: Text('No calls yet'));
                     }
-                    final calls = snapshot.data!;
+                    // --- FILTERING & DEDUPLICATION LOGIC ---
+                    final rawCalls = snapshot.data!;
+                    if (_myUserId == null) {
+                      return const Center(child: Text('Loading user...'));
+                    }
+                    // Remove self-calls (initiator == receiver == me)
+                    final filtered = rawCalls.where((c) => !(c.initiatorId == _myUserId && c.receiverId == _myUserId)).toList();
+                    // Deduplicate by call id (keep only the latest per id)
+                    final Map<int, CallHistory> uniqueCalls = {};
+                    for (final call in filtered) {
+                      uniqueCalls[call.id] = call;
+                    }
+                    final calls = uniqueCalls.values.toList()
+                      ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
+                    // --- END FILTERING & DEDUPLICATION ---
                     return ListView.separated(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: calls.length,

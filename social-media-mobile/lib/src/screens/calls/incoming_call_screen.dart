@@ -407,6 +407,45 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                     channelName: channel,
                                     isVideo: isVideo);
                                 print('[IncomingCallScreen] ✅ Accept complete');
+
+                                // UPDATE BACKEND STATUS TO "ACCEPTED"
+                                try {
+                                  print('[IncomingCallScreen] 📝 Updating call status to ACCEPTED');
+                                  final history = await CallApi.fetchCallHistory();
+                                  CallHistory? targetCall;
+                                  for (final call in history) {
+                                    if ((call.initiatorId == fromUserId && call.receiverId == myId) ||
+                                        (call.initiatorId == myId && call.receiverId == fromUserId)) {
+                                      if (call.createdAt.difference(DateTime.now()).inMinutes.abs() < 5) {
+                                        targetCall = call;
+                                        break;
+                                      }
+                                    }
+                                  }
+
+                                  if (targetCall != null) {
+                                    print('[IncomingCallScreen] ✅ Found call ID: ${targetCall.id} for accepting');
+                                    final success = await CallApi.updateCallStatus(targetCall.id, 'ACCEPTED', duration: 0);
+                                    if (success) {
+                                      print('[IncomingCallScreen] ✅ Call status updated to ACCEPTED');
+                                      try {
+                                        ChatWebSocketService().sendCallSignal('CALL_HISTORY_UPDATED', {
+                                          'type': 'CALL_STATUS_CHANGED',
+                                          'callId': targetCall.id,
+                                          'status': 'ACCEPTED',
+                                        });
+                                      } catch (e) {
+                                        print('[IncomingCallScreen] ⚠️ Failed to broadcast: $e');
+                                      }
+                                    } else {
+                                      print('[IncomingCallScreen] ❌ Failed to update call status to ACCEPTED');
+                                    }
+                                  } else {
+                                    print('[IncomingCallScreen] ⚠️ Call not found in history for accept');
+                                  }
+                                } catch (e) {
+                                  print('[IncomingCallScreen] ⚠️ Error updating call status to ACCEPTED: $e');
+                                }
                               },
                               child: Container(
                                 width: 70,

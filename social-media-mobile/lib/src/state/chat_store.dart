@@ -239,6 +239,9 @@ class ChatStore extends ChangeNotifier {
       print('[CHATSTORE] Failed to persist message: $e');
     });
 
+    // ✅ NEW: Send read receipt in real-time if chat is active
+    _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
+
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
     print('[$senderLabel] [ChatStore] 📢 notifyListeners() called (UI will rebuild)');
@@ -301,6 +304,43 @@ class ChatStore extends ChangeNotifier {
     }
   }
 
+  /// ✅ NEW: Send read receipt in real-time if this chat is currently active
+  void _sendReadReceiptIfChatActive(Message msg, int otherUserId, int currentUserId) {
+    try {
+      // CRITICAL: Only send read receipt if ALL these conditions are met:
+      // 1. Message is from the OTHER user (not my own message)
+      // 2. Message is UNREAD (not already marked as read)
+      // 3. Chat is currently ACTIVE (user is viewing this conversation RIGHT NOW)
+      
+      // Condition 1: Check if message is from other user
+      if (msg.senderId != otherUserId) {
+        return;  // This is my own message, don't send read receipt
+      }
+
+      // Condition 2: Check if message is UNREAD
+      if (msg.isRead) {
+        return;  // Already read, don't send read receipt again
+      }
+
+      // Condition 3: Check if this chat is currently active
+      final isActive = activeChatUserId == otherUserId;
+      
+      if (!isActive) {
+        print('[ChatStore] 📖 Chat NOT active - skipping read receipt (activeChatUserId=$activeChatUserId, otherUserId=$otherUserId)');
+        return;  // Chat is not active, don't send read receipt
+      }
+      
+      // All conditions met - send read receipt
+      print('[ChatStore] 📖 Conditions met - sending real-time read receipt for message ${msg.id}');
+      final wsService = ChatWebSocketService();
+      wsService.sendReadReceipt(otherUserId, [msg.id]);
+      print('[ChatStore] ✅ Read receipt sent');
+      
+    } catch (e, st) {
+      print('[ChatStore] ❌ Error in _sendReadReceiptIfChatActive: $e\n$st');
+    }
+  }
+
   /// Update message status by clientMessageId (for fallback confirmation)
   void updateMessageStatus(int otherUserId, String clientMessageId, MessageStatus newStatus) {
     final messages = _messagesByUser[otherUserId];
@@ -312,6 +352,10 @@ class ChatStore extends ChangeNotifier {
         messages[i] = messages[i].copyWith(status: newStatus);
         print('[CHATSTORE] ✅ Updated message status: $oldStatus → $newStatus');
         print('[CHATSTORE]    └─ clientId: $clientMessageId');
+        
+        // ✅ NEW: Also update the database so status persists
+        _persistence.saveMessage(messages[i], otherUserId);
+        
         notifyListeners();
         return;
       }
@@ -363,7 +407,12 @@ class ChatStore extends ChangeNotifier {
         markedCount += 1;
         markedMessageIds.add(m.id);  // COLLECT ID (NEW)
         print('[CHATSTORE] 📖 Marking message as read: id=${m.id}, clientId=${m.clientMessageId}, senderId=${m.senderId}, recipientId=${m.recipientId}');
-        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        final updatedMsg = m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        
+        // ✅ NEW: Save to database so status persists
+        _persistence.saveMessage(updatedMsg, otherUserId);
+        
+        return updatedMsg;
       }
       return m;
     }).toList();
@@ -408,7 +457,12 @@ class ChatStore extends ChangeNotifier {
         changed = true;
         markedCount++;
         print('[CHATSTORE] ✅✅ Marking as READ (double tick): id=${m.id}, content="${m.content.substring(0, m.content.length > 20 ? 20 : m.content.length)}..."');
-        return m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        final updatedMsg = m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
+        
+        // ✅ NEW: Save to database so status persists
+        _persistence.saveMessage(updatedMsg, otherUserId);
+        
+        return updatedMsg;
       }
       return m;
     }).toList();
@@ -482,6 +536,13 @@ class ChatStore extends ChangeNotifier {
         print('[CHATSTORE] 📢 notifyListeners() called');
       }
     }
+  }
+
+  /// ✅ NEW: Load conversation from SQLite (for offline loading)
+  void loadConversationFromSQLite(int otherUserId, List<Message> messages) {
+    _messagesByUser[otherUserId] = messages;
+    print('[CHATSTORE] 📂 loadConversationFromSQLite: Loaded ${messages.length} messages for user=$otherUserId');
+    notifyListeners();
   }
 
   /// Ensure a conversation exists for a user (called when new conversation notification arrives)

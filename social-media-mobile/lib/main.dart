@@ -7,8 +7,13 @@ import 'src/services/api_service.dart';
 import 'src/services/call_signaling_service.dart';
 import 'src/services/call_overlay_manager.dart';
 import 'src/services/notification_service.dart';
+import 'src/services/connectivity_service.dart';
+import 'src/services/message_queue_service.dart';
 import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
+import 'src/database/database_helper.dart';
+import 'src/services/sqlite_persistence_helper.dart';
+import 'src/services/sqlite_loader_service.dart';
 
 /// App lifecycle observer to handle presence updates (PHASE 3 - NEW)
 class _AppLifecycleObserver extends WidgetsBindingObserver {
@@ -39,6 +44,15 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   print('\n\n===== [MAIN] ===== APP STARTING =====');
+
+  // ✅ NEW: Initialize connectivity monitoring
+  try {
+    final connectivityService = ConnectivityService();
+    await connectivityService.initialize();
+    print('[MAIN] ✅ ConnectivityService initialized - real-time network monitoring active');
+  } catch (e) {
+    print('[MAIN] ⚠️ ConnectivityService init error: $e');
+  }
 
   // Register app lifecycle observer for presence updates (PHASE 3 - NEW)
   WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
@@ -106,6 +120,39 @@ Future<void> main() async {
           print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
           await ChatWebSocketService().connect(token, userId);
           print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
+          
+          // Initialize SQLite persistence (write-behind cache for messages/conversations)
+          try {
+            print('[MAIN] 🗄️  Initializing SQLite persistence layer...');
+            final dbHelper = DatabaseHelper();
+            final db = await dbHelper.database;
+            print('[MAIN] ✅ SQLite database initialized');
+            
+            // Attach persistence helper to listen to message streams
+            final persistenceHelper = SQLitePersistenceHelper();
+            final chatService = ChatWebSocketService();
+            persistenceHelper.attachToChatService(
+              chatService.messageStream,
+              chatService.readReceiptStream,
+            );
+            print('[MAIN] ✅ SQLite persistence attached to realtime streams');
+            
+            // ✅ NEW: Load saved messages from SQLite (offline viewing)
+            print('[MAIN] 📂 Loading chat data from SQLite for offline viewing...');
+            final loaderService = SQLiteLoaderService();
+            await loaderService.loadChatDataFromSQLite(chatStore, userId);
+            print('[MAIN] ✅ Offline chat data loaded successfully');
+            
+            // ✅ NEW: Initialize message queue for pending messages
+            print('[MAIN] 📋 Initializing message queue service for auto-retry...');
+            final messageQueueService = MessageQueueService();
+            final connectivityService = ConnectivityService();
+            final wsService = ChatWebSocketService();
+            await messageQueueService.initialize(wsService, connectivityService);
+            print('[MAIN] ✅ Message queue service initialized - pending messages will auto-retry on reconnect');
+          } catch (e) {
+            print('[MAIN] ⚠️ SQLite initialization error (non-blocking): $e');
+          }
           
           // Initialize notification service to listen to real-time notifications
           try {

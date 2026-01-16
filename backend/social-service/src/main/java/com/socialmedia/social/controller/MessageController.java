@@ -232,7 +232,7 @@ public class MessageController {
                 try {
                     messagingTemplate.convertAndSendToUser(
                         otherUserId.toString(), 
-                        "/queue/messages", 
+                        "/queue/read-receipts",  // ✅ FIXED: Send to read-receipts, not messages
                         readReceipt
                     );
                     System.out.println("[MessageController] ✅ Read receipt broadcasted to user " + otherUserId);
