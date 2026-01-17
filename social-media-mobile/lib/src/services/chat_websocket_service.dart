@@ -286,7 +286,7 @@ class ChatWebSocketService {
     // ✅ NEW: Subscribe to presence updates (personal queue for initial status)
     print('[ChatWebSocketService] 🔔 Subscribing to presence updates for user=$_currentUserId...');
     _subscribeToPresenceUpdates();
-    _subscribeToUserPresenceQueue();  // ✅ For receiving initial online users
+    // NOTE: _subscribeToUserPresenceQueue() removed - _subscribeToPresenceUpdates() already subscribes to /user/queue/presence
     
     // ✅ TEMPORARY: Subscribe to ALL users broadcast for now
     // Backend endpoint /app/presence.subscribe-contacts not implemented yet
@@ -1385,7 +1385,8 @@ class ChatWebSocketService {
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
         callback: (frame) {
-          print('[ChatWebSocketService] 👤👤👤 PRESENCE UPDATE RECEIVED 👤👤👤');
+          print('[ChatWebSocketService] 👤👤👤 PRESENCE UPDATE RECEIVED on /user/queue/presence 👤👤👤');
+          print('[ChatWebSocketService]    └─ Raw body: ${frame.body}');
           try {
             _onPresenceUpdate(frame);
           } catch (e) {

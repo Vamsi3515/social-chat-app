@@ -32,10 +32,13 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
         _wsService.sendPresenceUpdate(false);
         break;
       case AppLifecycleState.hidden:
-        print('[AppLifecycle] APP HIDDEN - Sending OFFLINE status');
-        _wsService.sendPresenceUpdate(false);
+        // NOTE: Don't send offline on 'hidden' - it fires too frequently during normal navigation
+        // Only paused/detached indicate the app is actually in background
+        print('[AppLifecycle] APP HIDDEN - Ignoring (only paused/detached trigger offline)');
         break;
       case AppLifecycleState.inactive:
+        // NOTE: Don't send offline on 'inactive' - it fires during dialogs, permission prompts, etc.
+        print('[AppLifecycle] APP INACTIVE - Ignoring (transitional state)');
         break;
     }
   }
