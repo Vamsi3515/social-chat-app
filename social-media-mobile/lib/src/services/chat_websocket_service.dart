@@ -158,26 +158,43 @@ class ChatWebSocketService {
           },
           // === CRITICAL FIX: Catch unhandled messages ===
           onUnhandledMessage: (StompFrame frame) {
+            print('[CHECKPOINT-001] onUnhandledMessage CALLED');
             final destination = frame.headers['destination'] ?? '';
             final subscription = frame.headers['subscription'] ?? '';
             
-            print('[ChatWebSocketService] ⚠️⚠️⚠️ UNHANDLED MESSAGE ⚠️⚠️⚠️');
-            print('[ChatWebSocketService] ⚠️ Destination: $destination');
-            print('[ChatWebSocketService] ⚠️ Subscription: $subscription');
-            print('[ChatWebSocketService] ⚠️ Headers: ${frame.headers}');
-            print('[ChatWebSocketService] ⚠️ Body: ${frame.body?.substring(0, min(200, frame.body?.length ?? 0))}');
+            print('\n[ChatWebSocketService] ⚠️⚠️⚠️ UNHANDLED MESSAGE ARRIVED ⚠️⚠️⚠️');
+            print('[ChatWebSocketService]    ├─ Destination: $destination');
+            print('[ChatWebSocketService]    ├─ Subscription: $subscription');
+            print('[ChatWebSocketService]    ├─ Frame command: ${frame.command}');
+            print('[ChatWebSocketService]    ├─ All headers: ${frame.headers}');
+            print('[ChatWebSocketService]    └─ Body preview: ${frame.body?.substring(0, min(150, frame.body?.length ?? 0))}');
             
-            // CRITICAL: Check for read-receipt messages
+            // ⭐ CRITICAL: Check for read-receipt messages FIRST (highest priority)
+            print('[CHECKPOINT-002] Checking if destination or subscription contains read-receipts');
+            print('[CHECKPOINT-003] destination.contains(read-receipts)=${destination.contains('read-receipts')}');
+            print('[CHECKPOINT-004] subscription.contains(read-receipts)=${subscription.contains('read-receipts')}');
+            
             if (destination.contains('read-receipts') || subscription.contains('read-receipts')) {
-              print('[ChatWebSocketService] 🚨 UNHANDLED READ RECEIPT MESSAGE DETECTED! Processing manually...');
+              print('[CHECKPOINT-005] READ RECEIPT CONDITION MATCHED!');
+              print('[ChatWebSocketService] 🚨🚨🚨 UNHANDLED READ RECEIPT DETECTED - PROCESSING MANUALLY 🚨🚨🚨');
               try {
+                print('[CHECKPOINT-006] Attempting to decode frame body');
                 final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+                print('[CHECKPOINT-007] JSON decode SUCCEEDED');
+                print('[ChatWebSocketService] ✅ Parsed read receipt: $data');
+                print('[CHECKPOINT-008] Calling _handleReadReceipt(data)');
                 _handleReadReceipt(data);
-              } catch (e) {
+                print('[CHECKPOINT-009] _handleReadReceipt returned successfully');
+                print('[ChatWebSocketService] ✅ Read receipt processing COMPLETE');
+              } catch (e, st) {
+                print('[CHECKPOINT-010] EXCEPTION in onUnhandledMessage: $e');
                 print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
+                print('[ChatWebSocketService] ❌ Stack: $st');
               }
+              print('[CHECKPOINT-011] Returning from onUnhandledMessage after handling read receipt');
               return;
             }
+            print('[CHECKPOINT-012] No read-receipt match, checking for other message types');
             
             // CRITICAL: Check for typing messages
             if (destination.contains('typing') || subscription.contains('typing')) {
@@ -868,42 +885,58 @@ class ChatWebSocketService {
   /// 4. User A's frontend receives this and marks messages as READ (double tick)
   void _handleReadReceipt(Map<String, dynamic> data) {
     try {
+      print('[CHECKPOINT-030] _handleReadReceipt ENTRY POINT');
       print('\n[ChatWebSocketService] 📖📖📖 READ_RECEIPT PROCESSING STARTED 📖📖📖');
       print('[ChatWebSocketService] 📖 Raw data received: $data');
+      print('[CHECKPOINT-031] Data keys: ${data.keys.toList()}');
       
       final messageIds = data['messageIds'] as List?;
       final fromUserId = data['fromUserId'];
       
+      print('[CHECKPOINT-032] Extracted messageIds: $messageIds');
+      print('[CHECKPOINT-033] Extracted fromUserId: $fromUserId');
       print('[ChatWebSocketService] 📖 Extracted values:');
       print('[ChatWebSocketService]    ├─ messageIds raw: $messageIds (type: ${messageIds.runtimeType})');
       print('[ChatWebSocketService]    ├─ fromUserId raw: $fromUserId (type: ${fromUserId.runtimeType})');
       
       // Parse fromUserId
       int? parsedFromUserId;
+      print('[CHECKPOINT-034] Parsing fromUserId...');
       if (fromUserId is int) {
+        print('[CHECKPOINT-035] fromUserId is int');
         parsedFromUserId = fromUserId;
       } else if (fromUserId is double) {
+        print('[CHECKPOINT-036] fromUserId is double');
         parsedFromUserId = fromUserId.toInt();
       } else if (fromUserId is String) {
+        print('[CHECKPOINT-037] fromUserId is String');
         parsedFromUserId = int.tryParse(fromUserId);
       } else if (fromUserId is num) {
+        print('[CHECKPOINT-038] fromUserId is num');
         parsedFromUserId = (fromUserId as num).toInt();
       }
+      print('[CHECKPOINT-039] Parsed fromUserId: $parsedFromUserId');
       
       if (messageIds == null || messageIds.isEmpty) {
+        print('[CHECKPOINT-040] messageIds is null or empty - RETURNING');
         print('[ChatWebSocketService] ⚠️ No message IDs in read receipt');
         return;
       }
+      print('[CHECKPOINT-041] messageIds is valid');
       
       if (parsedFromUserId == null) {
+        print('[CHECKPOINT-042] parsedFromUserId is null - RETURNING');
         print('[ChatWebSocketService] ⚠️ Could not parse fromUserId: $fromUserId');
         return;
       }
+      print('[CHECKPOINT-043] parsedFromUserId is valid');
       
       if (_chatStore == null) {
+        print('[CHECKPOINT-044] _chatStore is null - RETURNING');
         print('[ChatWebSocketService] ⚠️ ChatStore is null - cannot process');
         return;
       }
+      print('[CHECKPOINT-045] _chatStore is initialized');
       
       print('[ChatWebSocketService] 📖 Validated values:');
       print('[ChatWebSocketService]    ├─ fromUserId (reader): $parsedFromUserId');
@@ -912,36 +945,46 @@ class ChatWebSocketService {
       print('[ChatWebSocketService]    └─ messageIds: $messageIds');
       
       // Convert messageIds to List<int>
+      print('[CHECKPOINT-046] Converting messageIds to List<int>');
       final ids = messageIds.map((e) {
         if (e is int) return e;
         if (e is double) return e.toInt();
         if (e is String) return int.tryParse(e) ?? 0;
         return (e as num).toInt();
       }).toList();
+      print('[CHECKPOINT-047] Converted IDs: $ids');
       
       print('[ChatWebSocketService] 📖 Converted message IDs: $ids');
       
       // The fromUserId is the person who READ the messages
       // We need to update messages in OUR conversation with that person
       // These messages are the ones WE SENT (senderId = currentUserId)
+      print('[CHECKPOINT-048] About to call markMessagesAsReadByRecipient');
       print('[ChatWebSocketService] 📖 Calling markMessagesAsReadByRecipient with:');
       print('[ChatWebSocketService]    ├─ otherUserId: $parsedFromUserId');
       print('[ChatWebSocketService]    ├─ messageIds: $ids');
       print('[ChatWebSocketService]    └─ Will mark our sent messages as READ');
       
+      print('[CHECKPOINT-049] CALLING: markMessagesAsReadByRecipient');
       _chatStore!.markMessagesAsReadByRecipient(parsedFromUserId, ids);
+      print('[CHECKPOINT-050] markMessagesAsReadByRecipient COMPLETED');
       
       // Emit to SQLite persistence stream (write-behind cache)
+      print('[CHECKPOINT-051] Creating ReadReceipt object');
       final readReceipt = ReadReceipt(
         fromUserId: parsedFromUserId,
         messageIds: ids,
       );
+      print('[CHECKPOINT-052] Adding readReceipt to controller');
       _readReceiptController.add(readReceipt);
+      print('[CHECKPOINT-053] ReadReceipt added to stream');
       
       print('[ChatWebSocketService] ✅ Read receipt processed successfully');
       print('[ChatWebSocketService] ✅ Messages should show double ticks (✓✓) in UI');
       print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT PROCESSING COMPLETE 📖📖📖\n');
+      print('[CHECKPOINT-054] _handleReadReceipt EXIT POINT - SUCCESS');
     } catch (e, st) {
+      print('[CHECKPOINT-099] EXCEPTION in _handleReadReceipt: $e');
       print('[ChatWebSocketService] ❌ EXCEPTION processing read receipt: $e');
       print('[ChatWebSocketService] ❌ Stack: $st');
     }
@@ -1397,16 +1440,25 @@ class ChatWebSocketService {
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
         callback: (frame) {
-          print('[ChatWebSocketService] 🚨🚨🚨 READ RECEIPT CALLBACK FIRED 🚨🚨🚨');
-          print('[ChatWebSocketService] Frame body length: ${frame.body?.length ?? 0}');
-          print('[ChatWebSocketService] Frame body preview: ${(frame.body ?? "").substring(0, min(100, (frame.body ?? "").length))}');
+          print('[CHECKPOINT-020] subscription.callback INVOKED - READ RECEIPT FRAME RECEIVED!');
+          print('\n[ChatWebSocketService] 🚨🚨🚨 READ RECEIPT CALLBACK FIRED 🚨🚨🚨');
+          print('[ChatWebSocketService]    ├─ Frame command: ${frame.command}');
+          print('[ChatWebSocketService]    ├─ Frame destination: ${frame.headers['destination']}');
+          print('[ChatWebSocketService]    ├─ Frame body length: ${frame.body?.length ?? 0}');
+          print('[ChatWebSocketService]    └─ Frame headers: ${frame.headers}');
           print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT_RECEIVED 📖📖📖');
           try {
+            print('[CHECKPOINT-021] Decoding frame body');
             final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+            print('[CHECKPOINT-022] JSON decode SUCCEEDED: $data');
             print('[ChatWebSocketService] ✅ Decoded read receipt data: $data');
+            print('[CHECKPOINT-023] Calling _handleReadReceipt() from subscription callback');
             _handleReadReceipt(data);
-          } catch (e) {
+            print('[CHECKPOINT-024] _handleReadReceipt returned successfully');
+          } catch (e, st) {
+            print('[CHECKPOINT-025] EXCEPTION in subscription callback: $e');
             print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
+            print('[ChatWebSocketService] ❌ Stack: $st');
           }
         },
         headers: {'id': 'sub-read-receipts-${_currentUserId}', 'ack': 'auto'},
