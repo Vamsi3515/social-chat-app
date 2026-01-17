@@ -892,10 +892,11 @@ class ChatWebSocketService {
       print('[CHECKPOINT-031] Data keys: ${data.keys.toList()}');
       
       final messageIds = data['messageIds'] as List?;
-      final fromUserId = data['fromUserId'];
+      // Backend sends 'readerId', but also check 'fromUserId' for backwards compatibility
+      final fromUserId = data['readerId'] ?? data['fromUserId'];
       
       print('[CHECKPOINT-032] Extracted messageIds: $messageIds');
-      print('[CHECKPOINT-033] Extracted fromUserId: $fromUserId');
+      print('[CHECKPOINT-033] Extracted fromUserId (from readerId or fromUserId): $fromUserId');
       print('[ChatWebSocketService] 📖 Extracted values:');
       print('[ChatWebSocketService]    ├─ messageIds raw: $messageIds (type: ${messageIds.runtimeType})');
       print('[ChatWebSocketService]    ├─ fromUserId raw: $fromUserId (type: ${fromUserId.runtimeType})');
