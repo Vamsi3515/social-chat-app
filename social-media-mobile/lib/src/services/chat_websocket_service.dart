@@ -296,6 +296,7 @@ class ChatWebSocketService {
     // Subscribe to read receipts
     print('[ChatWebSocketService] 🔔 Subscribing to read receipts for user=$_currentUserId...');
     _subscribeToReadReceipts();
+    _subscribeToExplicitReadReceiptsDestination();
     
     _processOfflineQueue();
     
@@ -1476,6 +1477,50 @@ class ChatWebSocketService {
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to read receipts: $e');
       print('[ChatWebSocketService]    └─ Stack trace: ${e}');
+    }
+  }
+
+  /// === CRITICAL FIX: Explicit subscription for read receipts destination ===
+  /// Backend sends to /user/{userId}/queue/read-receipts - need explicit subscription
+  void _subscribeToExplicitReadReceiptsDestination() {
+    final topic = '/user/$_currentUserId/queue/read-receipts';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to explicit read receipts destination $topic');
+      return;
+    }
+    
+    try {
+      final subscriptionId = 'sub-explicit-read-receipts-$_currentUserId-${DateTime.now().millisecondsSinceEpoch}';
+      print('[ChatWebSocketService] 📖 SUBSCRIBING to EXPLICIT READ RECEIPTS DESTINATION: $topic');
+      print('[ChatWebSocketService] 🔑 Subscription ID: $subscriptionId');
+      
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (StompFrame frame) {
+          print('[ChatWebSocketService] 🚨 EXPLICIT READ RECEIPTS DESTINATION CALLBACK FIRED! 🚨');
+          print('[ChatWebSocketService] 📖 READ RECEIPT FRAME RECEIVED');
+          print('[ChatWebSocketService]    ├─ Frame command: ${frame.command}');
+          print('[ChatWebSocketService]    ├─ Frame destination: ${frame.headers['destination']}');
+          print('[ChatWebSocketService]    ├─ Frame body length: ${frame.body?.length ?? 0}');
+          
+          try {
+            final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+            print('[ChatWebSocketService] ✅ Decoded read receipt: $data');
+            _handleReadReceipt(data);
+            print('[ChatWebSocketService] ✅ Read receipt processed successfully');
+          } catch (e, st) {
+            print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
+            print('[ChatWebSocketService] ❌ Stack: $st');
+          }
+        },
+        headers: {'id': subscriptionId, 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      print('[ChatWebSocketService] ✅ Explicit read receipts destination subscription registered');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error subscribing to explicit read receipts destination: $e');
     }
   }
 
