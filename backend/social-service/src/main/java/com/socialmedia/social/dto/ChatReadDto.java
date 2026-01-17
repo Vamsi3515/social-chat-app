@@ -4,9 +4,10 @@ import java.time.LocalDateTime;
 import java.util.List;
 
 public class ChatReadDto {
-    private String type; // MESSAGE_READ
+    private String type; // MESSAGE_READ or READ_RECEIPT
     private Long chatId;
-    private Long readerId;
+    private Long readerId;      // Who read the messages
+    private Long otherUserId;   // The other user in the conversation (message sender)
     private List<Long> messageIds;
     private List<String> clientMessageIds;
     private LocalDateTime timestamp;
@@ -19,6 +20,9 @@ public class ChatReadDto {
 
     public Long getReaderId() { return readerId; }
     public void setReaderId(Long readerId) { this.readerId = readerId; }
+
+    public Long getOtherUserId() { return otherUserId; }
+    public void setOtherUserId(Long otherUserId) { this.otherUserId = otherUserId; }
 
     public List<Long> getMessageIds() { return messageIds; }
     public void setMessageIds(List<Long> messageIds) { this.messageIds = messageIds; }

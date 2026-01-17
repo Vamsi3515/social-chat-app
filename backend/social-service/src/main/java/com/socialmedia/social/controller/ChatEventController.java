@@ -103,35 +103,53 @@ public class ChatEventController {
     }
 
     /**
-     * Message read: broadcast MESSAGE_READ to /topic/chat/{chatId} then persist read flags.
-     * DB update happens after broadcast and does not affect delivery.
+     * Message read: Send read receipt to /user/{senderId}/queue/read-receipts (direct to message sender)
+     * This allows the sender to know their messages were read (double ticks ✓✓)
+     * DB update happens after broadcasting.
      */
-    @MessageMapping("/message.read")
+    @MessageMapping("/chat.read")
     @Transactional
     public void handleMessageRead(@Payload ChatReadDto payload) {
         try {
-            System.out.println("[READ] MESSAGE_READ chatId=" + payload.getChatId() + " reader=" + payload.getReaderId());
-            payload.setType("MESSAGE_READ");
-            String dest = "/topic/chat/" + payload.getChatId();
-            messagingTemplate.convertAndSend(dest, payload);
-            System.out.println("[READ] MESSAGE_READ broadcast to " + dest + " reader=" + payload.getReaderId());
-
-            // Persist read state after broadcasting
+            System.out.println("[READ] CHAT.READ received from reader=" + payload.getReaderId() + " otherUserId=" + payload.getOtherUserId() + " messageIds=" + payload.getMessageIds());
+            
+            // Mark messages as read in database FIRST
             try {
                 final java.time.LocalDateTime now = java.time.LocalDateTime.now(ZoneId.of("UTC"));
                 if (payload.getMessageIds() != null && !payload.getMessageIds().isEmpty()) {
                     messageRepository.markMessagesReadByIds(payload.getMessageIds(), now);
-                    System.out.println("[READ] MESSAGE_READ saved for ids=" + payload.getMessageIds());
-                }
-                if (payload.getClientMessageIds() != null && !payload.getClientMessageIds().isEmpty()) {
-                    messageRepository.markMessagesReadByClientIds(payload.getClientMessageIds(), now);
-                    System.out.println("[READ] MESSAGE_READ saved for clientIds=" + payload.getClientMessageIds());
+                    System.out.println("[READ] Messages marked as read for ids=" + payload.getMessageIds());
                 }
             } catch (Exception e) {
-                System.out.println("[READ] MESSAGE_READ persist failed: " + e.getMessage());
+                System.out.println("[READ] Message persist failed: " + e.getMessage());
             }
+            
+            // Send read receipt directly to the sender (other user)
+            // The sender needs to know their messages were read
+            Long senderId = payload.getOtherUserId(); // The person who sent the messages
+            Long readerId = payload.getReaderId();     // The person who read them
+            
+            System.out.println("[READ] Sending read receipt to /user/" + senderId + "/queue/read-receipts from reader=" + readerId);
+            
+            // Create read receipt payload
+            ChatReadDto readReceipt = new ChatReadDto();
+            readReceipt.setReaderId(readerId);
+            readReceipt.setOtherUserId(senderId);
+            readReceipt.setMessageIds(payload.getMessageIds());
+            readReceipt.setType("READ_RECEIPT");
+            
+            // Send directly to sender's queue
+            String destination = "/user/" + senderId + "/queue/read-receipts";
+            messagingTemplate.convertAndSendToUser(
+                String.valueOf(senderId),
+                "/queue/read-receipts",
+                readReceipt
+            );
+            System.out.println("[READ] ✅ Read receipt sent to " + destination + " for " + payload.getMessageIds().size() + " messages");
+            
         } catch (Exception e) {
             System.out.println("[READ] MESSAGE_READ handler error: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 }

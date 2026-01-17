@@ -2,8 +2,8 @@ import '../utils/time_utils.dart';
 
 enum MessageStatus { 
   sending,    // ⏱ Pending (not yet sent)
-  sent,       // ✓ Sent to server
-  read        // ✓✓ Read by recipient (blue ticks)
+  sent,       // ✓ Single tick - Sent to server
+  read        // ✓✓ Double ticks - Read by recipient (when chat window is open)
 }
 
 class Message {

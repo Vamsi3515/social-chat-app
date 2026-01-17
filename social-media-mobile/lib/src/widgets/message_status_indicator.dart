@@ -3,9 +3,11 @@ import '../models/message.dart';
 
 /// MessageStatusIndicator - Shows message read status as ticks
 /// 
-/// ✓  = SENT (message delivered to server)
-/// ✓✓ = READ (message read by recipient)
-/// ⏱  = SENDING (message being sent)
+/// ✓  = SENT (single gray tick - message sent to server)
+/// ✓✓ = READ (double gray ticks - message read by recipient)
+/// ⏱  = SENDING (clock icon - message being sent)
+/// 
+/// Note: No blue ticks. Read receipts show as double gray ticks only.
 class MessageStatusIndicator extends StatelessWidget {
   final Message message;
   final Color? color;
@@ -23,7 +25,7 @@ class MessageStatusIndicator extends StatelessWidget {
     // Return appropriate icon based on message status
     switch (message.status) {
       case MessageStatus.sending:
-        // ⏱ Single dot for "sending"
+        // ⏱ Clock icon for "sending"
         return Padding(
           padding: const EdgeInsets.only(left: 4.0),
           child: Text(
@@ -33,7 +35,7 @@ class MessageStatusIndicator extends StatelessWidget {
         );
 
       case MessageStatus.sent:
-        // ✓ Single tick for "sent"
+        // ✓ Single gray tick for "sent"
         return Padding(
           padding: const EdgeInsets.only(left: 4.0),
           child: Text(
@@ -43,14 +45,14 @@ class MessageStatusIndicator extends StatelessWidget {
         );
 
       case MessageStatus.read:
-        // ✓✓ Double ticks for "read"
+        // ✓✓ Double gray ticks for "read" (NO blue color)
         return Padding(
           padding: const EdgeInsets.only(left: 4.0),
           child: Text(
             '✓✓',
             style: TextStyle(
               fontSize: 11,
-              color: Colors.blue, // Blue for read (like WhatsApp)
+              color: finalColor, // Gray ticks for read (not blue)
               fontWeight: FontWeight.bold,
             ),
           ),
@@ -90,6 +92,7 @@ Widget getMessageStatusIcon(MessageStatus status, {Color? color}) {
       return Icon(Icons.check, size: 14, color: finalColor);
 
     case MessageStatus.read:
-      return Icon(Icons.done_all, size: 14, color: Colors.blue);
+      // Double gray ticks for read (not blue)
+      return Icon(Icons.done_all, size: 14, color: finalColor);
   }
 }
