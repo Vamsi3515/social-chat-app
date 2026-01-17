@@ -304,7 +304,11 @@ class ChatWebSocketService {
     _notifyPresenceUpdate(true);
     
     // ✅ Request initial presence status (who is already online)
-    _requestInitialPresence();
+    // Add small delay to ensure subscriptions are ready
+    Future.delayed(const Duration(milliseconds: 500), () {
+      print('[ChatWebSocketService] ⏰ Delayed initial presence request starting...');
+      _requestInitialPresence();
+    });
   }
 
   void _onDisconnect(StompFrame frame) {
@@ -1662,13 +1666,15 @@ class ChatWebSocketService {
   
   /// ✅ NEW: Request initial presence status from server
   void _requestInitialPresence() {
+    print('[ChatWebSocketService] 🔍 _requestInitialPresence called - connected=$_isConnected userId=$_currentUserId');
+    
     if (!_isConnected || _currentUserId <= 0) {
-      print('[ChatWebSocketService] Cannot request initial presence: connected=$_isConnected userId=$_currentUserId');
+      print('[ChatWebSocketService] ❌ Cannot request initial presence: connected=$_isConnected userId=$_currentUserId');
       return;
     }
 
     try {
-      print('[ChatWebSocketService] 📥 Requesting initial presence for user=$_currentUserId...');
+      print('[ChatWebSocketService] 📥📥📥 Requesting initial presence for user=$_currentUserId...');
       _stompClient.send(
         destination: '/app/presence.getInitial',
         body: jsonEncode({
@@ -1676,7 +1682,7 @@ class ChatWebSocketService {
         }),
         headers: {'content-type': 'application/json'},
       );
-      print('[ChatWebSocketService] ✅ Initial presence request sent');
+      print('[ChatWebSocketService] ✅✅✅ Initial presence request SENT to /app/presence.getInitial');
     } catch (e) {
       print('[ChatWebSocketService] ❌ Error requesting initial presence: $e');
     }
