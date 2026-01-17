@@ -1,618 +1,8 @@
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:57:50.000Z → 2026-01-09 01:27:50.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=211, clientMessageId=3_1767902177757_661687, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:56:16.000Z → 2026-01-09 01:26:16.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=210, clientMessageId=3_1767901944731_634737, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:52:22.000Z → 2026-01-09 01:22:22.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=209, clientMessageId=2_1767901948542_446666, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:52:21.000Z → 2026-01-09 01:22:21.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=208, clientMessageId=2_1767901902977_881557, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:36.000Z → 2026-01-09 01:21:36.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=207, clientMessageId=3_1767901895193_97335, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:33.000Z → 2026-01-09 01:21:33.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=206, clientMessageId=3_1767901882506_410091, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:20.000Z → 2026-01-09 01:21:20.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=205, clientMessageId=2_1767901882455_359286, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:15.000Z → 2026-01-09 01:21:15.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=204, clientMessageId=3_1767901665692_596172, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:47:43.000Z → 2026-01-09 01:17:43.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=203, clientMessageId=2_1767901526685_588384, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:45:19.000Z → 2026-01-09 01:15:19.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=202, clientMessageId=3_1767901517063_967149, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:45:15.000Z → 2026-01-09 01:15:15.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=201, clientMessageId=3_1767900977424_326895, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:36:15.000Z → 2026-01-09 01:06:15.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=200, clientMessageId=3_1767900898339_242025, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:56.000Z → 2026-01-09 01:04:56.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=199, clientMessageId=2_1767900899716_618800, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:52.000Z → 2026-01-09 01:04:52.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=198, clientMessageId=2_1767900893019_922316, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:46.000Z → 2026-01-09 01:04:46.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=197, clientMessageId=3_1767900882314_217646, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:40.000Z → 2026-01-09 01:04:40.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=196, clientMessageId=3_1767900745571_474024, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:32:23.000Z → 2026-01-09 01:02:23.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=195, clientMessageId=2_1767900748689_591896, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:32:22.000Z → 2026-01-09 01:02:22.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=194, clientMessageId=3_1767900362514_416373, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:26:00.000Z → 2026-01-09 00:56:00.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=193, clientMessageId=3_1767900350306_208908, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:25:48.000Z → 2026-01-09 00:55:48.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=192, clientMessageId=2_1767900159428_330614, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:22:32.000Z → 2026-01-09 00:52:32.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=191, clientMessageId=2_1767899929707_609480, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:42.000Z → 2026-01-09 00:48:42.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=190, clientMessageId=3_1767899918832_733721, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:37.000Z → 2026-01-09 00:48:37.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=189, clientMessageId=3_1767899884549_451218, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:02.000Z → 2026-01-09 00:48:02.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=188, clientMessageId=2_1767899879433_334802, senderId=2
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:17:52.000Z → 2026-01-09 00:47:52.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=187, clientMessageId=3_1767899869528_430308, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:17:47.000Z → 2026-01-09 00:47:47.000 (local)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630356875_507724
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 251
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 251
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630354516_148395
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 250
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 250
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768630347740_372245
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 249
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768630332685_317471
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 248
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630321587_219869
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 247
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 247
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630316703_335692
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 246
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 246
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767931256592_525073
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 230
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 230
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767930906052_984934
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 229
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930892737_670398
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 228
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 228
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930886900_833561
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 227
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 227
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930850762_695282
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 226
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 226
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930428675_607203
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 225
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 225
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767930431900_832908
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 224
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930407635_567954
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 223
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 223
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930397344_276495
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 222
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 222
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903592379_284952
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 221
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767903581747_653000
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 220
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 220
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903523323_228989
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 219
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767903514436_341283
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 218
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 218
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903441360_265967
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 217
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903415496_401785
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 216
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902797735_639860
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 215
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 215
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902290436_340497
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 214
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 214
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767902291755_659915
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 213
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902272269_173753
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 212
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 212
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902177757_661687
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 211
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 211
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901944731_634737
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 210
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 210
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901948542_446666
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 209
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901902977_881557
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 208
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901895193_97335
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 207
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 207
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901882506_410091
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 206
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 206
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901882455_359286
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 205
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901665692_596172
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 204
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 204
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901526685_588384
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 203
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901517063_967149
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 202
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 202
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900977424_326895
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 201
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 201
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900898339_242025
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 200
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 200
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900899716_618800
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 199
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900893019_922316
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 198
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900882314_217646
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 197
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 197
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900745571_474024
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 196
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 196
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900748689_591896
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 195
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900362514_416373
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 194
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 194
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900350306_208908
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 193
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 193
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900159428_330614
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 192
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767899929707_609480
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 191
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899918832_733721
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 190
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 190
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899884549_451218
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 189
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 189
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767899879433_334802
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 188
-I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899869528_430308
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 187
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 187
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
-I/flutter (24251): [ChatWebSocketService] Added 50 initial messages for user=3
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 36 lines
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/Choreographer(24251): Skipped 89 frames!  The application may be doing too much work on its main thread.
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 1 line
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
-I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
-I/zygote  (24251): Background concurrent copying GC freed 1385(142KB) AllocSpace objects, 60(2MB) LOS objects, 49% free, 2MB/4MB, paused 616us total 102.528ms
-I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
-I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
-I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 5 lines
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
-I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
-I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
-I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/typing\ncontent-type:application/json\nsubscription:sub-explicit-typing-2-1768631173345\nmessage-id:ayklntpn-121\ncontent-length:103\n\n{\"fromUserId\":3,\"type\":\"typing\",\"toUserId\":2,\"isTyping\":true,\"timestamp\":\"2026-01-17T06:27:19.9661847\"}\u0000"]
-I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT TYPING DESTINATION CALLBACK FIRED! 🚨
-I/flutter (24251): [ChatWebSocketService] 🔔 TYPING FRAME RECEIVED - processing...
-I/flutter (24251): [ChatWebSocketService]    ├─ Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService]    ├─ Frame headers: {destination: /user/2/queue/typing, content-type: application/json, subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-121, content-length: 103}
+ subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-131, content-length: 103}
 I/flutter (24251): [ChatWebSocketService]    ├─ Frame body length: 103
-I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":true,"timestamp":"2026-01-17T06:27:19.966184
+I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":true,"timestamp":"2026-01-17T06:35:06.573317
 I/flutter (24251): [ChatWebSocketService]    ├─ Parsed data keys: (fromUserId, type, toUserId, isTyping, timestamp)
-I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: true, timestamp: 2026-01-17T06:27:19.9661847}
+I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: true, timestamp: 2026-01-17T06:35:06.5733173}
 I/flutter (24251): [ChatWebSocketService]    ├─ Extracted userId: 3
 I/flutter (24251): [ChatWebSocketService]    ├─ Extracted isTyping: true
 I/flutter (24251): [ChatWebSocketService]    └─ ChatStore available: true
@@ -629,31 +19,120 @@ I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
 I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
 I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=true
 I/flutter (24251): [ChatScreen-DETAIL]    ✅ DISPLAYING typing indicator: "vamsi is typing…"
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=253, clientId=2_1768631262208_841227
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:33.340
 I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
 I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=true isOnline=false
 I/flutter (24251): [ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
-I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-133\ncontent-length:248\n\n{\"id\":254,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:35:07.387Z\",\"clientMessageId\":\"3_1768631715712_345779\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨
+I/flutter (24251): 
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-133, content-length: 248}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":254,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:35:07.387Z","clientMess...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-133
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] ===== MESSAGE_RECEIVED (from server) =====
+I/flutter (24251): [ChatWebSocketService] Data keys: id, senderId, senderName, senderProfilePictureUrl, receiverId, content, mediaUrl, isRead, readAt, createdAt, clientMessageId, status
+I/flutter (24251): [ChatWebSocketService] Full data: {id: 254, senderId: 3, senderName: vamsi, senderProfilePictureUrl: null, receiverId: 2, content: hi, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:35:07.387Z, clientMessageId: 3_1768631715712_345779, status: sent}
+I/flutter (24251): [ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=254, clientMessageId=3_1768631715712_345779, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:35:07.387Z → 2026-01-17 12:05:07.387 (local)
+I/flutter (24251): [MESSAGE] ! Timestamp is null, returning null
+I/flutter (24251): [ChatWebSocketService] From: 3
+I/flutter (24251): [ChatWebSocketService] To: 2
+I/flutter (24251): [ChatWebSocketService] Server ID: 254
+I/flutter (24251): [ChatWebSocketService] Client ID: 3_1768631715712_345779
+I/flutter (24251): [ChatWebSocketService] Current User ID: 2
+I/flutter (24251): [ChatWebSocketService] ChatStore available: true
+I/flutter (24251): [RECEIVER] [ChatStore] ✅ INSERT new message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768631715712_345779
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 254
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 254
+I/flutter (24251): [ChatWebSocketService] 📤 SENDING READ RECEIPT
+I/flutter (24251): [ChatWebSocketService]    ├─ destination: /app/chat.read
+I/flutter (24251): [ChatWebSocketService]    ├─ from: 2
+I/flutter (24251): [ChatWebSocketService]    ├─ to: 3
+I/flutter (24251): [ChatWebSocketService]    ├─ messageIds: [254]
+I/flutter (24251): [ChatWebSocketService]    └─ count: 1
+I/flutter (24251): [ChatWebSocketService] ✅ Read receipt sent to /app/chat.read: 1 messages
+I/flutter (24251): [ChatWebSocketService] ⏳ Waiting for broadcast on /user/3/queue/read-receipts...
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [ChatsScreen] ✅ NEW MESSAGE from userId=3
+I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 2
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== MESSAGE RECEIVED FROM OTHER USER =====
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ✅ Added incoming message from user=3
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ clientId: 3_1768631715712_345779
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ serverId: 254
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    └─ from other user (will appear in UI)
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== END MESSAGE RECEIVED =====
+I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-134\ncontent-length:248\n\n{\"id\":254,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:35:07.387Z\",\"clientMessageId\":\"3_1768631715712_345779\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-134, content-length: 248}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":254,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:35:07.387Z","clientMess...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-134
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] ! DUPLICATE MESSAGE DETECTED - skipping
+I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_254
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+I/flutter (24251): [MessageQueue] 📝 Updating status: 3_1768631715712_345779 → SENT
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=true
+I/flutter (24251): [ChatScreen-DETAIL]    ✅ DISPLAYING typing indicator: "vamsi is typing…"
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 59 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/typing\ncontent-type:application/json\nsubscription:sub-explicit-typing-2-1768631173345\nmessage-id:ayklntpn-122\ncontent-length:104\n\n{\"fromUserId\":3,\"type\":\"typing\",\"toUserId\":2,\"isTyping\":false,\"timestamp\":\"2026-01-17T06:27:21.4403354\"}\u0000"]
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=254, clientId=3_1768631715712_345779
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 12:05:07.387
+I/zygote  (24251): Background concurrent copying GC freed 7793(473KB) AllocSpace objects, 60(2MB) LOS objects, 49% free, 1654KB/3MB, paused 748us total 132.434ms
+I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=true isOnline=false
+I/flutter (24251): [ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."
+I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=3_1768631715712_345779, status=SENT
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 59)
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/typing\ncontent-type:application/json\nsubscription:sub-explicit-typing-2-1768631173345\nmessage-id:ayklntpn-135\ncontent-length:104\n\n{\"fromUserId\":3,\"type\":\"typing\",\"toUserId\":2,\"isTyping\":false,\"timestamp\":\"2026-01-17T06:35:08.1627345\"}\u0000"]
 I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT TYPING DESTINATION CALLBACK FIRED! 🚨
 I/flutter (24251): [ChatWebSocketService] 🔔 TYPING FRAME RECEIVED - processing...
 I/flutter (24251): [ChatWebSocketService]    ├─ Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService]    ├─ Frame headers: {destination: /user/2/queue/typing, content-type: application/json, subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-122, content-length: 104}
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame headers: {destination: /user/2/queue/typing, content-type: application/json, subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-135, content-length: 104}
 I/flutter (24251): [ChatWebSocketService]    ├─ Frame body length: 104
-I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":false,"timestamp":"2026-01-17T06:27:21.44033
+I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":false,"timestamp":"2026-01-17T06:35:08.16273
 I/flutter (24251): [ChatWebSocketService]    ├─ Parsed data keys: (fromUserId, type, toUserId, isTyping, timestamp)
-I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: false, timestamp: 2026-01-17T06:27:21.4403354}
+I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: false, timestamp: 2026-01-17T06:35:08.1627345}
 I/flutter (24251): [ChatWebSocketService]    ├─ Extracted userId: 3
 I/flutter (24251): [ChatWebSocketService]    ├─ Extracted isTyping: false
 I/flutter (24251): [ChatWebSocketService]    └─ ChatStore available: true
@@ -661,116 +140,31 @@ I/flutter (24251): [CHATSTORE] 🔤 setTyping CALLED: user=3 isTyping=false
 I/flutter (24251): [CHATSTORE]    ├─ Before: _typingStatus={3: true}
 I/flutter (24251): [CHATSTORE] ✅ Typing status CLEARED for user=3
 I/flutter (24251): [CHATSTORE]    └─ After: _typingStatus={}
-I/flutter (24251): [ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: {21}
-I/flutter (24251): [ChatsScreen] 🔴 Reloading conversations to add new chats...
-I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
 I/flutter (24251): [CHATSTORE] 📢 notifyListeners() called
 I/flutter (24251): [ChatWebSocketService] ⌨️✅ Typing indicator PROCESSED: user=3 isTyping=false
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-124\ncontent-length:248\n\n{\"id\":252,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:20.774Z\",\"clientMessageId\":\"3_1768631248971_604112\",\"status\":\"sent\"}\u0000"]
-I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨
-I/flutter (24251): 
-I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
-I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
-I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-124, content-length: 248}
-I/flutter (24251): [ChatWebSocketService] Frame body length: 248
-I/flutter (24251): [ChatWebSocketService] Frame body: {"id":252,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:20.774Z","clientMess...   
-I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-124
-I/flutter (24251): 
-I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
-I/flutter (24251): [ChatWebSocketService] Frame body length: 248
-I/flutter (24251): [ChatWebSocketService] ===== MESSAGE_RECEIVED (from server) =====
-I/flutter (24251): [ChatWebSocketService] Data keys: id, senderId, senderName, senderProfilePictureUrl, receiverId, content, mediaUrl, isRead, readAt, createdAt, clientMessageId, status
-I/flutter (24251): [ChatWebSocketService] Full data: {id: 252, senderId: 3, senderName: vamsi, senderProfilePictureUrl: null, receiverId: 2, content: hi, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:27:20.774Z, clientMessageId: 3_1768631248971_604112, status: sent}
-I/flutter (24251): [ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=252, clientMessageId=3_1768631248971_604112, senderId=3
-I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
-I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:27:20.774Z → 2026-01-17 11:57:20.774 (local)
-I/flutter (24251): [MESSAGE] ! Timestamp is null, returning null
-I/flutter (24251): [ChatWebSocketService] From: 3
-I/flutter (24251): [ChatWebSocketService] To: 2
-I/flutter (24251): [ChatWebSocketService] Server ID: 252
-I/flutter (24251): [ChatWebSocketService] Client ID: 3_1768631248971_604112
-I/flutter (24251): [ChatWebSocketService] Current User ID: 2
-I/flutter (24251): [ChatWebSocketService] ChatStore available: true
-I/flutter (24251): [RECEIVER] [ChatStore] ✅ INSERT new message
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768631248971_604112
-I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 252
-I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent
-I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 252
-I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
-I/flutter (24251): [ChatStore] ✅ Read receipt sent
-I/flutter (24251): [ChatsScreen] ✅ NEW MESSAGE from userId=3
-I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
-I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 1
-I/flutter (24251):
-I/flutter (24251):
-I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
-I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== MESSAGE RECEIVED FROM OTHER USER =====
-I/flutter (24251): [RECEIVER] [ChatWebSocketService] ✅ Added incoming message from user=3
-I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ clientId: 3_1768631248971_604112
-I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ serverId: 252
-I/flutter (24251): [RECEIVER] [ChatWebSocketService]    └─ from other user (will appear in UI)
-I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== END MESSAGE RECEIVED =====
-I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
-I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
-I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
-I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-125\ncontent-length:248\n\n{\"id\":252,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:20.774Z\",\"clientMessageId\":\"3_1768631248971_604112\",\"status\":\"sent\"}\u0000"]
-I/flutter (24251): [ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨
-I/flutter (24251):
-I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
-I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
-I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-125, content-length: 248}
-I/flutter (24251): [ChatWebSocketService] Frame body length: 248
-I/flutter (24251): [ChatWebSocketService] Frame body: {"id":252,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:20.774Z","clientMess...   
-I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-125
-I/flutter (24251):
-I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
-I/flutter (24251): [ChatWebSocketService] Frame body length: 248
-I/flutter (24251): [ChatWebSocketService] ! DUPLICATE MESSAGE DETECTED - skipping
-I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_252
-I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
-I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
-I/flutter (24251):
-I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter (24251): [MessageQueue] 📝 Updating status: 3_1768631248971_604112 → SENT
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 57)
-I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=3_1768631248971_604112, status=SENT
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation updated: chatId=3
 I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
 I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 57 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 59 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=252, clientId=3_1768631248971_604112
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:20.774
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=254, clientId=3_1768631715712_345779
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 12:05:07.387
 I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
-I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=3_1768631248971_604112, status=SENT
-I/flutter (24251): [MessageQueue] ✅ Message confirmed: 3_1768631248971_604112
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation updated: chatId=3
+I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=3_1768631715712_345779, status=SENT
+I/flutter (24251): [MessageQueue] ✅ Message confirmed: 3_1768631715712_345779
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=135
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
 I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
-I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 57 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 59 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=252, clientId=3_1768631248971_604112
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:20.774
-D/InputConnectionAdaptor(24251): The input method toggled cursor monitoring on
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=254, clientId=3_1768631715712_345779
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 12:05:07.387
 I/flutter (24251): [ChatWebSocketService] Typing indicator sent: isTyping=true
 I/flutter (24251): [Chat] Network online - sending message immediately
 I/flutter (24251): 
@@ -778,28 +172,28 @@ I/flutter (24251): [SENDER] [ChatWebSocketService] ===== SEND_CHAT_MESSAGE =====
 I/flutter (24251): [SENDER] [ChatWebSocketService] 🔍 DEBUG: recipientId=3, _currentUserId=2, skipOptimistic=false, providedClientId=null
 I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Sender ID: 2
 I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ ChatStore: initialized
-I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Using clientMessageId: 2_1768631262208_841227 (provided=null)
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Using clientMessageId: 2_1768631722121_754866 (provided=null)
 I/flutter (24251): [SENDER] [ChatStore] ✅ INSERT new message
 I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631722121_754866
 I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 0
 I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sending
 I/flutter (24251): [ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: {21}
 I/flutter (24251): [ChatsScreen] 🔴 Reloading conversations to add new chats...
 I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
 I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 1
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 2
 I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Optimistic message added to ChatStore
-I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631722121_754866
 I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ from: 2
 I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ to: 3
 I/flutter (24251): [SENDER] [ChatWebSocketService]    └─ status: sending (⏱)
 I/flutter (24251): 
 I/flutter (24251): [ChatWebSocketService] 📤 SENDING MESSAGE VIA WEBSOCKET
-I/flutter (24251): [ChatWebSocketService]    ├─ clientMessageId: 2_1768631262208_841227
+I/flutter (24251): [ChatWebSocketService]    ├─ clientMessageId: 2_1768631722121_754866
 I/flutter (24251): [ChatWebSocketService]    ├─ recipientId: 3
 I/flutter (24251): [ChatWebSocketService]    ├─ destination: /app/chat.send
-I/flutter (24251): [ChatWebSocketService]    └─ body size: 120 bytes
+I/flutter (24251): [ChatWebSocketService]    └─ body size: 117 bytes
 I/flutter (24251): [ChatWebSocketService] ✅ MESSAGE SENT to broker
 I/flutter (24251): [ChatWebSocketService] ⏳ WAITING FOR CONFIRMATION on /user/queue/messages...
 I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ SENT to WebSocket: /app/chat.send
@@ -808,40 +202,40 @@ I/flutter (24251): [Chat] MESSAGE_SEND sent/queued to userId=3
 I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
 I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
 I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 60 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=0, clientId=2_1768631262208_841227
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 06:27:42.209038Z
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=0, clientId=2_1768631722121_754866
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 06:35:22.122571Z
 I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 58)
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-127\ncontent-length:249\n\n{\"id\":253,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hello\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:33.340Z\",\"clientMessageId\":\"2_1768631262208_841227\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 60)
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-137\ncontent-length:246\n\n{\"id\":255,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:35:13.259Z\",\"clientMessageId\":\"2_1768631722121_754866\",\"status\":\"sent\"}\u0000"]
 I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨
 I/flutter (24251):
 I/flutter (24251):
 I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
 I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
 I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-127, content-length: 249}
-I/flutter (24251): [ChatWebSocketService] Frame body length: 249
-I/flutter (24251): [ChatWebSocketService] Frame body: {"id":253,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hello","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:33.340Z","clientMes...   
-I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-127
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-137, content-length: 246}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 246
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":255,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:35:13.259Z","clientMessag...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-137
 I/flutter (24251):
 I/flutter (24251):
 I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
-I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] Frame body length: 246
 I/flutter (24251): [ChatWebSocketService] ===== MESSAGE_RECEIVED (from server) =====
 I/flutter (24251): [ChatWebSocketService] Data keys: id, senderId, senderName, senderProfilePictureUrl, receiverId, content, mediaUrl, isRead, readAt, createdAt, clientMessageId, status
-I/flutter (24251): [ChatWebSocketService] Full data: {id: 253, senderId: 2, senderName: sai, senderProfilePictureUrl: null, receiverId: 3, content: hello, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:27:33.340Z, clientMessageId: 2_1768631262208_841227, status: sent}
+I/flutter (24251): [ChatWebSocketService] Full data: {id: 255, senderId: 2, senderName: sai, senderProfilePictureUrl: null, receiverId: 3, content: hi, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:35:13.259Z, clientMessageId: 2_1768631722121_754866, status: sent}
 I/flutter (24251): [ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected
-I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=253, clientMessageId=2_1768631262208_841227, senderId=2
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=255, clientMessageId=2_1768631722121_754866, senderId=2
 I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
 I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
-I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:27:33.340Z → 2026-01-17 11:57:33.340 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:35:13.259Z → 2026-01-17 12:05:13.259 (local)
 I/flutter (24251): [MESSAGE] ! Timestamp is null, returning null
 I/flutter (24251): [ChatWebSocketService] From: 2
 I/flutter (24251): [ChatWebSocketService] To: 3
-I/flutter (24251): [ChatWebSocketService] Server ID: 253
-I/flutter (24251): [ChatWebSocketService] Client ID: 2_1768631262208_841227
+I/flutter (24251): [ChatWebSocketService] Server ID: 255
+I/flutter (24251): [ChatWebSocketService] Client ID: 2_1768631722121_754866
 I/flutter (24251): [ChatWebSocketService] Current User ID: 2
 I/flutter (24251): [ChatWebSocketService] ChatStore available: true
 I/flutter (24251):
@@ -849,8 +243,8 @@ I/flutter (24251):
 I/flutter (24251): 🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴
 I/flutter (24251): [SENDER] [ChatWebSocketService] ===== CONFIRMATION RECEIVED =====
 I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Our message confirmed by server!
-I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631262208_841227
-I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ serverId: 253
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631722121_754866
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ serverId: 255
 I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ to: 3
 I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ status: sent (√)
 I/flutter (24251): [SENDER] [ChatWebSocketService]    └─ (UI will update from ⏱ to √)
@@ -858,55 +252,54 @@ I/flutter (24251): [SENDER] [ChatWebSocketService] ===== END CONFIRMATION =====
 I/flutter (24251): 🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴
 I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
 I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
-I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631262208_841227
-I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 253
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631722121_754866
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 255
 I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
 I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
-I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 1
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 2
 I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
 I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
 I/flutter (24251):
-I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-128\ncontent-length:249\n\n{\"id\":253,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hello\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:33.340Z\",\"clientMessageId\":\"2_1768631262208_841227\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-138\ncontent-length:246\n\n{\"id\":255,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:35:13.259Z\",\"clientMessageId\":\"2_1768631722121_754866\",\"status\":\"sent\"}\u0000"]
 I/flutter (24251): [ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨
 I/flutter (24251):
 I/flutter (24251):
 I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
 I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
 I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
-I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-128, content-length: 249}
-I/flutter (24251): [ChatWebSocketService] Frame body length: 249
-I/flutter (24251): [ChatWebSocketService] Frame body: {"id":253,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hello","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:33.340Z","clientMes...   
-I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-128
-I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-138, content-length: 246}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 246
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":255,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:35:13.259Z","clientMessag...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-138
+I/flutter (24251): 
 I/flutter (24251):
 I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
-I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] Frame body length: 246
 I/flutter (24251): [ChatWebSocketService] ! DUPLICATE MESSAGE DETECTED - skipping
-I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_253
+I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_255
 I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
 I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
 I/flutter (24251):
-I/flutter (24251): [MessageQueue] 📝 Updating status: 2_1768631262208_841227 → SENT
-I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=2_1768631262208_841227, status=SENT
-I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 58)
+I/flutter (24251): [MessageQueue] 📝 Updating status: 2_1768631722121_754866 → SENT
+I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=2_1768631722121_754866, status=SENT
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 60)
 I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
 I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 60 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=253, clientId=2_1768631262208_841227
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:33.340
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=255, clientId=2_1768631722121_754866
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 12:05:13.259
 I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation updated: chatId=2
-I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=2_1768631262208_841227, status=SENT
-I/flutter (24251): [MessageQueue] ✅ Message confirmed: 2_1768631262208_841227
-I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=2_1768631722121_754866, status=SENT
+I/flutter (24251): [MessageQueue] ✅ Message confirmed: 2_1768631722121_754866
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=135
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
 I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
 I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 60 messages
 I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
-I/flutter (24251): [CHATSTORE]    ├─ Last: id=253, clientId=2_1768631262208_841227
-I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:33.340
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=255, clientId=2_1768631722121_754866
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 12:05:13.259
 I/flutter (24251): [ChatWebSocketService] Typing indicator sent: isTyping=false
-I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
