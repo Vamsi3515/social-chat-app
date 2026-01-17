@@ -1316,14 +1316,15 @@ class ChatWebSocketService {
     try {
       print('[ChatWebSocketService] 📤 SENDING READ RECEIPT');
       print('[ChatWebSocketService]    ├─ destination: /app/chat.read');
-      print('[ChatWebSocketService]    ├─ from: $_currentUserId');
-      print('[ChatWebSocketService]    ├─ to: $otherUserId');
+      print('[ChatWebSocketService]    ├─ from (readerId): $_currentUserId');
+      print('[ChatWebSocketService]    ├─ to (otherUserId): $otherUserId');
       print('[ChatWebSocketService]    ├─ messageIds: $messageIds');
       print('[ChatWebSocketService]    └─ count: ${messageIds.length}');
       
       _stompClient.send(
         destination: '/app/chat.read',
         body: jsonEncode({
+          'readerId': _currentUserId,    // CRITICAL: Add readerId field
           'messageIds': messageIds,
           'otherUserId': otherUserId,
         }),
