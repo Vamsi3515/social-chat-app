@@ -41,6 +41,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   final bool _isLoading = false;
   late ChatWebSocketService _webSocketService;
   late ConnectivityService _connectivityService;
+  ChatStore? _chatStoreRef; // ✅ Store reference to clear active chat in dispose
   int _currentUserId = 0;
   String _currentUserName = '';  // ✅ NEW: Store current user's name
   String? _currentUserProfilePic;  // ✅ NEW: Store current user's profile pic
@@ -83,6 +84,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     WidgetsBinding.instance.addPostFrameCallback((_) {
       try {
         final chatStore = Provider.of<ChatStore>(context, listen: false);
+        _chatStoreRef = chatStore; // ✅ Store reference for dispose
         
         // 🔴 REMOVED: Don't set initial online status from stale widget.conversation.isOnline
         // ChatStore's presence subscription from WebSocket provides real-time status
@@ -162,9 +164,10 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     super.didChangeAppLifecycleState(state);
+    final chatStore = _chatStoreRef;
+    if (chatStore == null) return;
+    
     try {
-      final chatStore = Provider.of<ChatStore>(context, listen: false);
-      
       if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.hidden) {
         // App is going to background - clear active chat so no auto read receipts
         print('[ChatDetailScreen] 📱 App going to background - clearing active chat');
@@ -568,12 +571,20 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     // ✅ Remove lifecycle observer
     WidgetsBinding.instance.removeObserver(this);
     
-    // Clear active chat marker
-    try {
-      final chatStore = Provider.of<ChatStore>(context, listen: false);
-      chatStore.clearActiveChat();
-      print('[ChatDetailScreen] clearActiveChat (dispose)');
-    } catch (_) {}
+    // ✅ Clear active chat marker using stored reference (context may be invalid in dispose)
+    if (_chatStoreRef != null) {
+      _chatStoreRef!.clearActiveChat();
+      print('[ChatDetailScreen] ✅ clearActiveChat (dispose) - using stored reference');
+    } else {
+      // Fallback to Provider (may fail)
+      try {
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.clearActiveChat();
+        print('[ChatDetailScreen] clearActiveChat (dispose) - using Provider');
+      } catch (e) {
+        print('[ChatDetailScreen] ❌ clearActiveChat failed in dispose: $e');
+      }
+    }
     // NOTE: do NOT unsubscribe from the chat topic on dispose. ChatStore is
     // the single source of truth and UI reads state from it.
     super.dispose();
@@ -585,13 +596,26 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     final chatIdForUi = conv.userId;
     final theme = Theme.of(context);
 
-    return Scaffold(
+    return PopScope(
+      onPopInvokedWithResult: (didPop, result) {
+        if (didPop) {
+          // ✅ Clear active chat when system back button/gesture is used
+          _chatStoreRef?.clearActiveChat();
+          print('[ChatDetailScreen] ✅ clearActiveChat (system back/pop)');
+        }
+      },
+      child: Scaffold(
       appBar: AppBar(
         backgroundColor: theme.cardColor,
         elevation: 0.5,
         leading: IconButton(
           icon: const Icon(Icons.arrow_back, color: Colors.green),
-          onPressed: () => Navigator.of(context).pop(),
+          onPressed: () {
+            // ✅ Clear active chat BEFORE navigating back
+            _chatStoreRef?.clearActiveChat();
+            print('[ChatDetailScreen] ✅ clearActiveChat (back button pressed)');
+            Navigator.of(context).pop();
+          },
         ),
         title: Row(
           children: [
@@ -882,7 +906,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
           ],
         ),
       ),
-    );
+    ), // Scaffold
+    ); // PopScope
   }
 }
 
