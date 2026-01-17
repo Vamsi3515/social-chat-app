@@ -1,557 +1,912 @@
-I/flutter ( 5172): [PROFILE FETCHED]
-I/flutter ( 5172): userId: 6
-I/flutter ( 5172): username: test.a
-I/flutter ( 5172): email: test.a@gmail.com
-I/flutter ( 5172): fullName: testA
-I/flutter ( 5172): isPrivate: false
-I/flutter ( 5172): [ChatDetailScreen] initialized currentUserId=6; chatStore set
-I/flutter ( 5172): [ChatDetailScreen] post-init markMessagesRead for other=7 currentUser=6
-I/flutter ( 5172): [ChatScreen] 📞 _startCall CLICKED video=false toUserId=7 myUserId=6
-I/flutter ( 5172): [ChatScreen] 📞 channel=chat_6_7 callerId=6
-I/flutter ( 5172): [ChatScreen] 📞 current state=CallState.idle
-I/flutter ( 5172): [ChatScreen] 📞 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [ChatScreen] 📞 calling cm.setOutgoingCall()
-I/flutter ( 5172): [CallStateManager] 📞 setOutgoingCall CALLED payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [CallStateManager] 🔄 _update CALLED: prev=CallState.idle -> newState=CallState.outgoingCalling
-I/flutter ( 5172): [CallStateManager] 🔄 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [CallStateManager] 🔄 state change CallState.idle -> CallState.outgoingCalling
-I/flutter ( 5172): [CallStateManager] 🔄 notifyListeners() called
-I/flutter ( 5172): [ChatScreen] 📞 calling CallSignalingService().sendCallInvite()
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter ( 5172): [CallSignalingService] 📤 fromUserId=6 toUserId=7 channelName=chat_6_7 isVideo=false
-I/flutter ( 5172): [CallSignalingService] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [CallSignalingService] 📤 calling ChatWebSocketService().sendCallSignal()
-I/flutter ( 5172): [WS] 📤 sendCallSignal CALLED type=CALL_INVITE
-I/flutter ( 5172): [WS] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [WS] 📤 _isConnected=true
-I/flutter ( 5172): [WS] 📤 sending to /app/call.signal body={type: CALL_INVITE, payload: {fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}}
-I/flutter ( 5172): [WS] ✅ CALL_OUT sent type=CALL_INVITE
-I/flutter ( 5172): [CallSignalingService] ✅ sendCallInvite COMPLETED
-I/flutter ( 5172): [ChatScreen] ✅ sendCallInvite sent successfully
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.outgoingCalling
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.outgoingCalling
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload={fromUserId: 6, toUserId: 7, channelName: chat_6_7, isVideo: false}
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 2 tickers)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.outgoingCalling
-I/flutter ( 5172): [MyApp] ✅ payload keys=[fromUserId, toUserId, channelName, isVideo]
-I/flutter ( 5172): [MyApp] ===== 📞 STATE: outgoingCalling -> SHOWING CallingLoaderScreen =====     
-I/flutter ( 5172): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter ( 5172): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter ( 5172): [MyApp] 📞 About to push CallingLoaderScreen
-I/flutter ( 5172): [MyApp] ✅ CallingLoaderScreen PUSHED successfully
-I/flutter ( 5172): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter ( 5172): ===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====
-I/flutter ( 5172): [WS] 🔔 CALLBACK FIRED for /topic/calls.6
-I/flutter ( 5172): [WS] 🔔 Frame body length=124
-I/flutter ( 5172): [WS] 🔔 Current listeners count=1
-I/flutter ( 5172): [WS] 🔔 isConnected=true
-I/flutter ( 5172): [WS] 📨 RAW WS MESSAGE: {"payload":{"isVideo":false,"channelName":"chat_6_7","type":"CALL_ACCEPT","toUserId":6,"fromUserId":7},"type":"CALL_ACCEPT"}
-I/flutter ( 5172): [WS] NOTIFICATION_IN raw={"payload":{"isVideo":false,"channelName":"chat_6_7","type":"CALL_ACCEPT","toUserId":6,"fromUserId":7},"type":"CALL_ACCEPT"}
-I/flutter ( 5172): [WS] 📦 DECODED DATA: {payload: {isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}, type: CALL_ACCEPT}
-I/flutter ( 5172): [WS] 📦 DATA RUNTIME TYPE: _Map<String, dynamic>
-I/flutter ( 5172): [WS] 📦 data type check: IS MAP | type=CALL_ACCEPT
-I/flutter ( 5172): [WS] ✅ Data is Map, calling 1 listeners
-I/flutter ( 5172): [WS] 🔄 Calling listener[0] of 1
-I/flutter ( 5172): [CallSignalingService] 📥 notificationHandler CALLED
-I/flutter ( 5172): [CallSignalingService] 📥 notif={payload: {isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}, type: CALL_ACCEPT}
-I/flutter ( 5172): [CallSignalingService] 📥 type=CALL_ACCEPT payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [CallSignalingService] 📨 NOTIFICATION RECEIVED type=CALL_ACCEPT currentState=CallState.outgoingCalling
-I/flutter ( 5172): [CallSignalingService] 📞 CALL_ACCEPT handler branch | currentState=CallState.outgoingCalling
-I/flutter ( 5172): [CallSignalingService] ✅ state is outgoingCalling, transitioning to inCall      
-I/flutter ( 5172): [CallStateManager] 🔄 _update CALLED: prev=CallState.outgoingCalling -> newState=CallState.inCall
-I/flutter ( 5172): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [CallStateManager] 🔄 state change CallState.outgoingCalling -> CallState.inCall 
-I/flutter ( 5172): [CallStateManager] 🔄 notifyListeners() called
-I/flutter ( 5172): [CallStateManager] 🎥 _initAgoraForPayload CALLED at 2026-01-05T12:15:30.333398 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}       
-I/flutter ( 5172): [CallStateManager] 🎥 channel=chat_6_7 isVideo=false
-I/flutter ( 5172): [CallStateManager] 🎥 Requesting permissions: isVideo=false
-I/flutter ( 5172): [CallStateManager] 🎥 Checking permission: Permission.microphone
-I/flutter ( 5172): [CallSignalingService] ✅ setInCall completed
-I/flutter ( 5172): [WS] ✅ Listener[0] executed successfully
-I/flutter ( 5172): [CallStateManager] ✅ permission granted: Permission.microphone
-I/flutter ( 5172): [CallStateManager] 🎥 Generated Agora UID: 30354
-I/flutter ( 5172): [CallStateManager] 🎥 Fetching Agora token for channel=chat_6_7 uid=30354        
-I/flutter ( 5172): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.inCall
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.inCall
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 2 tickers)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.inCall
-I/flutter ( 5172): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]       
-I/flutter ( 5172): [MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====
-I/flutter ( 5172): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter ( 5172): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter ( 5172): [MyApp] 📞 About to push CallScreen
-I/flutter ( 5172): [MyApp] 📞 channelName=chat_6_7, otherUserId=7, isVideo=false
-I/flutter ( 5172): [MyApp] ✅ CallScreen PUSHED successfully
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter ( 5172): [CallSignalingService] ❌ BLOCKED duplicate CALL_INVITE - state=CallState.inCall 
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallStateManager] 🎥 Got token: appId=b7a780435e494cdf8c4d6e4bc59be7ab token length=87
-I/flutter ( 5172): [CallStateManager] 🎥 Creating AgoraService instance
-I/flutter ( 5172): [CallStateManager] 🎥 Initializing AgoraService
-I/spdlog  ( 5172): [2026-01-05 12:15:30.980][5172][I][iris_logger.cc:157] reset logger to /agora-iris.log
-I/spdlog  ( 5172): [2026-01-05 12:15:30.980][5172][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libAgoraRtcWrapper.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes3.dex): ok
-I/spdlog  ( 5172): [2026-01-05 12:15:31.004][5172][I][iris_logger.cc:157] reset logger to /storage/emulated/0/Android/data/com.example.social_chat_app/files/agora-iris.log
-I/spdlog  ( 5172): [2026-01-05 12:15:31.004][5172][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libaosl.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora-ffmpeg.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora-fdkaac.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora-soundtouch.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora-rtc-sdk.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_ai_echo_cancellation_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_ai_echo_cancellation_ll_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_ai_noise_suppression_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_ai_noise_suppression_ll_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_audio_beauty_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_clear_vision_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_content_inspect_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_face_capture_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_face_detection_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_lip_sync_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_screen_capture_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_segmentation_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_spatial_audio_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_video_av1_decoder_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_video_av1_encoder_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_video_decoder_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_video_encoder_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-D/nativeloader( 5172): Load /data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!/lib/arm64-v8a/libagora_video_quality_analyzer_extension.so using class loader ns clns-4 (caller=/data/app/~~EFa3qUwwh-0vMS_ABZtnfQ==/com.example.social_chat_app-XemNkLAuAqfghnq6-aP9hQ==/base.apk!classes18.dex): ok
-I/spdlog  ( 5172): [2026-01-05 12:15:31.095][5172][I][iris_jni_rtc.cc:116] loaded extensions: agora_ai_echo_cancellation_extension,agora_ai_echo_cancellation_ll_extension,agora_ai_noise_suppression_extension,agora_ai_noise_suppression_ll_extension,agora_audio_beauty_extension,agora_clear_vision_extension,agora_content_inspect_extension,agora_face_capture_extension,agora_face_detection_extension,agora_lip_sync_extension,agora_screen_capture_extension,agora_segmentation_extension,agora_spatial_audio_extension,agora_video_av1_decoder_extension,agora_video_av1_encoder_extension,agora_video_decoder_extension,agora_video_encoder_extension,agora_video_quality_analyzer_extension,
-I/spdlog  ( 5172): [2026-01-05 12:15:31.279][5606][I][iris_rtc_api_engine.cc:436] api name RtcEngine_initialize_0320339 params "{"context":{"appId":"b7a***************7ab"}}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.281][5606][I][iris_logger.cc:157] reset logger to /storage/emulated/0/Android/data/com.example.social_chat_app/files/agora-iris.log
-I/spdlog  ( 5172): [2026-01-05 12:15:31.281][5606][I][iris_logger.cc:159] iris version: 4.5.2-build.1 commit: 4eee5cf6a97f30848b12b95873f7a3ba72e710cf build: 34812
-D/CommonUtility( 5172): registerSystemEventListener: io.agora.utils2.internal.RtcSystemEventListener
-D/CompatibilityChangeReporter( 5172): Compat change id reported: 147600208; UID 10542; state: ENABLED
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/AudioManager( 5172): In isBluetoothScoOn() calling application: com.example.social_chat_app
-D/CommonUtility( 5172): onNetworkChange: io.agora.utils2.internal.RtcSystemEventListener
-D/RtcSystemEventListener( 5172): onNetworkChange: 
-I/AudioManager( 5172): In isSpeakerphoneOn() calling application: com.example.social_chat_app       
-I/AudioManager( 5172): In isBluetoothScoOn() calling application: com.example.social_chat_app       
-I/social_chat_app( 5172): hiddenapi: Accessing hidden method Landroid/media/AudioManager;->getDevicesForStream(I)I (runtime_flags=0, domain=platform, api=unsupported) from Lio/agora/rtc2/internal/AudioRoutingController; (domain=app, TargetSdkVersion=36) using reflection: allowed
-W/VideoCapabilities( 5172): Unsupported mime image/vnd.android.heic
-I/spdlog  ( 5172): [2026-01-05 12:15:31.646][5606][I][iris_rtc_rendering_impl.cc:64] initialize rendering
-I/spdlog  ( 5172): [2026-01-05 12:15:31.658][5606][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 12970367463090102552
-I/spdlog  ( 5172): [2026-01-05 12:15:31.658][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_initialize_0320339 result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.660][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAppType params "{"appType":4}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.661][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAppType result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.685][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setChannelProfile_a78fa4f params "{"profile":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.691][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setChannelProfile_a78fa4f result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.695][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.697][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Audio profile set to communication
-I/flutter ( 5172): [CallStateManager] ✅ AgoraService initialized successfully
-I/flutter ( 5172): [CallStateManager] 🎥 Joining Agora channel: chat_6_7 with token
-I/flutter ( 5172): [AgoraService] 🎵 joinChannel START: channel=chat_6_7 isVideo=false uid=30354    
-I/spdlog  ( 5172): [2026-01-05 12:15:31.713][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_registerEventHandler_5fc0465 params "{}"
-I/flutter ( 5172): [AgoraService] 🎵 enableAudio() called
-I/spdlog  ( 5172): [2026-01-05 12:15:31.713][5606][I][iris_rtc_api_engine.cc:490] api name RtcEngine_registerEventHandler_5fc0465 extened params "{"event":12970367463170739088}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.713][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_registerEventHandler_5fc0465 result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.714][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.714][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] 🎵 disableVideo() called (audio-only call)
-I/spdlog  ( 5172): [2026-01-05 12:15:31.721][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_disableVideo params "{}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.721][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_disableVideo result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] 🎵 About to call joinChannel with token, channelId=chat_6_7       
-I/spdlog  ( 5172): [2026-01-05 12:15:31.729][5606][I][iris_rtc_api_engine.cc:436] api name RtcEngine_joinChannel_cdbb747 params "{"token":"b7a7***************Fty0","channelId":"chat_6_7","uid":30354,"options":{"publishCameraTrack":false,"publishMicrophoneTrack":true,"autoSubscribeAudio":true,"autoSubscribeVideo":false,"clientRoleType":1}}"
-I/AudioManager( 5172): In isSpeakerphoneOn() calling application: com.example.social_chat_app       
-I/AudioManager( 5172): In isBluetoothScoOn() calling application: com.example.social_chat_app       
-I/spdlog  ( 5172): [2026-01-05 12:15:31.733][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_joinChannel_cdbb747 result 0 outdata {"result":0}
-I/AudioManager( 5172): In setSpeakerphoneOn() false calling application: com.example.social_chat_app
-I/flutter ( 5172): [AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...
-I/AudioManager( 5172): In isSpeakerphoneOn() calling application: com.example.social_chat_app
-I/AudioManager( 5172): In isBluetoothScoOn() calling application: com.example.social_chat_app       
-D/social_chat_app( 5172): PlayerBase::PlayerBase()
-D/social_chat_app( 5172): TrackPlayerBase::TrackPlayerBase()
-W/libc    ( 5172): Access denied finding property "ro.vendor.audio.dolby.dax.support"
-W/LTWP.1  ( 5172): type=1400 audit(0.0:650548): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.nis.app
-D/AudioTrack( 5172): set(sessionId=1080769), mcallback is 1
-D/AudioTrack( 5172): set(): streamType 0, sampleRate 16000, format 0x1, channelMask 0x1, frameCount 0, flags #104, notificationFrames -2, sessionId 1080769, transferType 0, uid -1, pid -1
-W/libc    ( 5172): Access denied finding property "vendor.audio.freeze.uid.enable"
-W/libc    ( 5172): Access denied finding property "ro.vendor.audio.dolby.4ch.support"
-W/libc    ( 5172): Access denied finding property "ro.vendor.audio.multichannel.5point1"
-W/LTWP.1  ( 5172): type=1400 audit(0.0:650549): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.nis.app
-W/LTWP.1  ( 5172): type=1400 audit(0.0:650550): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.nis.app
-W/LTWP.1  ( 5172): type=1400 audit(0.0:650551): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.nis.app
-W/LTWP.1  ( 5172): type=1400 audit(0.0:650552): avc: denied { read } for name="u:object_r:vendor_audio_prop:s0" dev="tmpfs" ino=11068 scontext=u:r:untrusted_app:s0:c30,c258,c512,c768 tcontext=u:object_r:vendor_audio_prop:s0 tclass=file permissive=0 app=com.nis.app
-W/libc    ( 5172): Access denied finding property "vendor.audio.LL.coeff"
-W/libc    ( 5172): Access denied finding property "vendor.audio.rxvol.mode"
-W/libc    ( 5172): Access denied finding property "vendor.audio.lowpower"
-I/flutter ( 5172): [AgoraService] 🔊 Initializing audio (minimal correct approach)
-I/spdlog  ( 5172): [2026-01-05 12:15:31.942][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.942][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.943][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.946][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.949][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.949][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.951][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteLocalAudioStream_5039d15 params "{"mute":false}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.952][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteLocalAudioStream_5039d15 result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.956][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 params "{"mute":false}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.957][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Audio initialized correctly
-I/flutter ( 5172): [AgoraService]  LOCKING AUDIO FOR COMMUNICATION
-I/spdlog  ( 5172): [2026-01-05 12:15:31.987][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableLocalAudio_5039d15 params "{"enabled":true}"
-I/spdlog  ( 5172): [2026-01-05 12:15:31.987][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableLocalAudio_5039d15 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Local audio explicitly enabled
-I/spdlog  ( 5172): [2026-01-05 12:15:31.994][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/spdlog  ( 5172): [2026-01-05 12:15:31.996][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Audio profile set to COMMUNICATION mode
-I/spdlog  ( 5172): [2026-01-05 12:15:32.002][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_adjustRecordingSignalVolume_46f8ab7 params "{"volume":100}"
-I/spdlog  ( 5172): [2026-01-05 12:15:32.003][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_adjustRecordingSignalVolume_46f8ab7 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Recording signal volume set to 100
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/spdlog  ( 5172): [2026-01-05 12:15:32.020][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_adjustPlaybackSignalVolume_46f8ab7 params "{"volume":100}"
-I/spdlog  ( 5172): [2026-01-05 12:15:32.021][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_adjustPlaybackSignalVolume_46f8ab7 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Playback signal volume set to 100
-W/libc    ( 5172): Access denied finding property "vendor.audio.cpu.sched"
-W/libc    ( 5172): Access denied finding property "vendor.audio.rt.mode"
-W/libc    ( 5172): Access denied finding property "vendor.audio.caretaker.at"
-D/AudioTrack( 5172): start(2716): prior state:STATE_STOPPED
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/BpBinder( 5172): PerfMonitor binderTransact :  time=389ms interface=android.media.IAudioService code=43
-W/libOpenSLES( 5172): Conversion from OpenSL ES positional channel mask 0x4 to Android mask 0 loses channels
-I/libOpenSLES( 5172): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x10 based on channel count of 1)
-D/AudioRecord( 5172): set(): inputSource 7, sampleRate 16000, format 0x1, channelMask 0x10, frameCount 0, notificationFrames 0, sessionId 0, transferType 1, flags 0, attributionSource AttributionSourceState{pid: 5172, uid: 10542, packageName: (null), attributionTag: (null), token: , renouncedPermissions: (null), next: []}uid 10542, pid 5172, isIsolated 0
-W/libc    ( 5172): Access denied finding property "ro.vendor.audio.app.multiscenes.optim"
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/spdlog  ( 5172): [2026-01-05 12:15:32.327][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
-I/spdlog  ( 5172): [2026-01-05 12:15:32.327][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
-I/flutter ( 5172): [AgoraService] ✅ Audio route forced to SPEAKER
-I/flutter ( 5172): [AgoraService] 🔊🔊🔊 AUDIO LOCKED + VOLUMES SET TO 100 - AUDIO SHOULD WORK NOW  🔊🔊🔊
-I/flutter ( 5172): [CallStateManager] ✅ Joined Agora channel successfully in 618ms
-I/flutter ( 5172): [CallStateManager] ✅ Total Agora init time: 1999ms
-I/flutter ( 5172): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.inCall
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.inCall
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 2 tickers)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.inCall
-I/flutter ( 5172): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]       
-I/flutter ( 5172): [MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====
-I/flutter ( 5172): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter ( 5172): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter ( 5172): [MyApp] 📞 About to push CallScreen
-I/flutter ( 5172): [MyApp] 📞 channelName=chat_6_7, otherUserId=7, isVideo=false
-I/flutter ( 5172): [MyApp] ✅ CallScreen PUSHED successfully
-W/BpBinder( 5172): PerfMonitor binderTransact :  time=221ms interface=android.media.IAudioFlingerService code=2
-W/libc    ( 5172): Access denied finding property "ro.vendor.audio.zerodata.upload"
-D/AudioRecord( 5172): start(2719): sync event 0 trigger session 0, mSessionID=1080777
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] 📤 sendCallInvite CALLED
-I/flutter ( 5172): [CallSignalingService] ❌ BLOCKED duplicate CALL_INVITE - state=CallState.inCall 
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-D/AudioTrack( 5172): [audioTrackData][mute] 1s(f:0 m:1008 s:0 k:1008 cm:1008 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 2s(f:0 m:2009 s:0 k:2009 cm:2009 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 3s(f:0 m:3009 s:0 k:3009 cm:3009 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 4s(f:0 m:4008 s:0 k:4008 cm:4008 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 5s(f:0 m:5009 s:0 k:5009 cm:5009 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioRecord( 5172): [audioRecordData][fine] 5s(f:5000 m:154 s:113) : pid 5172 uid 10542 sessionId 1080777 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 6s(f:0 m:6008 s:0 k:6008 cm:6008 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 7s(f:0 m:7009 s:0 k:7009 cm:7009 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 8s(f:0 m:8010 s:0 k:8010 cm:8010 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-D/AudioRecord( 5172): [audioRecordData][mute] 1s(f:6682 m:1010 s:346) : pid 5172 uid 10542 sessionId 1080777 sr 16000 ch 1 fmt 1
-D/AudioTrack( 5172): [audioTrackData][mute] 9s(f:0 m:9008 s:0 k:9008 cm:9008 cs:0) : pid 5172 uid 10542 sessionId 1080769 sr 16000 ch 1 fmt 1
-I/flutter ( 5172): [CallSignalingService] ✅ getInstance called
-I/flutter ( 5172): [CallSignalingService] 📤 sendCallEnd CALLED
-I/flutter ( 5172): [CallSignalingService] 📤 calling sendCallSignal CALL_END
-I/flutter ( 5172): [WS] 📤 sendCallSignal CALLED type=CALL_END
-I/flutter ( 5172): [WS] 📤 payload={fromUserId: 6, toUserId: 7, channelName: chat_6_7}
-I/flutter ( 5172): [WS] 📤 _isConnected=true
-I/flutter ( 5172): [WS] 📤 sending to /app/call.signal body={type: CALL_END, payload: {fromUserId: 6, toUserId: 7, channelName: chat_6_7}}
-I/flutter ( 5172): [WS] ✅ CALL_OUT sent type=CALL_END
-I/flutter ( 5172): [CallSignalingService] ✅ sendCallEnd COMPLETED
-I/flutter ( 5172): [CallStateManager] 📵 endCall() - transitioning to ended state
-I/flutter ( 5172): [CallStateManager] 🔄 _update CALLED: prev=CallState.inCall -> newState=CallState.ended
-I/flutter ( 5172): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [CallStateManager] 🔄 state change CallState.inCall -> CallState.ended
-I/flutter ( 5172): [CallStateManager] 🔄 notifyListeners() called
-I/spdlog  ( 5172): [2026-01-05 12:15:41.107][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/flutter ( 5172): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/AudioManager( 5172): In isBluetoothScoOn() calling application: com.example.social_chat_app       
-D/social_chat_app( 5172): PlayerBase::stop() from IPlayer
-D/AudioTrack( 5172): stop(sessionID=1080769)
-D/AudioTrack( 5172): stop(2716): prior state:STATE_ACTIVE
-D/AudioTrack( 5172): stop(2716): called with 142080 frames delivered
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.ended
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-D/AudioRecord( 5172): stop mSessionID=1080777
-D/AudioRecord( 5172): stop(2719): mActive:1
-I/spdlog  ( 5172): [2026-01-05 12:15:41.132][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.ended
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_ACCEPT, toUserId: 6, fromUserId: 7}
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 2 tickers)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.ended
-I/flutter ( 5172): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]       
-I/flutter ( 5172): [MyApp] ===== 📵 STATE: ended -> DISMISSING call screens =====
-I/flutter ( 5172): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter ( 5172): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter ( 5172): [MyApp] 📵 Calling callManager.reset()
-I/flutter ( 5172): [CallStateManager] 🔄 reset() - returning to idle state
-I/flutter ( 5172): [MyApp] ✅ callManager.reset() completed
-I/spdlog  ( 5172): [2026-01-05 12:15:41.151][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.153][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.159][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.160][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.160][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.161][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.162][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.163][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.163][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.165][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.166][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.166][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.166][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.167][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.idle
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 2 tickers)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.idle
-I/flutter ( 5172): [MyApp] ✅ payload keys=[]
-I/flutter ( 5172): [MyApp] ! callState=CallState.idle (no action needed)
-I/spdlog  ( 5172): [2026-01-05 12:15:41.208][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_unregisterEventHandler_5fc0465 params ""
-I/spdlog  ( 5172): [2026-01-05 12:15:41.208][5606][I][iris_rtc_api_engine.cc:490] api name RtcEngine_unregisterEventHandler_5fc0465 extened params "{"event":12970367463170739088}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.208][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_unregisterEventHandler_5fc0465 result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.213][5606][I][iris_rtc_api_engine.cc:438] api name RtcEngine_release params "{"sync":false}"
-I/spdlog  ( 5172): [2026-01-05 12:15:41.214][5606][I][iris_rtc_api_engine.cc:504] api name RtcEngine_release result 0 outdata {"result":0}
-I/spdlog  ( 5172): [2026-01-05 12:15:41.218][5606][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 0
-D/AudioRecord( 5172): stop mSessionID=1080777
-D/AudioRecord( 5172): stop(2719): mActive:0
-D/AudioRecord( 5172): stop mSessionID=1080777
-D/AudioRecord( 5172): stop(2719): mActive:0
-D/AudioTrack( 5172): stop(sessionID=1080769)
-D/AudioTrack( 5172): stop(2716): prior state:STATE_FLUSHED
-D/AudioTrack( 5172): ~AudioTrack(sessionID=1080769)
-D/social_chat_app( 5172): reportAudiotrackParameters, playbackTime is 9, clientName is com.example.social_chat_app, usage is AUDIO_USAGE_VOICE_COMMUNICATION, flags is AUDIO_OUTPUT_FLAG_NONE, channelMask is 1, format is AUDIO_FORMAT_PCM_16_BIT, sampleRate is 16000
-D/social_chat_app( 5172): send_audiotrack_parameter_to_xlog
-V/xlog_client( 5172):  xlog_send  msg_id: 20
-V/xlog_client( 5172):  xlog_send
-E/xlog_client( 5172): xlog_open: Error in open xlog
-E/xlog_client( 5172): xlog open fail
-D/AudioTrack( 5172): stop(sessionID=1080769)
-D/AudioTrack( 5172): stop(2716): prior state:STATE_FLUSHED
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/BpBinder( 5172): PerfMonitor binderTransact :  time=231ms interface=android.media.IAudioPolicyService code=47
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-W/AidlConversion( 5172): aidl2legacy_AudioChannelLayout_audio_channel_mask_t: no legacy output audio_channel_mask_t found for AudioChannelLayout{layoutMask: 16}
-I/flutter ( 5172): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
-I/flutter ( 5172): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter ( 5172): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter ( 5172): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager callState=CallState.idle
-I/flutter ( 5172): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter ( 5172): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2e10e(tickers: tracking 1 ticker)
-I/flutter ( 5172): [MyApp] ✅ nav is valid, callState=CallState.idle
-I/flutter ( 5172): [MyApp] ✅ payload keys=[]
-I/flutter ( 5172): [MyApp] ! callState=CallState.idle (no action needed)
-
-
-receiver logs:
-/VideoCapabilities(21531): Unsupported profile 4 for video/mp4v-es
-I/spdlog  (21531): [2026-01-05 12:15:39.294][21707][I][iris_rtc_rendering_impl.cc:64] initialize rendering
-I/spdlog  (21531): [2026-01-05 12:15:39.366][21707][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 2117009788
-I/spdlog  (21531): [2026-01-05 12:15:39.366][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_initialize_0320339 result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:39.375][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAppType params "{"appType":4}"
-I/spdlog  (21531): [2026-01-05 12:15:39.378][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAppType result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:39.469][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setChannelProfile_a78fa4f params "{"profile":0}"
-I/spdlog  (21531): [2026-01-05 12:15:39.481][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setChannelProfile_a78fa4f result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:39.501][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  (21531): [2026-01-05 12:15:39.503][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}      
-I/flutter (21531): [AgoraService] ✅ Audio profile set to communication
-I/flutter (21531): [CallStateManager] ✅ AgoraService initialized successfully
-I/flutter (21531): [CallStateManager] 🎥 Joining Agora channel: chat_6_7 with token
-I/flutter (21531): [AgoraService] 🎵 joinChannel START: channel=chat_6_7 isVideo=false uid=35084
-I/flutter (21531): [AgoraService] 🎵 enableAudio() called
-I/spdlog  (21531): [2026-01-05 12:15:39.580][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_registerEventHandler_5fc0465 params "{}"
-I/spdlog  (21531): [2026-01-05 12:15:39.581][21707][I][iris_rtc_api_engine.cc:490] api name RtcEngine_registerEventHandler_5fc0465 extened params "{"event":2111148880}"
-I/spdlog  (21531): [2026-01-05 12:15:39.581][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_registerEventHandler_5fc0465 result 0 outdata {"result":0} 
-I/spdlog  (21531): [2026-01-05 12:15:39.583][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"
-I/spdlog  (21531): [2026-01-05 12:15:39.583][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] 🎵 disableVideo() called (audio-only call)
-I/spdlog  (21531): [2026-01-05 12:15:39.605][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_disableVideo params "{}"
-I/spdlog  (21531): [2026-01-05 12:15:39.607][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_disableVideo result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] 🎵 About to call joinChannel with token, channelId=chat_6_7
-I/spdlog  (21531): [2026-01-05 12:15:39.644][21707][I][iris_rtc_api_engine.cc:436] api name RtcEngine_joinChannel_cdbb747 params "{"token":"b7a7***************8Oaw","channelId":"chat_6_7","uid":35084,"options":{"publishCameraTrack":false,"publishMicrophoneTrack":true,"autoSubscribeAudio":true,"autoSubscribeVideo":false,"clientRoleType":1}}"
-D/AudioManager(21531): setSpeakerphoneOn(false)
-I/spdlog  (21531): [2026-01-05 12:15:39.668][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_joinChannel_cdbb747 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] 🎵 joinChannel completed, waiting 200ms for channel join callback...
-W/aosl_main(21531): type=1400 audit(0.0:3202): avc: denied { node_bind } for scontext=u:r:untrusted_app:s0:c512,c768 tcontext=u:object_r:node:s0 tclass=rawip_socket permissive=0
-W/libOpenSLES(21531): Conversion from OpenSL ES positional channel mask 0x4 to Android mask 0 loses channels
-I/libOpenSLES(21531): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x10 based on channel count of 1)
-D/        (21531): PlayerBase::PlayerBase()
-D/        (21531): TrackPlayerBase::TrackPlayerBase()
-I/libOpenSLES(21531): Emulating old channel mask behavior (ignoring positional mask 0x4, using default mask 0x1 based on channel count of 1)
-W/AudioTrack(21531): AUDIO_OUTPUT_FLAG_FAST denied, rates do not match 16000 Hz, require 48000 Hz
-D/AudioTrack(21531): Client defaulted notificationFrames to 173 for frameCount 520
-W/libOpenSLES(21531): Leaving AndroidConfiguration::GetConfiguration (SL_RESULT_FEATURE_UNSUPPORTED)
-I/flutter (21531): [AgoraService] 🔊 Initializing audio (minimal correct approach)
-I/spdlog  (21531): [2026-01-05 12:15:39.969][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableAudio params "{}"
-I/spdlog  (21531): [2026-01-05 12:15:39.970][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableAudio result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:39.987][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  (21531): [2026-01-05 12:15:39.990][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}      
-I/spdlog  (21531): [2026-01-05 12:15:40.005][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
-I/spdlog  (21531): [2026-01-05 12:15:40.005][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:40.017][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteLocalAudioStream_5039d15 params "{"mute":false}"       
-I/spdlog  (21531): [2026-01-05 12:15:40.019][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteLocalAudioStream_5039d15 result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:40.032][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 params "{"mute":false}"  
-I/spdlog  (21531): [2026-01-05 12:15:40.035][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_muteAllRemoteAudioStreams_5039d15 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] ✅ Audio initialized correctly
-I/flutter (21531): [AgoraService]  LOCKING AUDIO FOR COMMUNICATION
-I/spdlog  (21531): [2026-01-05 12:15:40.061][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_enableLocalAudio_5039d15 params "{"enabled":true}"
-I/spdlog  (21531): [2026-01-05 12:15:40.062][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_enableLocalAudio_5039d15 result 0 outdata {"result":0}     
-I/flutter (21531): [AgoraService] ✅ Local audio explicitly enabled
-I/spdlog  (21531): [2026-01-05 12:15:40.071][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setAudioProfile_d944543 params "{"profile":1,"scenario":0}"
-I/spdlog  (21531): [2026-01-05 12:15:40.075][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setAudioProfile_d944543 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] ✅ Audio profile set to COMMUNICATION mode
-I/spdlog  (21531): [2026-01-05 12:15:40.086][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_adjustRecordingSignalVolume_46f8ab7 params "{"volume":100}"
-I/spdlog  (21531): [2026-01-05 12:15:40.091][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_adjustRecordingSignalVolume_46f8ab7 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] ✅ Recording signal volume set to 100
-I/spdlog  (21531): [2026-01-05 12:15:40.112][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_adjustPlaybackSignalVolume_46f8ab7 params "{"volume":100}"
-I/spdlog  (21531): [2026-01-05 12:15:40.113][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_adjustPlaybackSignalVolume_46f8ab7 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] ✅ Playback signal volume set to 100
-I/spdlog  (21531): [2026-01-05 12:15:40.434][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 params "{"defaultToSpeaker":true}"
-I/spdlog  (21531): [2026-01-05 12:15:40.436][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_setDefaultAudioRouteToSpeakerphone_5039d15 result 0 outdata {"result":0}
-I/flutter (21531): [AgoraService] ✅ Audio route forced to SPEAKER
-I/flutter (21531): [AgoraService] 🔊🔊🔊 AUDIO LOCKED + VOLUMES SET TO 100 - AUDIO SHOULD WORK NOW 🔊🔊🔊
-I/flutter (21531): [CallStateManager] ✅ Joined Agora channel successfully in 884ms
-I/flutter (21531): [CallStateManager] ✅ Total Agora init time: 5682ms
-I/flutter (21531): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
-I/flutter (21531): [MyApp] 🏗️ BUILD CALLED - callState=CallState.inCall
-I/flutter (21531): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (21531): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter (21531): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (21531): [MyApp] 🔔 CallStateManager callState=CallState.inCall
-I/flutter (21531): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_INVITE, toUserId: 7, fromUserId: 6}
-I/flutter (21531): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2acce(tickers: tracking 2 tickers)
-I/flutter (21531): [MyApp] ✅ nav is valid, callState=CallState.inCall
-I/flutter (21531): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]
-I/flutter (21531): [MyApp] ===== 📞 STATE: inCall -> SHOWING CallScreen =====
-I/flutter (21531): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter (21531): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter (21531): [MyApp] 📞 About to push CallScreen
-I/flutter (21531): [MyApp] 📞 channelName=chat_6_7, otherUserId=6, isVideo=false
-I/flutter (21531): [MyApp] ✅ CallScreen PUSHED successfully
-I/flutter (21531): [CallSignalingService] ✅ getInstance called
-I/flutter (21531): 
-I/flutter (21531): 
-I/flutter (21531): ===== [WS] ⭐⭐⭐ STOMP CALLBACK FIRED ⭐⭐⭐ =====
-I/flutter (21531): [WS] 🔔 CALLBACK FIRED for /topic/calls.7
-I/flutter (21531): [WS] 🔔 Frame body length=102
-I/flutter (21531): [WS] 🔔 Current listeners count=1
-I/flutter (21531): [WS] 🔔 isConnected=true
-I/flutter (21531): [WS] 📨 RAW WS MESSAGE: {"payload":{"channelName":"chat_6_7","type":"CALL_END","toUserId":7,"fromUserId":6},"type":"CALL_END"}
-I/flutter (21531): [WS] NOTIFICATION_IN raw={"payload":{"channelName":"chat_6_7","type":"CALL_END","toUserId":7,"fromUserId":6},"type":"CALL_END"}
-I/flutter (21531): [WS] 📦 DECODED DATA: {payload: {channelName: chat_6_7, type: CALL_END, toUserId: 7, fromUserId: 6}, type: CALL_END}
-I/flutter (21531): [WS] 📦 DATA RUNTIME TYPE: _Map<String, dynamic>
-I/flutter (21531): [WS] 📦 data type check: IS MAP | type=CALL_END
-I/flutter (21531): [WS] ✅ Data is Map, calling 1 listeners
-I/flutter (21531): [WS] 🔄 Calling listener[0] of 1
-I/flutter (21531): [CallSignalingService] 📥 notificationHandler CALLED
-I/flutter (21531): [CallSignalingService] 📥 notif={payload: {channelName: chat_6_7, type: CALL_END, toUserId: 7, fromUserId: 6}, type: CALL_END}
-I/flutter (21531): [CallSignalingService] 📥 type=CALL_END payload={channelName: chat_6_7, type: CALL_END, toUserId: 7, fromUserId: 6}
-I/flutter (21531): [CallSignalingService] 📨 NOTIFICATION RECEIVED type=CALL_END currentState=CallState.inCall
-I/flutter (21531): [CallSignalingService] 📵 CALL_REJECT or CALL_END handler branch
-I/flutter (21531): [CallStateManager] 📵 endCall() - transitioning to ended state
-I/flutter (21531): [CallStateManager] 🔄 _update CALLED: prev=CallState.inCall -> newState=CallState.ended
-I/flutter (21531): [CallStateManager] 🔄 payload={isVideo: false, channelName: chat_6_7, type: CALL_INVITE, toUserId: 7, fromUserId: 6}
-I/flutter (21531): [CallStateManager] 🔄 state change CallState.inCall -> CallState.ended
-I/flutter (21531): [CallStateManager] 🔄 notifyListeners() called
-I/spdlog  (21531): [2026-01-05 12:15:46.642][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/flutter (21531): [WS] ✅ Listener[0] executed successfully
-D/        (21531): PlayerBase::stop() from IPlayer
-D/AudioTrack(21531): stop() called with 107779 frames delivered
-I/flutter (21531): [MyApp] 🏗️ BUILD CALLED - callState=CallState.ended
-I/flutter (21531): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (21531): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/spdlog  (21531): [2026-01-05 12:15:46.750][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/flutter (21531): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (21531): [MyApp] 🔔 CallStateManager callState=CallState.ended
-I/flutter (21531): [MyApp] 🔔 CallStateManager activeCallPayload={isVideo: false, channelName: chat_6_7, type: CALL_INVITE, toUserId: 7, fromUserId: 6}
-I/flutter (21531): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2acce(tickers: tracking 2 tickers)
-I/flutter (21531): [MyApp] ✅ nav is valid, callState=CallState.ended
-I/flutter (21531): [MyApp] ✅ payload keys=[isVideo, channelName, type, toUserId, fromUserId]
-I/flutter (21531): [MyApp] ===== 📵 STATE: ended -> DISMISSING call screens =====
-I/flutter (21531): [MyApp] 🔄 _popIfCallShown() CHECKING if route exists to pop
-I/flutter (21531): [MyApp] 🔄 ✅ Can pop, POPPING existing call route
-I/flutter (21531): [MyApp] 📵 Calling callManager.reset()
-I/flutter (21531): [CallStateManager] 🔄 reset() - returning to idle state
-I/flutter (21531): [MyApp] ✅ callManager.reset() completed
-I/spdlog  (21531): [2026-01-05 12:15:46.858][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  (21531): [2026-01-05 12:15:46.867][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:46.921][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (21531): [2026-01-05 12:15:46.923][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:46.926][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (21531): [2026-01-05 12:15:46.927][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:46.939][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/spdlog  (21531): [2026-01-05 12:15:46.946][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:46.950][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_leaveChannel params "{"options":null}"
-I/flutter (21531): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
-I/flutter (21531): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (21531): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/spdlog  (21531): [2026-01-05 12:15:46.963][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_leaveChannel result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:46.965][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (21531): [2026-01-05 12:15:46.966][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/flutter (21531): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (21531): [MyApp] 🔔 CallStateManager callState=CallState.idle
-I/flutter (21531): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter (21531): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2acce(tickers: tracking 2 tickers)
-I/flutter (21531): [MyApp] ✅ nav is valid, callState=CallState.idle
-I/flutter (21531): [MyApp] ✅ payload keys=[]
-I/flutter (21531): [MyApp] ! callState=CallState.idle (no action needed)
-I/spdlog  (21531): [2026-01-05 12:15:47.115][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_stopPreview_4fd718e params "{"sourceType":0}"
-I/spdlog  (21531): [2026-01-05 12:15:47.117][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_stopPreview_4fd718e result 0 outdata {"result":0}
-I/flutter (21531): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
-I/flutter (21531): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (21531): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter (21531): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (21531): [MyApp] 🔔 CallStateManager callState=CallState.idle
-I/flutter (21531): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter (21531): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2acce(tickers: tracking 2 tickers)
-I/flutter (21531): [MyApp] ✅ nav is valid, callState=CallState.idle
-I/flutter (21531): [MyApp] ✅ payload keys=[]
-I/flutter (21531): [MyApp] ! callState=CallState.idle (no action needed)
-I/spdlog  (21531): [2026-01-05 12:15:47.271][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_unregisterEventHandler_5fc0465 params ""
-I/spdlog  (21531): [2026-01-05 12:15:47.271][21707][I][iris_rtc_api_engine.cc:490] api name RtcEngine_unregisterEventHandler_5fc0465 extened params "{"event":2111148880}"
-I/spdlog  (21531): [2026-01-05 12:15:47.271][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_unregisterEventHandler_5fc0465 result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:47.298][21707][I][iris_rtc_api_engine.cc:438] api name RtcEngine_release params "{"sync":false}"
-I/spdlog  (21531): [2026-01-05 12:15:47.298][21707][I][iris_rtc_api_engine.cc:504] api name RtcEngine_release result 0 outdata {"result":0}
-I/spdlog  (21531): [2026-01-05 12:15:47.338][21707][I][iris_rtc_rendering_impl.cc:49] register video frame renderer observer 0
-I/flutter (21531): [MyApp] 🏗️ BUILD CALLED - callState=CallState.idle
-I/flutter (21531): [MyApp] 🔐 _buildAuthScreen: authState=AuthState.authenticated
-I/flutter (21531): [MyApp] 🔐 Building: MainApp (authenticated) - MainApp watches AppStateManager internally
-I/flutter (21531): [MyApp] ===== 🔔 addPostFrameCallback FIRED =====
-I/flutter (21531): [MyApp] 🔔 CallStateManager callState=CallState.idle
-I/flutter (21531): [MyApp] 🔔 CallStateManager activeCallPayload=null
-I/flutter (21531): [MyApp] 🔔 rootNavigatorKey.currentState=NavigatorState#2acce(tickers: tracking 1 ticker)
-I/flutter (21531): [MyApp] ✅ nav is valid, callState=CallState.idle
-I/flutter (21531): [MyApp] ✅ payload keys=[]
-I/flutter (21531): [MyApp] ! callState=CallState.idle (no action needed)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:57:50.000Z → 2026-01-09 01:27:50.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=211, clientMessageId=3_1767902177757_661687, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:56:16.000Z → 2026-01-09 01:26:16.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=210, clientMessageId=3_1767901944731_634737, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:52:22.000Z → 2026-01-09 01:22:22.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=209, clientMessageId=2_1767901948542_446666, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:52:21.000Z → 2026-01-09 01:22:21.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=208, clientMessageId=2_1767901902977_881557, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:36.000Z → 2026-01-09 01:21:36.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=207, clientMessageId=3_1767901895193_97335, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:33.000Z → 2026-01-09 01:21:33.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=206, clientMessageId=3_1767901882506_410091, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:20.000Z → 2026-01-09 01:21:20.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=205, clientMessageId=2_1767901882455_359286, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:51:15.000Z → 2026-01-09 01:21:15.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=204, clientMessageId=3_1767901665692_596172, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:47:43.000Z → 2026-01-09 01:17:43.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=203, clientMessageId=2_1767901526685_588384, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:45:19.000Z → 2026-01-09 01:15:19.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=202, clientMessageId=3_1767901517063_967149, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:45:15.000Z → 2026-01-09 01:15:15.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=201, clientMessageId=3_1767900977424_326895, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:36:15.000Z → 2026-01-09 01:06:15.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=200, clientMessageId=3_1767900898339_242025, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:56.000Z → 2026-01-09 01:04:56.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=199, clientMessageId=2_1767900899716_618800, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:52.000Z → 2026-01-09 01:04:52.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=198, clientMessageId=2_1767900893019_922316, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:46.000Z → 2026-01-09 01:04:46.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=197, clientMessageId=3_1767900882314_217646, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:34:40.000Z → 2026-01-09 01:04:40.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=196, clientMessageId=3_1767900745571_474024, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:32:23.000Z → 2026-01-09 01:02:23.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=195, clientMessageId=2_1767900748689_591896, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:32:22.000Z → 2026-01-09 01:02:22.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=194, clientMessageId=3_1767900362514_416373, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:26:00.000Z → 2026-01-09 00:56:00.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=193, clientMessageId=3_1767900350306_208908, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:25:48.000Z → 2026-01-09 00:55:48.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=192, clientMessageId=2_1767900159428_330614, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:22:32.000Z → 2026-01-09 00:52:32.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=191, clientMessageId=2_1767899929707_609480, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:42.000Z → 2026-01-09 00:48:42.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=190, clientMessageId=3_1767899918832_733721, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:37.000Z → 2026-01-09 00:48:37.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=189, clientMessageId=3_1767899884549_451218, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:18:02.000Z → 2026-01-09 00:48:02.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=188, clientMessageId=2_1767899879433_334802, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:17:52.000Z → 2026-01-09 00:47:52.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=187, clientMessageId=3_1767899869528_430308, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-08T19:17:47.000Z → 2026-01-09 00:47:47.000 (local)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:11:35.000Z → 2026-01-17 11:41:35.000 (local)
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630356875_507724
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 251
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 251
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630354516_148395
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 250
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 250
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768630347740_372245
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 249
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768630332685_317471
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 248
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630321587_219869
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 247
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 247
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768630316703_335692
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 246
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 246
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767931256592_525073
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 230
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 230
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767930906052_984934
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 229
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930892737_670398
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 228
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 228
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930886900_833561
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 227
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 227
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930850762_695282
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 226
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 226
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930428675_607203
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 225
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 225
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767930431900_832908
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 224
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930407635_567954
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 223
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 223
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767930397344_276495
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 222
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 222
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903592379_284952
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 221
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767903581747_653000
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 220
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 220
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903523323_228989
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 219
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767903514436_341283
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 218
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 218
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903441360_265967
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 217
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767903415496_401785
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 216
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902797735_639860
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 215
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 215
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902290436_340497
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 214
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 214
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767902291755_659915
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 213
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902272269_173753
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 212
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 212
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767902177757_661687
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 211
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 211
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901944731_634737
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 210
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 210
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901948542_446666
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 209
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901902977_881557
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 208
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901895193_97335
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 207
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 207
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901882506_410091
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 206
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 206
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901882455_359286
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 205
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901665692_596172
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 204
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 204
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767901526685_588384
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 203
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767901517063_967149
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 202
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 202
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900977424_326895
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 201
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 201
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900898339_242025
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 200
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 200
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900899716_618800
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 199
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900893019_922316
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 198
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900882314_217646
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 197
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 197
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900745571_474024
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 196
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 196
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900748689_591896
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 195
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900362514_416373
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 194
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 194
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767900350306_208908
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 193
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 193
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767900159428_330614
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 192
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767899929707_609480
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 191
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899918832_733721
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 190
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 190
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899884549_451218
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 189
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 189
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1767899879433_334802
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 188
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [RECEIVER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1767899869528_430308
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 187
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 187
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 0
+I/flutter (24251): [ChatWebSocketService] Added 50 initial messages for user=3
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 36 lines
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/Choreographer(24251): Skipped 89 frames!  The application may be doing too much work on its main thread.
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 1 line
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
+I/zygote  (24251): Background concurrent copying GC freed 1385(142KB) AllocSpace objects, 60(2MB) LOS objects, 49% free, 2MB/4MB, paused 616us total 102.528ms
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
+I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/chatty  (24251): uid=10122(com.example.social_chat_app) identical 5 lines
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 56)
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/typing\ncontent-type:application/json\nsubscription:sub-explicit-typing-2-1768631173345\nmessage-id:ayklntpn-121\ncontent-length:103\n\n{\"fromUserId\":3,\"type\":\"typing\",\"toUserId\":2,\"isTyping\":true,\"timestamp\":\"2026-01-17T06:27:19.9661847\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT TYPING DESTINATION CALLBACK FIRED! 🚨
+I/flutter (24251): [ChatWebSocketService] 🔔 TYPING FRAME RECEIVED - processing...
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame headers: {destination: /user/2/queue/typing, content-type: application/json, subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-121, content-length: 103}
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame body length: 103
+I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":true,"timestamp":"2026-01-17T06:27:19.966184
+I/flutter (24251): [ChatWebSocketService]    ├─ Parsed data keys: (fromUserId, type, toUserId, isTyping, timestamp)
+I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: true, timestamp: 2026-01-17T06:27:19.9661847}
+I/flutter (24251): [ChatWebSocketService]    ├─ Extracted userId: 3
+I/flutter (24251): [ChatWebSocketService]    ├─ Extracted isTyping: true
+I/flutter (24251): [ChatWebSocketService]    └─ ChatStore available: true
+I/flutter (24251): [CHATSTORE] 🔤 setTyping CALLED: user=3 isTyping=true
+I/flutter (24251): [CHATSTORE]    ├─ Before: _typingStatus={}
+I/flutter (24251): [CHATSTORE] ✅ Typing status SET to TRUE for user=3
+I/flutter (24251): [CHATSTORE]    └─ After: _typingStatus={3: true}
+I/flutter (24251): [ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: {21}
+I/flutter (24251): [ChatsScreen] 🔴 Reloading conversations to add new chats...
+I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
+I/flutter (24251): [CHATSTORE] 📢 notifyListeners() called
+I/flutter (24251): [ChatWebSocketService] ⌨️✅ Typing indicator PROCESSED: user=3 isTyping=true
+I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=true
+I/flutter (24251): [ChatScreen-DETAIL]    ✅ DISPLAYING typing indicator: "vamsi is typing…"
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
+I/flutter (24251): [CHATSTORE] 🔤 isUserTyping(3) = TRUE ← typing in progress
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=true isOnline=false
+I/flutter (24251): [ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=133
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 56 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=251, clientId=3_1768630356875_507724
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:42:29.000
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/typing\ncontent-type:application/json\nsubscription:sub-explicit-typing-2-1768631173345\nmessage-id:ayklntpn-122\ncontent-length:104\n\n{\"fromUserId\":3,\"type\":\"typing\",\"toUserId\":2,\"isTyping\":false,\"timestamp\":\"2026-01-17T06:27:21.4403354\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT TYPING DESTINATION CALLBACK FIRED! 🚨
+I/flutter (24251): [ChatWebSocketService] 🔔 TYPING FRAME RECEIVED - processing...
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame headers: {destination: /user/2/queue/typing, content-type: application/json, subscription: sub-explicit-typing-2-1768631173345, message-id: ayklntpn-122, content-length: 104}
+I/flutter (24251): [ChatWebSocketService]    ├─ Frame body length: 104
+I/flutter (24251): [ChatWebSocketService]    └─ Frame body (first 100): {"fromUserId":3,"type":"typing","toUserId":2,"isTyping":false,"timestamp":"2026-01-17T06:27:21.44033
+I/flutter (24251): [ChatWebSocketService]    ├─ Parsed data keys: (fromUserId, type, toUserId, isTyping, timestamp)
+I/flutter (24251): [ChatWebSocketService]    ├─ Full parsed data: {fromUserId: 3, type: typing, toUserId: 2, isTyping: false, timestamp: 2026-01-17T06:27:21.4403354}
+I/flutter (24251): [ChatWebSocketService]    ├─ Extracted userId: 3
+I/flutter (24251): [ChatWebSocketService]    ├─ Extracted isTyping: false
+I/flutter (24251): [ChatWebSocketService]    └─ ChatStore available: true
+I/flutter (24251): [CHATSTORE] 🔤 setTyping CALLED: user=3 isTyping=false
+I/flutter (24251): [CHATSTORE]    ├─ Before: _typingStatus={3: true}
+I/flutter (24251): [CHATSTORE] ✅ Typing status CLEARED for user=3
+I/flutter (24251): [CHATSTORE]    └─ After: _typingStatus={}
+I/flutter (24251): [ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: {21}
+I/flutter (24251): [ChatsScreen] 🔴 Reloading conversations to add new chats...
+I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
+I/flutter (24251): [CHATSTORE] 📢 notifyListeners() called
+I/flutter (24251): [ChatWebSocketService] ⌨️✅ Typing indicator PROCESSED: user=3 isTyping=false
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-124\ncontent-length:248\n\n{\"id\":252,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:20.774Z\",\"clientMessageId\":\"3_1768631248971_604112\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨
+I/flutter (24251): 
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-124, content-length: 248}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":252,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:20.774Z","clientMess...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-124
+I/flutter (24251): 
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] ===== MESSAGE_RECEIVED (from server) =====
+I/flutter (24251): [ChatWebSocketService] Data keys: id, senderId, senderName, senderProfilePictureUrl, receiverId, content, mediaUrl, isRead, readAt, createdAt, clientMessageId, status
+I/flutter (24251): [ChatWebSocketService] Full data: {id: 252, senderId: 3, senderName: vamsi, senderProfilePictureUrl: null, receiverId: 2, content: hi, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:27:20.774Z, clientMessageId: 3_1768631248971_604112, status: sent}
+I/flutter (24251): [ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=252, clientMessageId=3_1768631248971_604112, senderId=3
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:27:20.774Z → 2026-01-17 11:57:20.774 (local)
+I/flutter (24251): [MESSAGE] ! Timestamp is null, returning null
+I/flutter (24251): [ChatWebSocketService] From: 3
+I/flutter (24251): [ChatWebSocketService] To: 2
+I/flutter (24251): [ChatWebSocketService] Server ID: 252
+I/flutter (24251): [ChatWebSocketService] Client ID: 3_1768631248971_604112
+I/flutter (24251): [ChatWebSocketService] Current User ID: 2
+I/flutter (24251): [ChatWebSocketService] ChatStore available: true
+I/flutter (24251): [RECEIVER] [ChatStore] ✅ INSERT new message
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ clientId: 3_1768631248971_604112
+I/flutter (24251): [RECEIVER] [ChatStore]  ├─ serverId: 252
+I/flutter (24251): [RECEIVER] [ChatStore]  └─ status: MessageStatus.sent
+I/flutter (24251): [ChatStore] 📖 Conditions met - sending real-time read receipt for message 252
+I/flutter (24251): [ChatWebSocketService] Read receipt sent: 1 messages
+I/flutter (24251): [ChatStore] ✅ Read receipt sent
+I/flutter (24251): [ChatsScreen] ✅ NEW MESSAGE from userId=3
+I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
+I/flutter (24251): [RECEIVER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [RECEIVER] [ChatStore] 📊 Unread count for user=3: 1
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== MESSAGE RECEIVED FROM OTHER USER =====
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ✅ Added incoming message from user=3
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ clientId: 3_1768631248971_604112
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    ├─ serverId: 252
+I/flutter (24251): [RECEIVER] [ChatWebSocketService]    └─ from other user (will appear in UI)
+I/flutter (24251): [RECEIVER] [ChatWebSocketService] ===== END MESSAGE RECEIVED =====
+I/flutter (24251): 🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢🟢
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-125\ncontent-length:248\n\n{\"id\":252,\"senderId\":3,\"senderName\":\"vamsi\",\"senderProfilePictureUrl\":null,\"receiverId\":2,\"content\":\"hi\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:20.774Z\",\"clientMessageId\":\"3_1768631248971_604112\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-125, content-length: 248}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":252,"senderId":3,"senderName":"vamsi","senderProfilePictureUrl":null,"receiverId":2,"content":"hi","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:20.774Z","clientMess...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-125
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 248
+I/flutter (24251): [ChatWebSocketService] ! DUPLICATE MESSAGE DETECTED - skipping
+I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_252
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+I/flutter (24251): [MessageQueue] 📝 Updating status: 3_1768631248971_604112 → SENT
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 57)
+I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=3_1768631248971_604112, status=SENT
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation updated: chatId=3
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
+I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 57 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=252, clientId=3_1768631248971_604112
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:20.774
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
+I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=3_1768631248971_604112, status=SENT
+I/flutter (24251): [MessageQueue] ✅ Message confirmed: 3_1768631248971_604112
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 57 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=252, clientId=3_1768631248971_604112
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:20.774
+D/InputConnectionAdaptor(24251): The input method toggled cursor monitoring on
+I/flutter (24251): [ChatWebSocketService] Typing indicator sent: isTyping=true
+I/flutter (24251): [Chat] Network online - sending message immediately
+I/flutter (24251): 
+I/flutter (24251): [SENDER] [ChatWebSocketService] ===== SEND_CHAT_MESSAGE =====
+I/flutter (24251): [SENDER] [ChatWebSocketService] 🔍 DEBUG: recipientId=3, _currentUserId=2, skipOptimistic=false, providedClientId=null
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Sender ID: 2
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ ChatStore: initialized
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Using clientMessageId: 2_1768631262208_841227 (provided=null)
+I/flutter (24251): [SENDER] [ChatStore] ✅ INSERT new message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 0
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sending
+I/flutter (24251): [ChatsScreen] 🔴 NEW CONVERSATION DETECTED from userIds: {21}
+I/flutter (24251): [ChatsScreen] 🔴 Reloading conversations to add new chats...
+I/flutter (24251): [ChatsScreen] ⏰ Reloading conversations due to new message/conversation...
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 1
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Optimistic message added to ChatStore
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ from: 2
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ to: 3
+I/flutter (24251): [SENDER] [ChatWebSocketService]    └─ status: sending (⏱)
+I/flutter (24251): 
+I/flutter (24251): [ChatWebSocketService] 📤 SENDING MESSAGE VIA WEBSOCKET
+I/flutter (24251): [ChatWebSocketService]    ├─ clientMessageId: 2_1768631262208_841227
+I/flutter (24251): [ChatWebSocketService]    ├─ recipientId: 3
+I/flutter (24251): [ChatWebSocketService]    ├─ destination: /app/chat.send
+I/flutter (24251): [ChatWebSocketService]    └─ body size: 120 bytes
+I/flutter (24251): [ChatWebSocketService] ✅ MESSAGE SENT to broker
+I/flutter (24251): [ChatWebSocketService] ⏳ WAITING FOR CONFIRMATION on /user/queue/messages...
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ SENT to WebSocket: /app/chat.send
+I/flutter (24251): [SENDER] [ChatWebSocketService] ===== END SEND_CHAT_MESSAGE =====
+I/flutter (24251): [Chat] MESSAGE_SEND sent/queued to userId=3
+I/flutter (24251): [TOKEN RETRIEVED] eyJhbGciOiJIUzUxMiJ9...
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
+I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=0, clientId=2_1768631262208_841227
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 06:27:42.209038Z
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 58)
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/2/queue/messages\ncontent-type:application/json\nsubscription:sub-explicit-2-1768631173329\nmessage-id:ayklntpn-127\ncontent-length:249\n\n{\"id\":253,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hello\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:33.340Z\",\"clientMessageId\":\"2_1768631262208_841227\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨 EXPLICIT USER DESTINATION CALLBACK FIRED! 🚨
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/2/queue/messages, content-type: application/json, subscription: sub-explicit-2-1768631173329, message-id: ayklntpn-127, content-length: 249}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":253,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hello","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:33.340Z","clientMes...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-explicit-2-1768631173329_ayklntpn-127
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] ===== MESSAGE_RECEIVED (from server) =====
+I/flutter (24251): [ChatWebSocketService] Data keys: id, senderId, senderName, senderProfilePictureUrl, receiverId, content, mediaUrl, isRead, readAt, createdAt, clientMessageId, status
+I/flutter (24251): [ChatWebSocketService] Full data: {id: 253, senderId: 2, senderName: sai, senderProfilePictureUrl: null, receiverId: 3, content: hello, mediaUrl: null, isRead: false, readAt: null, createdAt: 2026-01-17T06:27:33.340Z, clientMessageId: 2_1768631262208_841227, status: sent}
+I/flutter (24251): [ChatWebSocketService] 💬 FRAME TYPE: REGULAR_MESSAGE detected
+I/flutter (24251): [MESSAGE] 📨 Parsing message JSON: id=253, clientMessageId=2_1768631262208_841227, senderId=2
+I/flutter (24251): [MESSAGE] 🔍 statusField from JSON: "sent" (raw: sent)
+I/flutter (24251): [MESSAGE] ✅ Status: SENT (from backend status=sent)
+I/flutter (24251): [MESSAGE] ✅ Parsed timestamp: 2026-01-17T06:27:33.340Z → 2026-01-17 11:57:33.340 (local)
+I/flutter (24251): [MESSAGE] ! Timestamp is null, returning null
+I/flutter (24251): [ChatWebSocketService] From: 2
+I/flutter (24251): [ChatWebSocketService] To: 3
+I/flutter (24251): [ChatWebSocketService] Server ID: 253
+I/flutter (24251): [ChatWebSocketService] Client ID: 2_1768631262208_841227
+I/flutter (24251): [ChatWebSocketService] Current User ID: 2
+I/flutter (24251): [ChatWebSocketService] ChatStore available: true
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): 🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴
+I/flutter (24251): [SENDER] [ChatWebSocketService] ===== CONFIRMATION RECEIVED =====
+I/flutter (24251): [SENDER] [ChatWebSocketService] ✅ Our message confirmed by server!
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ serverId: 253
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ to: 3
+I/flutter (24251): [SENDER] [ChatWebSocketService]    ├─ status: sent (√)
+I/flutter (24251): [SENDER] [ChatWebSocketService]    └─ (UI will update from ⏱ to √)
+I/flutter (24251): [SENDER] [ChatWebSocketService] ===== END CONFIRMATION =====
+I/flutter (24251): 🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴🔴
+I/flutter (24251): [SENDER] [ChatStore] 🔄 RECONCILE message
+I/flutter (24251): [SENDER] [ChatStore]  ├─ otherUser: 3
+I/flutter (24251): [SENDER] [ChatStore]  ├─ clientId: 2_1768631262208_841227
+I/flutter (24251): [SENDER] [ChatStore]  ├─ serverId: 253
+I/flutter (24251): [SENDER] [ChatStore]  └─ status: MessageStatus.sent (updated ⏱ → √)
+I/flutter (24251): [SENDER] [ChatStore] 📢 notifyListeners() called (UI will rebuild)
+I/flutter (24251): [SENDER] [ChatStore] 📊 Unread count for user=3: 1
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔍 RAW STOMP FRAME: <<< a["MESSAGE\ndestination:/user/queue/messages\ncontent-type:application/json\nsubscription:sub-messages-2-1768631173307\nmessage-id:ayklntpn-128\ncontent-length:249\n\n{\"id\":253,\"senderId\":2,\"senderName\":\"sai\",\"senderProfilePictureUrl\":null,\"receiverId\":3,\"content\":\"hello\",\"mediaUrl\":null,\"isRead\":false,\"readAt\":null,\"createdAt\":\"2026-01-17T06:27:33.340Z\",\"clientMessageId\":\"2_1768631262208_841227\",\"status\":\"sent\"}\u0000"]
+I/flutter (24251): [ChatWebSocketService] 🚨🚨🚨 WRAPPED CALLBACK TRIGGERED 🚨🚨🚨
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 MESSAGE QUEUE CALLBACK FIRED 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251): [ChatWebSocketService] 📨 Frame received on /user/queue/messages
+I/flutter (24251): [ChatWebSocketService] Frame command: MESSAGE
+I/flutter (24251): [ChatWebSocketService] Frame headers: {destination: /user/queue/messages, content-type: application/json, subscription: sub-messages-2-1768631173307, message-id: ayklntpn-128, content-length: 249}
+I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] Frame body: {"id":253,"senderId":2,"senderName":"sai","senderProfilePictureUrl":null,"receiverId":3,"content":"hello","mediaUrl":null,"isRead":false,"readAt":null,"createdAt":"2026-01-17T06:27:33.340Z","clientMes...   
+I/flutter (24251): [ChatWebSocketService] ✅ Frame added to processed set: sub-messages-2-1768631173307_ayklntpn-128
+I/flutter (24251):
+I/flutter (24251):
+I/flutter (24251): [ChatWebSocketService] 📨 _onMessageReceived CALLED
+I/flutter (24251): [ChatWebSocketService] Frame body length: 249
+I/flutter (24251): [ChatWebSocketService] ! DUPLICATE MESSAGE DETECTED - skipping
+I/flutter (24251): [ChatWebSocketService]    └─ dedupeKey: msg_253
+I/flutter (24251): [ChatWebSocketService] ✅ Frame processed successfully
+I/flutter (24251): [ChatWebSocketService] 🔔🔔🔔🔔🔔🔔🔔🔔 END CALLBACK 🔔🔔🔔🔔🔔🔔🔔🔔
+I/flutter (24251):
+I/flutter (24251): [MessageQueue] 📝 Updating status: 2_1768631262208_841227 → SENT
+I/flutter (24251): [LOCAL_REPO] ✅ Message saved: clientId=2_1768631262208_841227, status=SENT
+I/flutter (24251): [PERSISTENCE] Saved message for user=3 (total: 58)
+I/flutter (24251): [ChatScreen-DETAIL] 🔤 Typing indicator REBUILD: chatId=3 isTyping=false
+I/flutter (24251): [ChatScreen-DETAIL]    └─ Not typing, returning SizedBox.shrink()
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=253, clientId=2_1768631262208_841227
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:33.340
+I/flutter (24251): [ChatScreen] 📊 ConvItem REBUILD: user=3 isTyping=false isOnline=false
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation updated: chatId=2
+I/flutter (24251): [LOCAL_REPO] ✅ Message status updated: clientId=2_1768631262208_841227, status=SENT
+I/flutter (24251): [MessageQueue] ✅ Message confirmed: 2_1768631262208_841227
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=3, unread=134
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=7, unread=1
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=4, unread=2
+I/flutter (24251): [LOCAL_REPO] ✅ Conversation saved: chatId=6, unread=7
+I/flutter (24251): [ChatsScreen] 💾 Saved 4 conversations to SQLite
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
+I/flutter (24251): [CHATSTORE]    ├─ First: id=175, clientId=3_1767879343340_221314
+I/flutter (24251): [CHATSTORE]    ├─ Last: id=253, clientId=2_1768631262208_841227
+I/flutter (24251): [CHATSTORE]    └─ createdAt range: 2026-01-09 00:35:38.000 → 2026-01-17 11:57:33.340
+I/flutter (24251): [ChatWebSocketService] Typing indicator sent: isTyping=false
+I/flutter (24251): [CHATSTORE] ✅ messagesForUser(3): returning 58 messages
