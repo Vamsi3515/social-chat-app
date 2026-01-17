@@ -239,8 +239,14 @@ class ChatStore extends ChangeNotifier {
       print('[CHATSTORE] Failed to persist message: $e');
     });
 
-    // ✅ NEW: Send read receipt in real-time if chat is active
-    _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
+    // ❌ DISABLED: Auto-read receipt on message arrival
+    // Read receipts should ONLY be sent when user explicitly navigates to ChatDetailScreen
+    // NOT automatically on every message arrival
+    // This prevents read receipts being sent when user is on HomeScreen/CallScreen/etc
+    // Uncomment below if you want to re-enable auto-read on message arrival
+    // _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
+    
+    print('[CHATSTORE] 📖 Auto-read receipt DISABLED - will be triggered explicitly from ChatDetailScreen only');
 
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';

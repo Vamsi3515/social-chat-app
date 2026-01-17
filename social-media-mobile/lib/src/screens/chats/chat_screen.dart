@@ -89,6 +89,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
           try {
           chatStore.setActiveChat(widget.conversation.userId);
           print('[ChatDetailScreen] setActiveChat=${chatStore.activeChatUserId} currentUser=$_currentUserId other=${widget.conversation.userId} activeSince=${chatStore.activeSinceFor(widget.conversation.userId)}');
+          
+          // ✅ EXPLICIT: Send read receipts for all unread messages NOW that chat is active
+          print('[ChatDetailScreen] 📖 Sending read receipts for unread messages in conversation with user=${widget.conversation.userId}');
+          final messages = chatStore.messagesForUser(widget.conversation.userId);
+          final unreadMessageIds = messages
+              .where((msg) => msg.senderId == widget.conversation.userId && !msg.isRead)
+              .map((msg) => msg.id)
+              .where((id) => id != 0) // Only messages with server IDs
+              .toList();
+          
+          if (unreadMessageIds.isNotEmpty) {
+            print('[ChatDetailScreen] 📖 Found ${unreadMessageIds.length} unread messages, marking as read');
+            chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId);
+            _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
+            print('[ChatDetailScreen] ✅ Read receipts sent for messages: $unreadMessageIds');
+          } else {
+            print('[ChatDetailScreen] ℹ️ No unread messages to send read receipts for');
+          }
             
             // Load cached messages first (if any)
             try {
