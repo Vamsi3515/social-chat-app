@@ -151,8 +151,8 @@ class ChatWebSocketService {
           heartbeatOutgoing: const Duration(milliseconds: 10000),
           // === CRITICAL FIX: Add debug message callback to see all frames ===
           onDebugMessage: (String message) {
-            // Log all STOMP frames for debugging - reduce noise
-            if (message.contains('MESSAGE') && (message.contains('/queue/messages') || message.contains('typing') || message.contains('/queue/typing'))) {
+            // Log all STOMP frames for debugging - include read-receipts
+            if (message.contains('MESSAGE') && (message.contains('/queue/messages') || message.contains('typing') || message.contains('/queue/typing') || message.contains('read-receipts'))) {
               print('[ChatWebSocketService] 🔍 RAW STOMP FRAME: $message');
             }
           },
@@ -166,6 +166,18 @@ class ChatWebSocketService {
             print('[ChatWebSocketService] ⚠️ Subscription: $subscription');
             print('[ChatWebSocketService] ⚠️ Headers: ${frame.headers}');
             print('[ChatWebSocketService] ⚠️ Body: ${frame.body?.substring(0, min(200, frame.body?.length ?? 0))}');
+            
+            // CRITICAL: Check for read-receipt messages
+            if (destination.contains('read-receipts') || subscription.contains('read-receipts')) {
+              print('[ChatWebSocketService] 🚨 UNHANDLED READ RECEIPT MESSAGE DETECTED! Processing manually...');
+              try {
+                final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+                _handleReadReceipt(data);
+              } catch (e) {
+                print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
+              }
+              return;
+            }
             
             // CRITICAL: Check for typing messages
             if (destination.contains('typing') || subscription.contains('typing')) {
