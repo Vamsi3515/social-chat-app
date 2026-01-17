@@ -239,14 +239,10 @@ class ChatStore extends ChangeNotifier {
       print('[CHATSTORE] Failed to persist message: $e');
     });
 
-    // ❌ DISABLED: Auto-read receipt on message arrival
-    // Read receipts should ONLY be sent when user explicitly navigates to ChatDetailScreen
-    // NOT automatically on every message arrival
-    // This prevents read receipts being sent when user is on HomeScreen/CallScreen/etc
-    // Uncomment below if you want to re-enable auto-read on message arrival
-    // _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
-    
-    print('[CHATSTORE] 📖 Auto-read receipt DISABLED - will be triggered explicitly from ChatDetailScreen only');
+    // ✅ SMART: Auto-read receipt ONLY if chat is ALREADY active
+    // If user is actively viewing ChatDetailScreen and new message arrives, mark as read immediately
+    // If user is on HomeScreen/CallScreen, DON'T mark as read (wait until they open the chat)
+    _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
 
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
@@ -338,9 +334,17 @@ class ChatStore extends ChangeNotifier {
       
       // All conditions met - send read receipt
       print('[ChatStore] 📖 Conditions met - sending real-time read receipt for message ${msg.id}');
+      
+      // ✅ Mark message as read locally FIRST
+      if (msg.id != 0) {
+        print('[ChatStore] 📖 Marking message ${msg.id} as read locally');
+        markMessagesRead(otherUserId, messageIds: [msg.id], currentUserId: currentUserId);
+      }
+      
+      // Then send the read receipt to server
       final wsService = ChatWebSocketService();
       wsService.sendReadReceipt(otherUserId, [msg.id]);
-      print('[ChatStore] ✅ Read receipt sent');
+      print('[ChatStore] ✅ Read receipt sent and message marked as read');
       
     } catch (e, st) {
       print('[ChatStore] ❌ Error in _sendReadReceiptIfChatActive: $e\n$st');
