@@ -283,9 +283,10 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 🔔 Subscribing to incoming calls for user=$_currentUserId...');
     _subscribeToIncomingCalls();
     
-    // ✅ NEW: Subscribe to presence updates (personal queue for own status)
+    // ✅ NEW: Subscribe to presence updates (personal queue for initial status)
     print('[ChatWebSocketService] 🔔 Subscribing to presence updates for user=$_currentUserId...');
     _subscribeToPresenceUpdates();
+    _subscribeToUserPresenceQueue();  // ✅ For receiving initial online users
     
     // ✅ TEMPORARY: Subscribe to ALL users broadcast for now
     // Backend endpoint /app/presence.subscribe-contacts not implemented yet
@@ -301,6 +302,9 @@ class ChatWebSocketService {
     _processOfflineQueue();
     
     _notifyPresenceUpdate(true);
+    
+    // ✅ Request initial presence status (who is already online)
+    _requestInitialPresence();
   }
 
   void _onDisconnect(StompFrame frame) {
@@ -1404,12 +1408,39 @@ class ChatWebSocketService {
       final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
       print('[ChatWebSocketService] 👤 Presence update: $data');
       
-      final userId = data['userId'] as int?;
-      final isOnline = data['isOnline'] as bool?;
+      // Parse userId - handle int, double, or string
+      int? userId;
+      final rawUserId = data['userId'];
+      if (rawUserId is int) {
+        userId = rawUserId;
+      } else if (rawUserId is double) {
+        userId = rawUserId.toInt();
+      } else if (rawUserId is String) {
+        userId = int.tryParse(rawUserId);
+      }
+      
+      // Handle BOTH formats from backend:
+      // 1. {type: "USER_CONNECTED", userId: X} or {type: "USER_DISCONNECTED", userId: X}
+      // 2. {type: "presence_update", userId: X, isOnline: true/false}
+      bool? isOnline;
+      if (data.containsKey('type')) {
+        final type = data['type'] as String?;
+        if (type == 'USER_CONNECTED') {
+          isOnline = true;
+        } else if (type == 'USER_DISCONNECTED') {
+          isOnline = false;
+        } else if (type == 'presence_update' && data.containsKey('isOnline')) {
+          isOnline = data['isOnline'] as bool?;
+        }
+      } else if (data.containsKey('isOnline')) {
+        isOnline = data['isOnline'] as bool?;
+      }
       
       if (userId != null && isOnline != null) {
         _chatStore?.setUserOnline(userId, isOnline);
         print('[ChatWebSocketService] 👤 User $userId now ${isOnline ? "🟢 ONLINE" : "⚫ OFFLINE"}');
+      } else {
+        print('[ChatWebSocketService] ⚠️ Could not parse presence: userId=$userId isOnline=$isOnline');
       }
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR in _onPresenceUpdate: $e');
@@ -1593,6 +1624,61 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] ✅ Subscribed to $topic - All users presence updates active');
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to broadcast presence: $e');
+    }
+  }
+  
+  /// ✅ NEW: Subscribe to user-specific presence queue (for initial status from backend)
+  void _subscribeToUserPresenceQueue() {
+    final topic = '/user/queue/presence';
+    if (_activeSubscriptions.contains(topic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to $topic');
+      return;
+    }
+
+    print('[ChatWebSocketService] 👤 SUBSCRIBING to user presence queue at $topic...');
+    
+    try {
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: topic,
+        callback: (frame) {
+          print('[ChatWebSocketService] 📥 USER PRESENCE QUEUE: ${frame.body}');
+          try {
+            _onPresenceUpdate(frame);  // Reuse same handler
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR processing user presence: $e');
+          }
+        },
+        headers: {'id': 'sub-user-presence-${_currentUserId}', 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[topic] = unsubscribeFn;
+      _activeSubscriptions.add(topic);
+      
+      print('[ChatWebSocketService] ✅ Subscribed to $topic - User presence queue active');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to user presence queue: $e');
+    }
+  }
+  
+  /// ✅ NEW: Request initial presence status from server
+  void _requestInitialPresence() {
+    if (!_isConnected || _currentUserId <= 0) {
+      print('[ChatWebSocketService] Cannot request initial presence: connected=$_isConnected userId=$_currentUserId');
+      return;
+    }
+
+    try {
+      print('[ChatWebSocketService] 📥 Requesting initial presence for user=$_currentUserId...');
+      _stompClient.send(
+        destination: '/app/presence.getInitial',
+        body: jsonEncode({
+          'userId': _currentUserId,
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+      print('[ChatWebSocketService] ✅ Initial presence request sent');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ Error requesting initial presence: $e');
     }
   }
 
