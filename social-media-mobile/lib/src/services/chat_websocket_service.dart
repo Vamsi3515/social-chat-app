@@ -856,29 +856,45 @@ class ChatWebSocketService {
   /// 4. User A's frontend receives this and marks messages as READ (double tick)
   void _handleReadReceipt(Map<String, dynamic> data) {
     try {
-      print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT RECEIVED 📖📖📖');
-      print('[ChatWebSocketService] 📖 Raw data: $data');
+      print('\n[ChatWebSocketService] 📖📖📖 READ_RECEIPT PROCESSING STARTED 📖📖📖');
+      print('[ChatWebSocketService] 📖 Raw data received: $data');
       
       final messageIds = data['messageIds'] as List?;
-      final fromUserId = data['fromUserId'] as int?;  // User who READ the messages
+      final fromUserId = data['fromUserId'];
+      
+      print('[ChatWebSocketService] 📖 Extracted values:');
+      print('[ChatWebSocketService]    ├─ messageIds raw: $messageIds (type: ${messageIds.runtimeType})');
+      print('[ChatWebSocketService]    ├─ fromUserId raw: $fromUserId (type: ${fromUserId.runtimeType})');
+      
+      // Parse fromUserId
+      int? parsedFromUserId;
+      if (fromUserId is int) {
+        parsedFromUserId = fromUserId;
+      } else if (fromUserId is double) {
+        parsedFromUserId = fromUserId.toInt();
+      } else if (fromUserId is String) {
+        parsedFromUserId = int.tryParse(fromUserId);
+      } else if (fromUserId is num) {
+        parsedFromUserId = (fromUserId as num).toInt();
+      }
       
       if (messageIds == null || messageIds.isEmpty) {
         print('[ChatWebSocketService] ⚠️ No message IDs in read receipt');
         return;
       }
       
-      if (fromUserId == null) {
-        print('[ChatWebSocketService] ⚠️ No fromUserId in read receipt');
+      if (parsedFromUserId == null) {
+        print('[ChatWebSocketService] ⚠️ Could not parse fromUserId: $fromUserId');
         return;
       }
       
       if (_chatStore == null) {
-        print('[ChatWebSocketService] ⚠️ ChatStore is null');
+        print('[ChatWebSocketService] ⚠️ ChatStore is null - cannot process');
         return;
       }
       
-      print('[ChatWebSocketService] 📖 Processing read receipt:');
-      print('[ChatWebSocketService]    ├─ fromUserId (reader): $fromUserId');
+      print('[ChatWebSocketService] 📖 Validated values:');
+      print('[ChatWebSocketService]    ├─ fromUserId (reader): $parsedFromUserId');
       print('[ChatWebSocketService]    ├─ currentUserId (sender): $_currentUserId');
       print('[ChatWebSocketService]    ├─ messageIds count: ${messageIds.length}');
       print('[ChatWebSocketService]    └─ messageIds: $messageIds');
@@ -897,21 +913,24 @@ class ChatWebSocketService {
       // We need to update messages in OUR conversation with that person
       // These messages are the ones WE SENT (senderId = currentUserId)
       print('[ChatWebSocketService] 📖 Calling markMessagesAsReadByRecipient with:');
-      print('[ChatWebSocketService]    ├─ otherUserId: $fromUserId');
-      print('[ChatWebSocketService]    └─ messageIds: $ids');
+      print('[ChatWebSocketService]    ├─ otherUserId: $parsedFromUserId');
+      print('[ChatWebSocketService]    ├─ messageIds: $ids');
+      print('[ChatWebSocketService]    └─ Will mark our sent messages as READ');
       
-      _chatStore!.markMessagesAsReadByRecipient(fromUserId, ids);
+      _chatStore!.markMessagesAsReadByRecipient(parsedFromUserId, ids);
       
       // Emit to SQLite persistence stream (write-behind cache)
       final readReceipt = ReadReceipt(
-        fromUserId: fromUserId,
+        fromUserId: parsedFromUserId,
         messageIds: ids,
       );
       _readReceiptController.add(readReceipt);
       
-      print('[ChatWebSocketService] ✅ Read receipt processed - messages should show double ticks');
+      print('[ChatWebSocketService] ✅ Read receipt processed successfully');
+      print('[ChatWebSocketService] ✅ Messages should show double ticks (✓✓) in UI');
+      print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT PROCESSING COMPLETE 📖📖📖\n');
     } catch (e, st) {
-      print('[ChatWebSocketService] ❌ Error processing read receipt: $e');
+      print('[ChatWebSocketService] ❌ EXCEPTION processing read receipt: $e');
       print('[ChatWebSocketService] ❌ Stack: $st');
     }
   }
@@ -1223,11 +1242,29 @@ class ChatWebSocketService {
   
   /// Send read receipt for messages
   void sendReadReceipt(int otherUserId, List<int> messageIds) {
-    if (!_isConnected || _currentUserId <= 0 || messageIds.isEmpty) {
+    if (!_isConnected) {
+      print('[ChatWebSocketService] ❌ Cannot send read receipt: not connected');
+      return;
+    }
+    
+    if (_currentUserId <= 0) {
+      print('[ChatWebSocketService] ❌ Cannot send read receipt: currentUserId invalid ($_currentUserId)');
+      return;
+    }
+    
+    if (messageIds.isEmpty) {
+      print('[ChatWebSocketService] ⚠️ No messageIds to send in read receipt');
       return;
     }
 
     try {
+      print('[ChatWebSocketService] 📤 SENDING READ RECEIPT');
+      print('[ChatWebSocketService]    ├─ destination: /app/chat.read');
+      print('[ChatWebSocketService]    ├─ from: $_currentUserId');
+      print('[ChatWebSocketService]    ├─ to: $otherUserId');
+      print('[ChatWebSocketService]    ├─ messageIds: $messageIds');
+      print('[ChatWebSocketService]    └─ count: ${messageIds.length}');
+      
       _stompClient.send(
         destination: '/app/chat.read',
         body: jsonEncode({
@@ -1236,9 +1273,10 @@ class ChatWebSocketService {
         }),
         headers: {'content-type': 'application/json'},
       );
-      print('[ChatWebSocketService] Read receipt sent: ${messageIds.length} messages');
+      print('[ChatWebSocketService] ✅ Read receipt sent to /app/chat.read: ${messageIds.length} messages');
+      print('[ChatWebSocketService] ⏳ Waiting for broadcast on /user/$otherUserId/queue/read-receipts...');
     } catch (e) {
-      print('[ChatWebSocketService] Error sending read receipt: $e');
+      print('[ChatWebSocketService] ❌ ERROR sending read receipt: $e');
     }
   }
 
@@ -1329,15 +1367,22 @@ class ChatWebSocketService {
     }
 
     print('[ChatWebSocketService] 📖 SUBSCRIBING to read receipts at $topic...');
+    print('[ChatWebSocketService]    ├─ userId: $_currentUserId');
+    print('[ChatWebSocketService]    ├─ client connected: $_isConnected');
+    print('[ChatWebSocketService]    └─ client ready: ${_stompClient != null}');
     
     try {
       // Store the unsubscribe function to prevent garbage collection
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
         callback: (frame) {
-          print('[ChatWebSocketService] 📖📖📖 READ RECEIPT RECEIVED 📖📖📖');
+          print('[ChatWebSocketService] 🚨🚨🚨 READ RECEIPT CALLBACK FIRED 🚨🚨🚨');
+          print('[ChatWebSocketService] Frame body length: ${frame.body?.length ?? 0}');
+          print('[ChatWebSocketService] Frame body preview: ${(frame.body ?? "").substring(0, min(100, (frame.body ?? "").length))}');
+          print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT_RECEIVED 📖📖📖');
           try {
             final data = jsonDecode(frame.body ?? '{}') as Map<String, dynamic>;
+            print('[ChatWebSocketService] ✅ Decoded read receipt data: $data');
             _handleReadReceipt(data);
           } catch (e) {
             print('[ChatWebSocketService] ❌ ERROR processing read receipt: $e');
@@ -1351,7 +1396,8 @@ class ChatWebSocketService {
       _activeSubscriptions.add(topic);
       
       print('[ChatWebSocketService] ✅ Subscribed to $topic - Read receipts active');
-      print('[ChatWebSocketService]    └─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    ├─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    └─ Waiting for read receipts on: /user/$_currentUserId/queue/read-receipts');
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to read receipts: $e');
     }
