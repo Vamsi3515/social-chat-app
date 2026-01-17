@@ -1672,6 +1672,7 @@ class ChatWebSocketService {
       '/user/queue/messages',
       '/user/queue/typing',
       '/user/queue/notifications',
+      '/user/queue/read-receipts',  // ✅ CRITICAL: Read receipt subscription for double ticks
       '/topic/calls.$_currentUserId',  // FIXED: Use the actual topic format
       '/user/queue/presence',  // Personal presence updates (own status)
       '/topic/presence',        // ✅ NEW: Broadcast presence updates (all users)
@@ -1697,6 +1698,8 @@ class ChatWebSocketService {
           _subscribeToTypingIndicators();
         } else if (subscription == '/user/queue/notifications') {
           _subscribeToNotifications();
+        } else if (subscription == '/user/queue/read-receipts') {
+          _subscribeToReadReceipts();  // ✅ CRITICAL: Re-subscribe to read receipts if missing
         } else if (subscription == '/topic/calls.$_currentUserId') {
           _subscribeToIncomingCalls();
         } else if (subscription == '/user/queue/presence') {
