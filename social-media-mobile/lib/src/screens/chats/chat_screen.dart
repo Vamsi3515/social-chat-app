@@ -34,7 +34,7 @@ class ChatDetailScreen extends StatefulWidget {
   State<ChatDetailScreen> createState() => _ChatDetailScreenState();
 }
 
-class _ChatDetailScreenState extends State<ChatDetailScreen> {
+class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBindingObserver {
   late Future<List<Message>> _messagesFuture;
   final TextEditingController _messageController = TextEditingController();
   final ScrollController _scrollController = ScrollController();
@@ -63,6 +63,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     super.initState();
     _webSocketService = ChatWebSocketService();
     _connectivityService = ConnectivityService();
+
+    // ✅ Register for app lifecycle events (pause/resume)
+    WidgetsBinding.instance.addObserver(this);
 
     // ✅ NEW: Listen to network connectivity changes
     _isNetworkOnline = _connectivityService.isOnline;
@@ -153,6 +156,40 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     WidgetsBinding.instance.addPostFrameCallback((_) {
       _webSocketService.addConnectionListener(_onWebSocketConnectionChanged);
     });
+  }
+
+  /// ✅ Handle app lifecycle changes - clear active chat when app goes to background
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    try {
+      final chatStore = Provider.of<ChatStore>(context, listen: false);
+      
+      if (state == AppLifecycleState.paused || state == AppLifecycleState.inactive || state == AppLifecycleState.hidden) {
+        // App is going to background - clear active chat so no auto read receipts
+        print('[ChatDetailScreen] 📱 App going to background - clearing active chat');
+        chatStore.clearActiveChat();
+      } else if (state == AppLifecycleState.resumed) {
+        // App is coming back to foreground - restore active chat
+        print('[ChatDetailScreen] 📱 App resumed - restoring active chat=${widget.conversation.userId}');
+        chatStore.setActiveChat(widget.conversation.userId);
+        
+        // Send read receipts for any messages that came in while backgrounded
+        final messages = chatStore.messagesForUser(widget.conversation.userId);
+        final unreadMessageIds = messages
+            .where((msg) => msg.senderId == widget.conversation.userId && !msg.isRead && msg.id != 0)
+            .map((msg) => msg.id)
+            .toList();
+        
+        if (unreadMessageIds.isNotEmpty) {
+          print('[ChatDetailScreen] 📖 Sending read receipts for ${unreadMessageIds.length} messages received while backgrounded');
+          chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId);
+          _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
+        }
+      }
+    } catch (e) {
+      print('[ChatDetailScreen] Lifecycle state change error: $e');
+    }
   }
 
   /// ✅ NEW: Called when WebSocket connection status changes
@@ -527,6 +564,9 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> {
     
     // ✅ NEW: Remove connectivity listener
     _connectivityService.removeListener(_onConnectivityChanged);
+    
+    // ✅ Remove lifecycle observer
+    WidgetsBinding.instance.removeObserver(this);
     
     // Clear active chat marker
     try {

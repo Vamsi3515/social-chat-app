@@ -38,12 +38,14 @@ class ChatStore extends ChangeNotifier {
   void setActiveChat(int otherUserId) {
     activeChatUserId = otherUserId;
     _activeSinceByUser[otherUserId] = DateTime.now().toUtc();
+    print('[ChatStore] 📖 setActiveChat: activeChatUserId=$otherUserId');
     notifyListeners();
   }
 
   /// Clear the active chat marker for the current UI.
   void clearActiveChat() {
     if (activeChatUserId != null) {
+      print('[ChatStore] 📖 clearActiveChat: was=$activeChatUserId, now=null');
       _activeSinceByUser.remove(activeChatUserId);
       activeChatUserId = null;
       notifyListeners();
