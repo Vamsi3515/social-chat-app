@@ -1369,10 +1369,19 @@ class ChatWebSocketService {
     print('[ChatWebSocketService] 📖 SUBSCRIBING to read receipts at $topic...');
     print('[ChatWebSocketService]    ├─ userId: $_currentUserId');
     print('[ChatWebSocketService]    ├─ client connected: $_isConnected');
-    print('[ChatWebSocketService]    └─ client ready: ${_stompClient != null}');
+    print('[ChatWebSocketService]    ├─ client ready: ${_stompClient != null}');
+    print('[ChatWebSocketService]    └─ Attempting to subscribe NOW...');
+    
+    if (!_isConnected || _stompClient == null) {
+      print('[ChatWebSocketService] ❌ CANNOT SUBSCRIBE: Client not connected or null!');
+      print('[ChatWebSocketService]    ├─ _isConnected: $_isConnected');
+      print('[ChatWebSocketService]    └─ _stompClient: ${_stompClient != null}');
+      return;
+    }
     
     try {
       // Store the unsubscribe function to prevent garbage collection
+      print('[ChatWebSocketService] ➡️ Calling _stompClient.subscribe() for $topic');
       final unsubscribeFn = _stompClient.subscribe(
         destination: topic,
         callback: (frame) {
@@ -1390,6 +1399,7 @@ class ChatWebSocketService {
         },
         headers: {'id': 'sub-read-receipts-${_currentUserId}', 'ack': 'auto'},
       );
+      print('[ChatWebSocketService] ✅ Subscribe() returned: ${unsubscribeFn != null}');
       
       // Store handler to prevent GC
       _subscriptionHandlers[topic] = unsubscribeFn;
@@ -1397,9 +1407,11 @@ class ChatWebSocketService {
       
       print('[ChatWebSocketService] ✅ Subscribed to $topic - Read receipts active');
       print('[ChatWebSocketService]    ├─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    ├─ Added to _activeSubscriptions: ${_activeSubscriptions.contains(topic)}');
       print('[ChatWebSocketService]    └─ Waiting for read receipts on: /user/$_currentUserId/queue/read-receipts');
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to read receipts: $e');
+      print('[ChatWebSocketService]    └─ Stack trace: ${e}');
     }
   }
 
