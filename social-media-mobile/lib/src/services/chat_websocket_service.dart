@@ -857,7 +857,7 @@ class ChatWebSocketService {
   void _handleReadReceipt(Map<String, dynamic> data) {
     try {
       print('[ChatWebSocketService] 📖📖📖 READ_RECEIPT RECEIVED 📖📖📖');
-      print('[ChatWebSocketService] 📖 Data: $data');
+      print('[ChatWebSocketService] 📖 Raw data: $data');
       
       final messageIds = data['messageIds'] as List?;
       final fromUserId = data['fromUserId'] as int?;  // User who READ the messages
@@ -880,14 +880,26 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] 📖 Processing read receipt:');
       print('[ChatWebSocketService]    ├─ fromUserId (reader): $fromUserId');
       print('[ChatWebSocketService]    ├─ currentUserId (sender): $_currentUserId');
+      print('[ChatWebSocketService]    ├─ messageIds count: ${messageIds.length}');
       print('[ChatWebSocketService]    └─ messageIds: $messageIds');
       
       // Convert messageIds to List<int>
-      final ids = messageIds.map((e) => (e as num).toInt()).toList();
+      final ids = messageIds.map((e) {
+        if (e is int) return e;
+        if (e is double) return e.toInt();
+        if (e is String) return int.tryParse(e) ?? 0;
+        return (e as num).toInt();
+      }).toList();
+      
+      print('[ChatWebSocketService] 📖 Converted message IDs: $ids');
       
       // The fromUserId is the person who READ the messages
       // We need to update messages in OUR conversation with that person
       // These messages are the ones WE SENT (senderId = currentUserId)
+      print('[ChatWebSocketService] 📖 Calling markMessagesAsReadByRecipient with:');
+      print('[ChatWebSocketService]    ├─ otherUserId: $fromUserId');
+      print('[ChatWebSocketService]    └─ messageIds: $ids');
+      
       _chatStore!.markMessagesAsReadByRecipient(fromUserId, ids);
       
       // Emit to SQLite persistence stream (write-behind cache)

@@ -446,14 +446,33 @@ class ChatStore extends ChangeNotifier {
       return;
     }
     
+    print('[CHATSTORE] 🔍 DEBUG: Attempting to mark messages as read');
+    print('[CHATSTORE]    ├─ otherUserId: $otherUserId');
+    print('[CHATSTORE]    ├─ currentUserId: $_currentUserId');
+    print('[CHATSTORE]    ├─ Incoming message IDs to mark: $messageIds');
+    print('[CHATSTORE]    ├─ Total messages available: ${messages.length}');
+    
+    // Print all available message IDs for debugging
+    final availableIds = messages.map((m) => 'id=${m.id} senderId=${m.senderId} status=${m.status}').join(', ');
+    print('[CHATSTORE]    └─ Available messages: [$availableIds]');
+    
     final now = DateTime.now().toUtc();
     final idsSet = Set<int>.from(messageIds);
     bool changed = false;
     int markedCount = 0;
     
     final newList = messages.map((m) {
+      // Check all conditions separately for debugging
+      final idMatches = idsSet.contains(m.id);
+      final sentByUs = m.senderId == _currentUserId;
+      final notAlreadyRead = m.status != MessageStatus.read;
+      
+      if (idMatches) {
+        print('[CHATSTORE]    • Found message id=${m.id}: sentByUs=$sentByUs, notAlreadyRead=$notAlreadyRead');
+      }
+      
       // Mark if: message ID matches AND it was sent BY US (we are the sender)
-      if (idsSet.contains(m.id) && m.senderId == _currentUserId && m.status != MessageStatus.read) {
+      if (idMatches && sentByUs && notAlreadyRead) {
         changed = true;
         markedCount++;
         print('[CHATSTORE] ✅✅ Marking as READ (double tick): id=${m.id}, content="${m.content.substring(0, m.content.length > 20 ? 20 : m.content.length)}..."');
@@ -472,7 +491,13 @@ class ChatStore extends ChangeNotifier {
       print('[CHATSTORE] 📖📖 Read receipt applied: $markedCount messages now show double ticks');
       notifyListeners();
     } else {
-      print('[CHATSTORE] ⚠️ No messages were updated by read receipt');
+      print('[CHATSTORE] ⚠️ No messages were updated by read receipt - checking why:');
+      for (final id in messageIds) {
+        final found = messages.any((m) => m.id == id);
+        final msgWithId = messages.where((m) => m.id == id).firstOrNull;
+        final sentByUs = msgWithId?.senderId == _currentUserId;
+        print('[CHATSTORE]    ├─ ID=$id found=$found sentByUs=$sentByUs');
+      }
     }
   }
 

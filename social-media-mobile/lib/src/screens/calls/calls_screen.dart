@@ -36,21 +36,24 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     // Listen for call state changes to refresh when call ends
     CallStateManager().addListener(_onCallStateChanged);
     // Start auto-refresh timer to keep call history fresh
-    _startAutoRefresh();
+    // ❌ DISABLED: This was causing excessive fetching every 5 seconds
+    // _startAutoRefresh();
     // Listen for incoming call updates via WebSocket
     _listenForCallUpdates();
   }
 
   /// Start periodic auto-refresh of call history (every 5 seconds)
+  /// ❌ DISABLED: Causing performance issues with constant fetching
   void _startAutoRefresh() {
-    _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-      if (mounted) {
-        print('[CallsScreen] 🔄 Auto-refreshing call history');
-        setState(() {
-          _futureCalls = CallApi.fetchCallHistory();
-        });
-      }
-    });
+    // Disabled - was fetching every 5 seconds
+    // _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
+    //   if (mounted) {
+    //     print('[CallsScreen] 🔄 Auto-refreshing call history');
+    //     setState(() {
+    //       _futureCalls = CallApi.fetchCallHistory();
+    //     });
+    //   }
+    // });
   }
 
   /// Listen for call updates via WebSocket/notifications
