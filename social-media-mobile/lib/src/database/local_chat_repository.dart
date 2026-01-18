@@ -10,6 +10,7 @@ class SQLiteMessage {
   final int receiverId;
   final String content;
   final int createdAt;
+  final int? readAt;  // ✅ NEW: Read timestamp (null if not read)
   final String status; // SENDING, SENT, DELIVERED, READ
 
   SQLiteMessage({
@@ -20,6 +21,7 @@ class SQLiteMessage {
     required this.receiverId,
     required this.content,
     required this.createdAt,
+    this.readAt,  // ✅ NEW
     required this.status,
   });
 
@@ -185,6 +187,7 @@ class LocalChatRepository {
                 receiverId: map['receiver_id'] as int,
                 content: map['content'] as String,
                 createdAt: map['created_at'] as int,
+                readAt: map['read_at'] as int?,  // ✅ NEW: Load actual readAt timestamp
                 status: map['status'] as String,
               ))
           .toList();

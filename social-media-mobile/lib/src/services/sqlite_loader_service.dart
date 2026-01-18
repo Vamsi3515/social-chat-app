@@ -56,10 +56,10 @@ class SQLiteLoaderService {
             status: _stringToMessageStatus(sqliteMsg.status),
             createdAt:
                 DateTime.fromMillisecondsSinceEpoch(sqliteMsg.createdAt),
-            isRead: sqliteMsg.status == 'READ',
-            readAt: sqliteMsg.status == 'READ'
-                ? DateTime.fromMillisecondsSinceEpoch(sqliteMsg.createdAt)
-                : null,
+            isRead: sqliteMsg.readAt != null,  // ✅ FIXED: Check actual readAt, not status
+            readAt: sqliteMsg.readAt != null
+                ? DateTime.fromMillisecondsSinceEpoch(sqliteMsg.readAt!)
+                : null,  // ✅ FIXED: Use actual readAt timestamp from database
           );
         }).toList();
 
@@ -72,9 +72,16 @@ class SQLiteLoaderService {
           int sentCount = apiMessages.where((m) => m.senderId == currentUserId).length;
           int receivedCount = apiMessages.length - sentCount;
           
+          // ✅ NEW: Count unread messages for badge
+          int unreadCount = apiMessages.where((m) => 
+            m.senderId != currentUserId &&  // Messages from other user
+            m.readAt == null                // Not read by me
+          ).length;
+          
           print('[SQLITE_LOADER]    ├─ Conv with user=$otherUserId: ${apiMessages.length} messages');
           print('[SQLITE_LOADER]    │  ├─ Sent (senderId=$currentUserId): $sentCount messages');
-          print('[SQLITE_LOADER]    │  └─ Received (senderId=$otherUserId): $receivedCount messages');
+          print('[SQLITE_LOADER]    │  ├─ Received (senderId=$otherUserId): $receivedCount messages');
+          print('[SQLITE_LOADER]    │  └─ Unread: $unreadCount ← BADGE');
           
           chatStore.loadConversationFromSQLite(otherUserId, apiMessages);
         }

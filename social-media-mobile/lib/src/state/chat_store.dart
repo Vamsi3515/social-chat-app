@@ -516,13 +516,28 @@ class ChatStore extends ChangeNotifier {
   /// Return unread count for a conversation for the current user
   int unreadCountForConversation(int otherUserId, [int? currentUserId]) {
     final effCurrentUserId = currentUserId ?? _currentUserId;
-    if (effCurrentUserId == null) return 0;
+    if (effCurrentUserId == null) {
+      print('[CHATSTORE] ⚠️ currentUserId is null in unreadCountForConversation');
+      return 0;
+    }
     final msgs = _messagesByUser[otherUserId];
-    if (msgs == null || msgs.isEmpty) return 0;
-    // Unread is derived only from message state: recipient is current user and readAt==null
-    return msgs
-        .where((m) => m.recipientId == effCurrentUserId && m.readAt == null)
-        .length;
+    if (msgs == null || msgs.isEmpty) {
+      print('[CHATSTORE] 📊 BADGE DEBUG: No messages for userId=$otherUserId');
+      return 0;
+    }
+    // ✅ FIXED: Count messages FROM other user that I haven't read
+    // (Not recipientId == me, because that counts my sent messages too)
+    final unreadMsgs = msgs
+        .where((m) => m.senderId != effCurrentUserId && m.readAt == null)
+        .toList();
+    
+    if (unreadMsgs.isNotEmpty) {
+      print('[CHATSTORE] 📊 BADGE: userId=$otherUserId unread=${unreadMsgs.length}');
+      for (final m in unreadMsgs.take(3)) {
+        print('[CHATSTORE]    • id=${m.id} from=${m.senderId} readAt=${m.readAt}');
+      }
+    }
+    return unreadMsgs.length;
   }
 
   /// Set user online/offline status
