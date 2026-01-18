@@ -18,13 +18,15 @@ public class PresenceService {
     public void markOnline(Long userId, String sessionId) {
         if (userId == null) return;
         presenceMap.put(userId, sessionId);
+        System.out.println("[PRESENCE] 🟢🟢🟢 ONLINE userId=" + userId + " sessionId=" + sessionId);
+        System.out.println("[PRESENCE]    └─ Total online users: " + presenceMap.size() + " → " + presenceMap.keySet());
         // Broadcast USER_CONNECTED
         try {
             java.util.Map<String, Object> payload = new java.util.HashMap<>();
             payload.put("type", "USER_CONNECTED");
             payload.put("userId", userId);
             messagingTemplate.convertAndSend("/topic/presence", payload);
-            System.out.println("[PRESENCE] ONLINE userId=" + userId);
+            System.out.println("[PRESENCE] ✅ Broadcast USER_CONNECTED for userId=" + userId);
         } catch (Exception e) {
             System.out.println("[PRESENCE] Failed to broadcast USER_CONNECTED: " + e.getMessage());
         }
@@ -50,5 +52,69 @@ public class PresenceService {
 
     public boolean isOnline(Long userId) {
         return presenceMap.containsKey(userId);
+    }
+    
+    /**
+     * Get all currently online user IDs
+     */
+    public java.util.Set<Long> getOnlineUserIds() {
+        return presenceMap.keySet();
+    }
+    
+    /**
+     * Send current online users to a specific user (for initial sync)
+     */
+    public void sendOnlineUsersTo(Long userId) {
+        if (userId == null) return;
+        
+        try {
+            java.util.Set<Long> onlineUsers = presenceMap.keySet();
+            System.out.println("[PRESENCE] 📤📤📤 sendOnlineUsersTo called for userId=" + userId);
+            System.out.println("[PRESENCE]    ├─ Online users count: " + onlineUsers.size());
+            System.out.println("[PRESENCE]    └─ Online user IDs: " + onlineUsers);
+            
+            int sentCount = 0;
+            for (Long onlineUserId : onlineUsers) {
+                if (!onlineUserId.equals(userId)) {  // Don't send user their own status
+                    java.util.Map<String, Object> payload = new java.util.HashMap<>();
+                    payload.put("type", "USER_CONNECTED");
+                    payload.put("userId", onlineUserId);
+                    
+                    System.out.println("[PRESENCE]    Sending USER_CONNECTED for " + onlineUserId + " to /user/" + userId + "/queue/presence");
+                    messagingTemplate.convertAndSendToUser(
+                        userId.toString(),
+                        "/queue/presence",
+                        payload
+                    );
+                    sentCount++;
+                }
+            }
+            
+            System.out.println("[PRESENCE] ✅✅✅ Sent " + sentCount + " initial presence updates to userId=" + userId);
+        } catch (Exception e) {
+            System.out.println("[PRESENCE] ❌ Error sending initial presence: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Mark user online WITHOUT broadcasting (used by PresenceController to avoid double broadcast)
+     * The controller will handle the broadcast separately
+     */
+    public void markOnlineFromController(Long userId) {
+        if (userId == null) return;
+        presenceMap.put(userId, "controller-" + System.currentTimeMillis());
+        System.out.println("[PRESENCE] 🟢 ONLINE (from controller) userId=" + userId);
+        System.out.println("[PRESENCE]    └─ Total online users: " + presenceMap.size() + " → " + presenceMap.keySet());
+    }
+    
+    /**
+     * Mark user offline WITHOUT broadcasting (used by PresenceController to avoid double broadcast)
+     */
+    public void markOfflineFromController(Long userId) {
+        if (userId == null) return;
+        presenceMap.remove(userId);
+        System.out.println("[PRESENCE] ⚫ OFFLINE (from controller) userId=" + userId);
+        System.out.println("[PRESENCE]    └─ Total online users: " + presenceMap.size() + " → " + presenceMap.keySet());
     }
 }

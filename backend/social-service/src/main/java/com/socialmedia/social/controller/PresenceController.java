@@ -1,5 +1,6 @@
 package com.socialmedia.social.controller;
 
+import com.socialmedia.social.service.PresenceService;
 import org.springframework.messaging.handler.annotation.MessageMapping;
 import org.springframework.messaging.handler.annotation.Payload;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
@@ -20,6 +21,7 @@ import java.util.Map;
 public class PresenceController {
     
     private final SimpMessagingTemplate messagingTemplate;
+    private final PresenceService presenceService;
     
     /**
      * Handle presence update from client
@@ -38,6 +40,18 @@ public class PresenceController {
             
             System.out.println("[PresenceController] Presence update from user=" + userId + " isOnline=" + isOnline);
             
+            // ✅ CRITICAL FIX: Only add to presenceMap, never remove via controller!
+            // Removing should ONLY happen when WebSocket session disconnects.
+            // If we remove on isOnline=false, users appear offline even when their WS is still connected.
+            if (isOnline != null && isOnline) {
+                presenceService.markOnlineFromController(userId);
+                System.out.println("[PresenceController] ✅ User " + userId + " added to presenceMap");
+            } else if (isOnline != null && !isOnline) {
+                // DON'T remove from presenceMap! Just broadcast the status update.
+                // The presenceMap should only be cleared when WebSocket disconnects.
+                System.out.println("[PresenceController] ⚠️ User " + userId + " sent isOnline=false, but NOT removing from presenceMap (WS still connected)");
+            }
+            
             // Create presence notification
             Map<String, Object> notification = new HashMap<>();
             notification.put("type", "presence_update");
@@ -53,6 +67,28 @@ public class PresenceController {
             
         } catch (Exception e) {
             System.out.println("[PresenceController] ❌ Error handling presence update: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+    
+    /**
+     * Handle request for initial presence status
+     * Client calls this AFTER subscribing to get current online users
+     * 
+     * Receives: {userId}
+     * Sends: USER_CONNECTED for each online user to /user/{userId}/queue/presence
+     */
+    @MessageMapping("/presence.getInitial")
+    public void handleGetInitialPresence(@Payload Map<String, Object> payload) {
+        try {
+            final Long userId = Long.parseLong(payload.get("userId").toString());
+            System.out.println("[PresenceController] Initial presence request from user=" + userId);
+            
+            // Send all currently online users to this user
+            presenceService.sendOnlineUsersTo(userId);
+            
+        } catch (Exception e) {
+            System.out.println("[PresenceController] ❌ Error handling initial presence request: " + e.getMessage());
             e.printStackTrace();
         }
     }
