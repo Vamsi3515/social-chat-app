@@ -1371,27 +1371,11 @@ class ChatWebSocketService {
     }
   }
 
-  /// ✅ NEW: Send logout notification to remove user from backend presenceMap
-  /// This properly cleans up presence state on logout
-  void notifyLogout() {
-    if (!_isConnected || _currentUserId <= 0) {
-      print('[ChatWebSocketService] Cannot send logout: connected=$_isConnected userId=$_currentUserId');
-      return;
-    }
-
-    try {
-      print('[ChatWebSocketService] 🔴 Notifying backend of logout for userId=$_currentUserId');
-      _stompClient.send(
-        destination: '/app/presence.logout',
-        body: jsonEncode({
-          'userId': _currentUserId,
-        }),
-        headers: {'content-type': 'application/json'},
-      );
-      print('[ChatWebSocketService] ✅ Logout notification sent - user removed from presenceMap');
-    } catch (e) {
-      print('[ChatWebSocketService] Error sending logout notification: $e');
-    }
+  /// ✅ PUBLIC: Request initial presence - get list of currently online users
+  /// Call this after login to populate initial online status for all contacts
+  void requestInitialPresence() {
+    print('[ChatWebSocketService] 📡 PUBLIC requestInitialPresence called - requesting who is online...');
+    _requestInitialPresence();
   }
 
   /// ✅ NEW: Subscribe to presence updates (Phase 2)

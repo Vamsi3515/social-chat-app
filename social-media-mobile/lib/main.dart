@@ -124,11 +124,15 @@ Future<void> main() async {
           final wsService = ChatWebSocketService();
           await wsService.connect(token, userId);
           print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
+          print('[MAIN]    ├─ _notifyPresenceUpdate(true) already sent during connect');
+          print('[MAIN]    ├─ _requestInitialPresence() scheduled for 500ms');
+          print('[MAIN]    └─ Subscribe to presence updates active');
           
-          // ✅ Presence broadcast already sent by _notifyPresenceUpdate(true) in connect callback
-          // ✅ Just need to update local ChatStore online status so UI shows immediately
+          // ✅ Step 1: Update local ChatStore online status immediately so UI shows right away
+          print('[MAIN] 📡 Updating local ChatStore - marking yourself as ONLINE...');
           chatStore.setUserOnline(userId, true);
-          print('[MAIN] 📡 Updated local ChatStore online status');
+          print('[MAIN] ✅ Your online status is now visible in the app (locally)');
+          print('[MAIN]    └─ Other users\' statuses will appear within 500ms');
           
           // Initialize SQLite persistence (write-behind cache for messages/conversations)
           try {

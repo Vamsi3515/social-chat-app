@@ -92,28 +92,4 @@ public class PresenceController {
             e.printStackTrace();
         }
     }
-
-    /**
-     * ✅ NEW: Handle user logout - removes user from presenceMap
-     * Called when user logs out to properly clean up presence state
-     * 
-     * Receives: {userId}
-     * Broadcasts: USER_DISCONNECTED notification to /topic/presence
-     */
-    @MessageMapping("/presence.logout")
-    public void handleLogout(@Payload Map<String, Object> payload) {
-        try {
-            final Long userId = Long.parseLong(payload.get("userId").toString());
-            System.out.println("[PresenceController] 🔴 LOGOUT request from user=" + userId);
-            
-            // Remove from presenceMap and broadcast USER_DISCONNECTED
-            presenceService.markOffline(userId, null);
-            
-            System.out.println("[PresenceController] ✅ User " + userId + " removed from presenceMap");
-            
-        } catch (Exception e) {
-            System.out.println("[PresenceController] ❌ Error handling logout: " + e.getMessage());
-            e.printStackTrace();
-        }
-    }
 }
