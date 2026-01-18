@@ -523,6 +523,8 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
                             final otherId = conv.userId;
                             final unread = chatStore.unreadCountForConversation(otherId);
                             final online = chatStore.isUserOnline(otherId);
+                            // Debug: Log online status for each conversation
+                            print('[ChatsScreen] 🔍 Consumer rebuild: userId=$otherId online=$online');
                             final msgs = chatStore.messagesForUser(otherId);
                             final lastMsg = msgs.isNotEmpty ? msgs.last : null;
                             final lastPreview = lastMsg?.content ?? conv.lastMessagePreview;

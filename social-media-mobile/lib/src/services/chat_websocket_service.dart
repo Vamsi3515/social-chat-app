@@ -304,9 +304,11 @@ class ChatWebSocketService {
     _notifyPresenceUpdate(true);
     
     // ✅ Request initial presence status (who is already online)
-    // Add small delay to ensure subscriptions are ready
-    Future.delayed(const Duration(milliseconds: 500), () {
-      print('[ChatWebSocketService] ⏰ Delayed initial presence request starting...');
+    // CRITICAL: Increase delay to 1500ms to ensure subscription is fully active
+    // STOMP subscriptions are asynchronous and 500ms was too short
+    Future.delayed(const Duration(milliseconds: 1500), () {
+      print('[ChatWebSocketService] ⏰ Delayed initial presence request starting (after 1500ms)...');
+      print('[ChatWebSocketService]    └─ Active subscriptions: ${_activeSubscriptions.toList()}');
       _requestInitialPresence();
     });
   }
@@ -1379,6 +1381,7 @@ class ChatWebSocketService {
     }
 
     print('[ChatWebSocketService] 👤 SUBSCRIBING to presence updates at $topic...');
+    print('[ChatWebSocketService]    └─ Timestamp: ${DateTime.now().toIso8601String()}');
     
     try {
       // Store the unsubscribe function to prevent garbage collection
@@ -1387,6 +1390,7 @@ class ChatWebSocketService {
         callback: (frame) {
           print('[ChatWebSocketService] 👤👤👤 PRESENCE UPDATE RECEIVED on /user/queue/presence 👤👤👤');
           print('[ChatWebSocketService]    └─ Raw body: ${frame.body}');
+          print('[ChatWebSocketService]    └─ Timestamp: ${DateTime.now().toIso8601String()}');
           try {
             _onPresenceUpdate(frame);
           } catch (e) {
@@ -1401,9 +1405,48 @@ class ChatWebSocketService {
       _activeSubscriptions.add(topic);
       
       print('[ChatWebSocketService] ✅ Subscribed to $topic - Presence updates active');
-      print('[ChatWebSocketService]    └─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    ├─ Handler stored: ${unsubscribeFn != null}');
+      print('[ChatWebSocketService]    └─ Timestamp: ${DateTime.now().toIso8601String()}');
+      
+      // ✅ CRITICAL FIX: Also subscribe to explicit user destination as backup
+      // stomp_dart_client sometimes doesn't route /user/queue/* correctly
+      _subscribeToExplicitPresenceDestination();
     } catch (e) {
       print('[ChatWebSocketService] ❌ ERROR SUBSCRIBING to presence: $e');
+    }
+  }
+  
+  /// ✅ CRITICAL: Subscribe to explicit presence destination as backup
+  /// stomp_dart_client has issues with /user/queue/* routing
+  void _subscribeToExplicitPresenceDestination() {
+    final explicitTopic = '/user/$_currentUserId/queue/presence';
+    if (_activeSubscriptions.contains(explicitTopic)) {
+      print('[ChatWebSocketService] ⚠️ Already subscribed to $explicitTopic');
+      return;
+    }
+    
+    print('[ChatWebSocketService] 👤 SUBSCRIBING to EXPLICIT PRESENCE DESTINATION: $explicitTopic');
+    
+    try {
+      final unsubscribeFn = _stompClient.subscribe(
+        destination: explicitTopic,
+        callback: (frame) {
+          print('[ChatWebSocketService] 👤👤👤 EXPLICIT PRESENCE UPDATE RECEIVED on $explicitTopic 👤👤👤');
+          print('[ChatWebSocketService]    └─ Raw body: ${frame.body}');
+          try {
+            _onPresenceUpdate(frame);
+          } catch (e) {
+            print('[ChatWebSocketService] ❌ ERROR processing explicit presence: $e');
+          }
+        },
+        headers: {'id': 'sub-explicit-presence-$_currentUserId-${DateTime.now().millisecondsSinceEpoch}', 'ack': 'auto'},
+      );
+      
+      _subscriptionHandlers[explicitTopic] = unsubscribeFn;
+      _activeSubscriptions.add(explicitTopic);
+      print('[ChatWebSocketService] ✅ Explicit presence destination subscription registered');
+    } catch (e) {
+      print('[ChatWebSocketService] ❌ ERROR subscribing to explicit presence: $e');
     }
   }
 
@@ -1442,6 +1485,8 @@ class ChatWebSocketService {
       }
       
       if (userId != null && isOnline != null) {
+        print('[ChatWebSocketService] 👤 Calling _chatStore?.setUserOnline($userId, $isOnline)');
+        print('[ChatWebSocketService]    └─ _chatStore is null? ${_chatStore == null}');
         _chatStore?.setUserOnline(userId, isOnline);
         print('[ChatWebSocketService] 👤 User $userId now ${isOnline ? "🟢 ONLINE" : "⚫ OFFLINE"}');
       } else {
@@ -1668,9 +1713,23 @@ class ChatWebSocketService {
   /// ✅ NEW: Request initial presence status from server
   void _requestInitialPresence() {
     print('[ChatWebSocketService] 🔍 _requestInitialPresence called - connected=$_isConnected userId=$_currentUserId');
+    print('[ChatWebSocketService]    └─ /user/queue/presence subscription active? ${_activeSubscriptions.contains('/user/queue/presence')}');
     
     if (!_isConnected || _currentUserId <= 0) {
       print('[ChatWebSocketService] ❌ Cannot request initial presence: connected=$_isConnected userId=$_currentUserId');
+      return;
+    }
+    
+    // CRITICAL: Verify the presence subscription is active before requesting
+    if (!_activeSubscriptions.contains('/user/queue/presence')) {
+      print('[ChatWebSocketService] ⚠️⚠️⚠️ WARNING: /user/queue/presence NOT in activeSubscriptions!');
+      print('[ChatWebSocketService]    └─ Active subs: $_activeSubscriptions');
+      // Try subscribing again and retry after a delay
+      _subscribeToPresenceUpdates();
+      Future.delayed(const Duration(milliseconds: 500), () {
+        print('[ChatWebSocketService] 🔄 Retrying initial presence after re-subscription...');
+        _requestInitialPresence();
+      });
       return;
     }
 

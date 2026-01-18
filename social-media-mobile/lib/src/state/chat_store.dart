@@ -527,15 +527,21 @@ class ChatStore extends ChangeNotifier {
 
   /// Set user online/offline status
   void setUserOnline(int userId, bool isOnline) {
+    print('[CHATSTORE] 🟢 setUserOnline CALLED: userId=$userId isOnline=$isOnline');
     final prev = _onlineStatus[userId];
+    print('[CHATSTORE]    ├─ Previous status: ${prev ?? "not set"}');
     _onlineStatus[userId] = isOnline;
     if (prev != isOnline) {
       if (isOnline) {
-        print('[PRESENCE] userId=$userId ONLINE');
+        print('[CHATSTORE] ✅ userId=$userId changed to ONLINE');
       } else {
-        print('[PRESENCE] userId=$userId OFFLINE');
+        print('[CHATSTORE] ⚫ userId=$userId changed to OFFLINE');
       }
+      print('[CHATSTORE]    └─ Calling notifyListeners()...');
       notifyListeners();
+      print('[CHATSTORE]    └─ notifyListeners() COMPLETE');
+    } else {
+      print('[CHATSTORE]    └─ Status unchanged, NOT calling notifyListeners()');
     }
   }
 
