@@ -1215,6 +1215,41 @@ class ApiService {
     }
   }
 
+  /// Get unread message count for a specific conversation from server
+  /// Used as fallback when local data is not available
+  static Future<int> getUnreadCountForConversation(int otherUserId) async {
+    final token = await getToken();
+    if (token == null) throw Exception('Not authenticated');
+
+    try {
+      final response = await http.get(
+        Uri.parse('$baseUrl/social/messages/conversation/$otherUserId/unread-count'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+
+      if (response.statusCode == 200) {
+        final data = json.decode(response.body);
+        // Handle both direct int and wrapped response
+        if (data is int) {
+          return data;
+        }
+        if (data is Map && data.containsKey('count')) {
+          return data['count'] as int? ?? 0;
+        }
+        if (data is Map && data.containsKey('unreadCount')) {
+          return data['unreadCount'] as int? ?? 0;
+        }
+        return 0;
+      } else {
+        print('[API] Failed to get unread count: ${response.statusCode}');
+        return 0;
+      }
+    } catch (e) {
+      print('[API] Error getting unread count: $e');
+      return 0;
+    }
+  }
+
   static Future<Map<String, dynamic>> sendMessage(int recipientId, String content, {String? mediaUrl}) async {
     final token = await getToken();
     if (token == null) throw Exception('Not authenticated');

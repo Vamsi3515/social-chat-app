@@ -4,6 +4,7 @@ import 'package:provider/provider.dart' as provider;
 import '../../theme/theme_provider.dart';
 import '../../theme/app_theme.dart';
 import '../../services/api_service.dart';
+import '../../services/chat_websocket_service.dart';  // ✅ For sending offline status
 import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
 import '../../state/chat_store.dart';
@@ -28,11 +29,35 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
       final messenger = ScaffoldMessenger.of(context);
       final appNotifier = ref.read(appStateProvider.notifier);
       try {
+        // ✅ Step 1: Notify backend of logout to remove from presenceMap
+        print('[LOGOUT] 🔴 Step 1: Notifying backend of logout...');
+        try {
+          final wsService = ChatWebSocketService();
+          wsService.notifyLogout();  // Send /app/presence.logout
+          print('[LOGOUT] ✅ Logout notification sent to backend');
+        } catch (e) {
+          print('[LOGOUT] ⚠️  Failed to notify logout (non-blocking): $e');
+        }
+        
+        // ✅ Step 2: Disconnect WebSocket to prevent stale presence data
+        print('[LOGOUT] 🔴 Step 2: Disconnecting WebSocket...');
+        try {
+          final wsService = ChatWebSocketService();
+          await wsService.disconnect();
+          print('[LOGOUT] ✅ WebSocket disconnected - no more presence updates will be received');
+        } catch (e) {
+          print('[LOGOUT] ⚠️  Failed to disconnect WebSocket: $e');
+        }
+        
+        // ✅ Step 3: Logout from API
+        print('[LOGOUT] 🔴 Step 3: Logging out from API...');
         await ApiService.logout();
-        // Clear all cached state to prevent cross-user data leaks
+        
+        // ✅ Step 4: Clear all cached state to prevent cross-user data leaks
+        print('[LOGOUT] 🔴 Step 4: Clearing local state...');
         ref.read(postProvider.notifier).clearPosts();
         provider.Provider.of<ChatStore>(context, listen: false).clear();
-        print('[LOGOUT] Session cleared, providers and chat store reset');
+        print('[LOGOUT] ✅ Session cleared, providers and chat store reset');
         messenger.showSnackBar(const SnackBar(content: Text('Logged out')));
       } catch (e) {
         print('[LOGOUT] Error during logout: $e');

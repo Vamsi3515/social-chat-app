@@ -304,10 +304,9 @@ class ChatWebSocketService {
     _notifyPresenceUpdate(true);
     
     // ✅ Request initial presence status (who is already online)
-    // CRITICAL: Increase delay to 1500ms to ensure subscription is fully active
-    // STOMP subscriptions are asynchronous and 500ms was too short
-    Future.delayed(const Duration(milliseconds: 1500), () {
-      print('[ChatWebSocketService] ⏰ Delayed initial presence request starting (after 1500ms)...');
+    // CRITICAL: Reduce delay to 500ms for faster UI updates - users should see online status immediately
+    Future.delayed(const Duration(milliseconds: 500), () {
+      print('[ChatWebSocketService] ⏰ Initial presence request starting (after 500ms)...');
       print('[ChatWebSocketService]    └─ Active subscriptions: ${_activeSubscriptions.toList()}');
       _requestInitialPresence();
     });
@@ -1369,6 +1368,29 @@ class ChatWebSocketService {
       print('[ChatWebSocketService] 📍 Presence updated: $status');
     } catch (e) {
       print('[ChatWebSocketService] Error sending presence update: $e');
+    }
+  }
+
+  /// ✅ NEW: Send logout notification to remove user from backend presenceMap
+  /// This properly cleans up presence state on logout
+  void notifyLogout() {
+    if (!_isConnected || _currentUserId <= 0) {
+      print('[ChatWebSocketService] Cannot send logout: connected=$_isConnected userId=$_currentUserId');
+      return;
+    }
+
+    try {
+      print('[ChatWebSocketService] 🔴 Notifying backend of logout for userId=$_currentUserId');
+      _stompClient.send(
+        destination: '/app/presence.logout',
+        body: jsonEncode({
+          'userId': _currentUserId,
+        }),
+        headers: {'content-type': 'application/json'},
+      );
+      print('[ChatWebSocketService] ✅ Logout notification sent - user removed from presenceMap');
+    } catch (e) {
+      print('[ChatWebSocketService] Error sending logout notification: $e');
     }
   }
 

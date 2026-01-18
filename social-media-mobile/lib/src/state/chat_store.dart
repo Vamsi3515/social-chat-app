@@ -23,6 +23,9 @@ class ChatStore extends ChangeNotifier {
   // Typing indicator timeout timers
   final Map<int, Timer> _typingTimers = {};
 
+  // ✅ NEW: Cache of unread counts per conversation (for fast badge display)
+  final Map<int, int> _unreadCountCache = {};
+
   // ✅ NEW: Persistence service
   final MessagePersistenceService _persistence = MessagePersistenceService();
   
@@ -250,6 +253,9 @@ class ChatStore extends ChangeNotifier {
     // If user is on HomeScreen/CallScreen, DON'T mark as read (wait until they open the chat)
     _sendReadReceiptIfChatActive(incoming, otherUserId, currentUserId);
 
+    // ✅ Recalculate unread count for this conversation when message is added
+    recalculateUnreadCount(otherUserId);
+
     notifyListeners();
     final senderLabel = (msg.senderId == currentUserId) ? 'SENDER' : 'RECEIVER';
     print('[$senderLabel] [ChatStore] 📢 notifyListeners() called (UI will rebuild)');
@@ -471,6 +477,9 @@ class ChatStore extends ChangeNotifier {
         print('[CHATSTORE] Failed to send read receipt: $e');
       }
       
+      // ✅ Recalculate unread count after marking messages as read
+      recalculateUnreadCount(otherUserId);
+      
       notifyListeners();
     }
   }
@@ -540,31 +549,52 @@ class ChatStore extends ChangeNotifier {
     }
   }
 
-  /// Return unread count for a conversation for the current user
+  /// Return unread count for a conversation (from cache)
   int unreadCountForConversation(int otherUserId, [int? currentUserId]) {
+    // Simple: just return cached count
+    final cached = _unreadCountCache[otherUserId] ?? 0;
+    if (cached > 0) {
+      print('[CHATSTORE] 📊 BADGE: userId=$otherUserId unread=$cached (from cache)');
+    }
+    return cached;
+  }
+
+  /// Update unread count cache (called when loading or when message status changes)
+  void updateUnreadCountCache(int otherUserId, int count) {
+    _unreadCountCache[otherUserId] = count;
+    print('[CHATSTORE] 🔄 Updated unread count cache: userId=$otherUserId count=$count');
+  }
+
+  /// Recalculate unread count for a user (called after messages change)
+  int recalculateUnreadCount(int otherUserId, [int? currentUserId]) {
     final effCurrentUserId = currentUserId ?? _currentUserId;
     if (effCurrentUserId == null) {
-      print('[CHATSTORE] ⚠️ currentUserId is null in unreadCountForConversation');
+      print('[CHATSTORE] ⚠️ currentUserId is null in recalculateUnreadCount');
       return 0;
     }
+    
     final msgs = _messagesByUser[otherUserId];
     if (msgs == null || msgs.isEmpty) {
-      print('[CHATSTORE] 📊 BADGE DEBUG: No messages for userId=$otherUserId');
+      _unreadCountCache[otherUserId] = 0;
       return 0;
     }
-    // ✅ FIXED: Count messages FROM other user that I haven't read
-    // (Not recipientId == me, because that counts my sent messages too)
+
+    // Count messages FROM other user that haven't been read (readAt == null)
     final unreadMsgs = msgs
         .where((m) => m.senderId != effCurrentUserId && m.readAt == null)
         .toList();
     
-    if (unreadMsgs.isNotEmpty) {
-      print('[CHATSTORE] 📊 BADGE: userId=$otherUserId unread=${unreadMsgs.length}');
-      for (final m in unreadMsgs.take(3)) {
+    final count = unreadMsgs.length;
+    _unreadCountCache[otherUserId] = count;
+    
+    if (count > 0) {
+      print('[CHATSTORE] 📊 Recalculated unread: userId=$otherUserId count=$count');
+      for (final m in unreadMsgs.take(2)) {
         print('[CHATSTORE]    • id=${m.id} from=${m.senderId} readAt=${m.readAt}');
       }
     }
-    return unreadMsgs.length;
+    
+    return count;
   }
 
   /// Set user online/offline status
@@ -627,6 +657,10 @@ class ChatStore extends ChangeNotifier {
   void loadConversationFromSQLite(int otherUserId, List<Message> messages) {
     _messagesByUser[otherUserId] = messages;
     print('[CHATSTORE] 📂 loadConversationFromSQLite: Loaded ${messages.length} messages for user=$otherUserId');
+    
+    // ✅ SIMPLE: Calculate and cache unread count immediately
+    recalculateUnreadCount(otherUserId);
+    
     notifyListeners();
   }
 

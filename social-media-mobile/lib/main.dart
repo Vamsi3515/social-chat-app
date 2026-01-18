@@ -121,8 +121,14 @@ Future<void> main() async {
         // Ensure a single websocket connection is established before continuing
         try {
           print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
-          await ChatWebSocketService().connect(token, userId);
+          final wsService = ChatWebSocketService();
+          await wsService.connect(token, userId);
           print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
+          
+          // ✅ Presence broadcast already sent by _notifyPresenceUpdate(true) in connect callback
+          // ✅ Just need to update local ChatStore online status so UI shows immediately
+          chatStore.setUserOnline(userId, true);
+          print('[MAIN] 📡 Updated local ChatStore online status');
           
           // Initialize SQLite persistence (write-behind cache for messages/conversations)
           try {
@@ -130,6 +136,11 @@ Future<void> main() async {
             final dbHelper = DatabaseHelper();
             final db = await dbHelper.database;
             print('[MAIN] ✅ SQLite database initialized');
+            
+            // ✅ CRITICAL: Set currentUserId in ChatStore BEFORE loading SQLite
+            // This is needed for badge counting logic
+            chatStore.setCurrentUserId(userId);
+            print('[MAIN] ✅ ChatStore currentUserId set to $userId');
             
             // Attach persistence helper to listen to message streams
             final persistenceHelper = SQLitePersistenceHelper();
@@ -140,28 +151,15 @@ Future<void> main() async {
             );
             print('[MAIN] ✅ SQLite persistence attached to realtime streams');
             
-            // ✅ NEW: Load saved messages from SQLite (offline viewing)
-            print('[MAIN] 📂 Loading chat data from SQLite for offline viewing...');
+            // ✅ Load chat data from local SQLite
+            // SQLite data persists across logout, so chat history is always available
+            print('[MAIN] 📂 Loading chat data from local SQLite...');
             final loaderService = SQLiteLoaderService();
             await loaderService.loadChatDataFromSQLite(chatStore, userId);
+            print('[MAIN] ✅ Chat data loaded from SQLite (${chatStore.allConversations.length} conversations)');
             
-            // ✅ FALLBACK: If no conversations in SQLite (new user), fetch from server
-            if (chatStore.allConversations.isEmpty) {
-              print('[MAIN] ℹ️  No local SQLite data found - fetching conversations from server for new user...');
-              try {
-                final conversations = await ApiService.getConversations();
-                if (conversations.isNotEmpty) {
-                  print('[MAIN] ✅ Fetched ${conversations.length} conversations from server for new user');
-                  // WebSocket will populate ChatStore as messages arrive
-                } else {
-                  print('[MAIN] ℹ️  No conversations found on server (new user with no chats yet)');
-                }
-              } catch (e) {
-                print('[MAIN] ⚠️  Failed to fetch conversations from server: $e');
-              }
-            } else {
-              print('[MAIN] ✅ Offline chat data loaded successfully from SQLite (${chatStore.allConversations.length} conversations)');
-            }
+            // ✅ Notify UI after loading
+            chatStore.notifyListeners();
             
             // ✅ NEW: Initialize message queue for pending messages
             print('[MAIN] 📋 Initializing message queue service for auto-retry...');
