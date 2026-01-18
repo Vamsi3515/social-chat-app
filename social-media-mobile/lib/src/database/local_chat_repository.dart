@@ -34,6 +34,7 @@ class SQLiteMessage {
       'receiver_id': receiverId,
       'content': content,
       'created_at': createdAt,
+      'read_at': readAt,  // ✅ FIXED: Include readAt in map
       'status': status,
     };
   }
@@ -149,6 +150,38 @@ class LocalChatRepository {
           '[LOCAL_REPO] ✅ Conversation saved: chatId=${conversation.chatId}, unread=${conversation.unreadCount}');
     } catch (e) {
       print('[LOCAL_REPO] ❌ Error saving conversation: $e');
+    }
+  }
+
+  /// Ensure conversation exists (create with minimal data if needed)
+  Future<void> ensureConversationExists(int chatId) async {
+    try {
+      final db = await _dbHelper.database;
+      final existing = await db.query(
+        'conversations',
+        where: 'chat_id = ?',
+        whereArgs: [chatId],
+      );
+      
+      if (existing.isEmpty) {
+        // Create minimal conversation record
+        await db.insert(
+          'conversations',
+          {
+            'chat_id': chatId,
+            'other_user_id': chatId,
+            'other_user_name': null,
+            'other_user_profile_pic': null,
+            'last_message': null,
+            'last_message_time': DateTime.now().millisecondsSinceEpoch,
+            'unread_count': 0,
+          },
+          conflictAlgorithm: ConflictAlgorithm.ignore,
+        );
+        print('[LOCAL_REPO] ✅ Created minimal conversation: chatId=$chatId');
+      }
+    } catch (e) {
+      print('[LOCAL_REPO] Error ensuring conversation exists: $e');
     }
   }
 

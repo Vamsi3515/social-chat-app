@@ -69,23 +69,31 @@ class SQLitePersistenceHelper {
   /// Save message to SQLite (called from stream listener)
   void _persistMessage(Message message) {
     try {
+      // Use stable chatId that matches how loader filters messages
+      // Always use smaller ID for consistent grouping
+      final chatId = message.senderId < message.recipientId 
+          ? message.senderId 
+          : message.recipientId;
+      
       final sqliteMsg = SQLiteMessage(
         clientMessageId: message.clientMessageId,
-        chatId: message.senderId == 0 ? message.recipientId : message.senderId,
+        chatId: chatId,
         senderId: message.senderId,
         receiverId: message.recipientId,
         content: message.content,
         createdAt: message.createdAt.millisecondsSinceEpoch,
+        readAt: message.readAt?.millisecondsSinceEpoch,  // ✅ FIXED: Persist actual readAt
         status: _statusToString(message.status),
       );
 
       _repo.insertMessage(sqliteMsg);
 
+      // ✅ FIXED: Create conversation if it doesn't exist
+      _ensureConversationExists(chatId);
+
       // Also update conversation metadata
       _updateConversationLastMessage(
-        chatId: message.senderId == 0
-            ? message.recipientId
-            : message.senderId,
+        chatId: chatId,
         message: message.content,
         timestamp: message.createdAt.millisecondsSinceEpoch,
       );
@@ -108,6 +116,15 @@ class SQLitePersistenceHelper {
       }
     } catch (e) {
       print('[SQLITE_HELPER] Error persisting read receipt: $e');
+    }
+  }
+
+  /// Ensure conversation exists in SQLite (create if needed)
+  void _ensureConversationExists(int chatId) {
+    try {
+      _repo.ensureConversationExists(chatId);
+    } catch (e) {
+      print('[SQLITE_HELPER] Error ensuring conversation exists: $e');
     }
   }
 

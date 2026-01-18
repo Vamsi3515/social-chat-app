@@ -144,7 +144,24 @@ Future<void> main() async {
             print('[MAIN] 📂 Loading chat data from SQLite for offline viewing...');
             final loaderService = SQLiteLoaderService();
             await loaderService.loadChatDataFromSQLite(chatStore, userId);
-            print('[MAIN] ✅ Offline chat data loaded successfully');
+            
+            // ✅ FALLBACK: If no conversations in SQLite (new user), fetch from server
+            if (chatStore.allConversations.isEmpty) {
+              print('[MAIN] ℹ️  No local SQLite data found - fetching conversations from server for new user...');
+              try {
+                final conversations = await ApiService.getConversations();
+                if (conversations.isNotEmpty) {
+                  print('[MAIN] ✅ Fetched ${conversations.length} conversations from server for new user');
+                  // WebSocket will populate ChatStore as messages arrive
+                } else {
+                  print('[MAIN] ℹ️  No conversations found on server (new user with no chats yet)');
+                }
+              } catch (e) {
+                print('[MAIN] ⚠️  Failed to fetch conversations from server: $e');
+              }
+            } else {
+              print('[MAIN] ✅ Offline chat data loaded successfully from SQLite (${chatStore.allConversations.length} conversations)');
+            }
             
             // ✅ NEW: Initialize message queue for pending messages
             print('[MAIN] 📋 Initializing message queue service for auto-retry...');
