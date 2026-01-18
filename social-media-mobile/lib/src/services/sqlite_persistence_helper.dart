@@ -111,16 +111,26 @@ class SQLitePersistenceHelper {
     }
   }
 
-  /// Update conversation last message
+  /// Update conversation last message (or create if it doesn't exist)
   void _updateConversationLastMessage({
     required int chatId,
     required String message,
     required int timestamp,
   }) {
     try {
-      _repo.updateConversationLastMessage(chatId, message, timestamp);
+      // ✅ FIX: Ensure conversation exists before updating
+      final conv = SQLiteConversation(
+        chatId: chatId,
+        otherUserId: chatId,  // chatId is otherUserId in this context
+        otherUserName: null,
+        otherUserProfilePic: null,
+        lastMessage: message,
+        lastMessageTime: timestamp,
+        unreadCount: 0,
+      );
+      _repo.upsertConversation(conv);
     } catch (e) {
-      print('[SQLITE_HELPER] Error updating conversation: $e');
+      print('[SQLITE_HELPER] Error upserting conversation: $e');
     }
   }
 

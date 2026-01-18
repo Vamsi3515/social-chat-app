@@ -3,6 +3,7 @@ import 'package:flutter/foundation.dart';
 import '../models/message.dart';
 import '../services/chat_websocket_service.dart';
 import '../services/message_persistence_service.dart';
+import '../database/local_chat_repository.dart';  // ✅ NEW: For SQLite updates
 
 /// Global reactive state store for chat messages, presence, and typing indicators.
 /// WebSocketService updates this store; UI consumes via ChangeNotifier/Provider.
@@ -24,6 +25,9 @@ class ChatStore extends ChangeNotifier {
 
   // ✅ NEW: Persistence service
   final MessagePersistenceService _persistence = MessagePersistenceService();
+  
+  // ✅ NEW: SQLite repository for durable persistence
+  final LocalChatRepository _localRepo = LocalChatRepository();
 
   // Currently open/active chat otherUserId. UI (ChatDetailScreen) sets this
   // when the chat view is visible; the store will not auto-mark incoming
@@ -376,9 +380,9 @@ class ChatStore extends ChangeNotifier {
   }
 
   /// Mark messages as read in the store (update isRead flag)
-
-  void markMessagesRead(int otherUserId,
-      {List<int>? messageIds, List<String>? clientMessageIds, int? currentUserId}) {
+  /// ✅ NOW ASYNC: Waits for SQLite updates to persist before returning
+  Future<void> markMessagesRead(int otherUserId,
+      {List<int>? messageIds, List<String>? clientMessageIds, int? currentUserId}) async {
     final messages = _messagesByUser[otherUserId];
     if (messages == null || messages.isEmpty) return;
 
@@ -398,7 +402,9 @@ class ChatStore extends ChangeNotifier {
     }
 
     int markedCount = 0;
-    final markedMessageIds = <int>[];  // COLLECT ALL MARKED IDs (NEW)
+    final markedMessageIds = <int>[];  // COLLECT ALL MARKED IDs
+    final sqliteUpdateFutures = <Future>[]; // ✅ NEW: Collect all SQLite updates
+    
     final newList = messages.map((m) {
       bool shouldMark = false;
 
@@ -417,12 +423,19 @@ class ChatStore extends ChangeNotifier {
       if (shouldMark) {
         changed = true;
         markedCount += 1;
-        markedMessageIds.add(m.id);  // COLLECT ID (NEW)
-        print('[CHATSTORE] 📖 Marking message as read: id=${m.id}, clientId=${m.clientMessageId}, senderId=${m.senderId}, recipientId=${m.recipientId}');
+        markedMessageIds.add(m.id);
+        print('[CHATSTORE] 📖 Marking message as read: id=${m.id}, senderId=${m.senderId}, recipientId=${m.recipientId}');
         final updatedMsg = m.copyWith(isRead: true, readAt: now, status: MessageStatus.read);
         
-        // ✅ NEW: Save to database so status persists
+        // ✅ Save to SharedPreferences
         _persistence.saveMessage(updatedMsg, otherUserId);
+        
+        // ✅ CRITICAL: Also update SQLite and COLLECT the Future to await later
+        if (m.id != 0) {
+          sqliteUpdateFutures.add(
+            _localRepo.updateMessageReadStatus(m.id, now.millisecondsSinceEpoch)
+          );
+        }
         
         return updatedMsg;
       }
@@ -431,9 +444,23 @@ class ChatStore extends ChangeNotifier {
 
     if (changed) {
       _messagesByUser[otherUserId] = newList..sort((a, b) => a.createdAt.compareTo(b.createdAt));
+      print('[CHATSTORE] 📖 Updated ${markedCount} messages in memory');
+      
+      // ✅ CRITICAL FIX: AWAIT all SQLite updates before proceeding
+      if (sqliteUpdateFutures.isNotEmpty) {
+        print('[CHATSTORE] ⏳ Waiting for ${sqliteUpdateFutures.length} SQLite updates...');
+        try {
+          await Future.wait(sqliteUpdateFutures);
+          print('[CHATSTORE] ✅ SQLite updates COMPLETED - status now durable');
+        } catch (e) {
+          print('[CHATSTORE] ❌ SQLite update failed: $e');
+        }
+      }
+      
       print('[CHATSTORE] markMessagesRead applied for otherUserId=$otherUserId marked=$markedCount ids=${markedMessageIds.length}');
       
-      // Send read receipt to server via WebSocket with ALL marked message IDs (FIX)
+      // Send read receipt to server via WebSocket with ALL marked message IDs
+
       try {
         final wsService = ChatWebSocketService();
         if (wsService.isConnected && markedMessageIds.isNotEmpty) {

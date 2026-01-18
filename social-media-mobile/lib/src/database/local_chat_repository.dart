@@ -116,6 +116,26 @@ class LocalChatRepository {
     }
   }
 
+  /// ✅ NEW: Update message read status with timestamp (for SQLite persistence)
+  /// Called when message is marked as read in ChatStore
+  Future<void> updateMessageReadStatus(int serverId, int readAtMs) async {
+    try {
+      final db = await _dbHelper.database;
+      await db.update(
+        'messages',
+        {
+          'status': 'READ',
+          'read_at': readAtMs,
+        },
+        where: 'id = ?',
+        whereArgs: [serverId],
+      );
+      print('[LOCAL_REPO] ✅ Message read status updated: id=$serverId, read_at=$readAtMs');
+    } catch (e) {
+      print('[LOCAL_REPO] ❌ Error updating message read status: $e');
+    }
+  }
+
   /// Insert or update conversation metadata
   Future<void> upsertConversation(SQLiteConversation conversation) async {
     try {

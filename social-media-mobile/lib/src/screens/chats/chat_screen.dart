@@ -106,9 +106,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
           
           if (unreadMessageIds.isNotEmpty) {
             print('[ChatDetailScreen] 📖 Found ${unreadMessageIds.length} unread messages, marking as read');
-            chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId);
-            _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
-            print('[ChatDetailScreen] ✅ Read receipts sent for messages: $unreadMessageIds');
+            // ✅ Call async markMessagesRead and handle via .then()
+            chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId).then((_) {
+              _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
+              print('[ChatDetailScreen] ✅ Read receipts sent for messages: $unreadMessageIds');
+            }).catchError((e) {
+              print('[ChatDetailScreen] ❌ Error marking messages as read: $e');
+            });
           } else {
             print('[ChatDetailScreen] ℹ️ No unread messages to send read receipts for');
           }
@@ -186,8 +190,13 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         
         if (unreadMessageIds.isNotEmpty) {
           print('[ChatDetailScreen] 📖 Sending read receipts for ${unreadMessageIds.length} messages received while backgrounded');
-          chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId);
-          _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
+          // ✅ Call async markMessagesRead and handle via .then()
+          chatStore.markMessagesRead(widget.conversation.userId, messageIds: unreadMessageIds, currentUserId: _currentUserId).then((_) {
+            _webSocketService.sendReadReceipt(widget.conversation.userId, unreadMessageIds);
+            print('[ChatDetailScreen] ✅ Read receipts sent after resuming');
+          }).catchError((e) {
+            print('[ChatDetailScreen] ❌ Error marking messages as read on resume: $e');
+          });
         }
       }
     } catch (e) {
@@ -266,7 +275,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         if (chatStore.activeChatUserId == widget.conversation.userId) {
           try {
             print('[ChatDetailScreen] post-init markMessagesRead for other=${widget.conversation.userId} currentUser=$_currentUserId');
-            chatStore.markMessagesRead(widget.conversation.userId, currentUserId: _currentUserId);
+            // ✅ AWAIT the async markMessagesRead
+            await chatStore.markMessagesRead(widget.conversation.userId, currentUserId: _currentUserId);
           } catch (e) {
             print('[ChatDetailScreen] post-init markMessagesRead error: $e');
           }
