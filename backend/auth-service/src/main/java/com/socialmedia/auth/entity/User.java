@@ -69,6 +69,10 @@ public class User {
     @Column
     private LocalDateTime lastLogin;
     
+    // Firebase Cloud Messaging token for push notifications
+    @Column(length = 500)
+    private String fcmToken;
+    
     @CreationTimestamp
     @Column(nullable = false, updatable = false)
     private LocalDateTime createdAt;
@@ -188,5 +192,13 @@ public class User {
 
     public void setUpdatedAt(LocalDateTime updatedAt) {
         this.updatedAt = updatedAt;
+    }
+
+    public String getFcmToken() {
+        return fcmToken;
+    }
+
+    public void setFcmToken(String fcmToken) {
+        this.fcmToken = fcmToken;
     }
 }

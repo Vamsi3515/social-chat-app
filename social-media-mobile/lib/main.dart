@@ -9,6 +9,7 @@ import 'src/services/call_overlay_manager.dart';
 import 'src/services/notification_service.dart';
 import 'src/services/connectivity_service.dart';
 import 'src/services/message_queue_service.dart';
+import 'src/services/firebase_messaging_service.dart';
 import 'src/state/chat_store.dart';
 import 'src/state/call_state_manager.dart';
 import 'src/database/database_helper.dart';
@@ -47,6 +48,15 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   print('\n\n===== [MAIN] ===== APP STARTING =====');
+
+  // ✅ Initialize Firebase and FCM
+  try {
+    await FirebaseMessagingService.initializeFirebase();
+    print('[MAIN] ✅ Firebase Messaging initialized - Push notifications enabled');
+  } catch (e) {
+    print('[MAIN] ❌ Firebase Messaging initialization failed: $e');
+    print('[MAIN] ⚠️ App will continue without push notifications');
+  }
 
   // ✅ NEW: Initialize connectivity monitoring
   try {

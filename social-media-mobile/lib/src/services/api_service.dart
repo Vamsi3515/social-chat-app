@@ -1587,4 +1587,35 @@ class ApiService {
     final message = _extractErrorMessage(response, 'Failed to load blocked users');
     throw Exception(message);
   }
+
+  /// Save FCM token to backend for push notifications
+  static Future<void> saveFCMToken(String token) async {
+    try {
+      final authToken = await getToken();
+      if (authToken == null) {
+        print('[API] ℹ️ Not authenticated, skipping FCM token save');
+        return;
+      }
+
+      print('[API] 🔄 Saving FCM token to backend...');
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/users/fcm-token'),
+        headers: {
+          'Authorization': 'Bearer $authToken',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'token': token}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 201) {
+        print('[API] ✅ FCM token saved successfully');
+      } else {
+        print('[API] ⚠️ Failed to save FCM token: ${response.statusCode}');
+        print('[API] Response: ${response.body}');
+      }
+    } catch (e) {
+      print('[API] ❌ Error saving FCM token: $e');
+    }
+  }
 }
