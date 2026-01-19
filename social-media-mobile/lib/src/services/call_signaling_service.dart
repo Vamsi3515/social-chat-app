@@ -148,25 +148,25 @@ class CallSignalingService {
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
           
-          // Handle notification based on rejection/end
+          // Handle notification based on rejection/end (fire-and-forget async operations)
           if (type == 'CALL_REJECT' && fromUserId != null) {
             // Call was rejected - show missed call notification
             print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for caller: $fromUserId');
-            await FirebaseMessagingService.updateNotificationToMissedCall(fromUserId);
+            FirebaseMessagingService.updateNotificationToMissedCall(fromUserId).ignore();
           } else {
             // Call ended or other reason - completely remove notification
             if (fromUserId != null) {
               print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
-              await FirebaseMessagingService.cancelCallNotification(fromUserId);
+              FirebaseMessagingService.cancelCallNotification(fromUserId).ignore();
             }
             if (toUserId != null && toUserId != fromUserId) {
               print('[CallSignalingService] 📵 Dismissing call notification for recipient: $toUserId');
-              await FirebaseMessagingService.cancelCallNotification(toUserId);
+              FirebaseMessagingService.cancelCallNotification(toUserId).ignore();
             }
             // Emergency: clear ALL call notifications
             if (type == 'CALL_END') {
               print('[CallSignalingService] 📵 CALL_END received - clearing all notifications');
-              await FirebaseMessagingService.cancelAllCallNotifications();
+              FirebaseMessagingService.cancelAllCallNotifications().ignore();
             }
           }
           
