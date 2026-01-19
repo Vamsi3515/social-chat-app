@@ -1597,10 +1597,17 @@ class ApiService {
         return;
       }
 
-      print('[API] 🔄 Saving FCM token to backend...');
+      // Get current user ID from token
+      final userId = await getUserId();
+      if (userId == null) {
+        print('[API] ❌ Cannot determine user ID for FCM token save');
+        return;
+      }
+
+      print('[API] 🔄 Saving FCM token to backend for user $userId...');
 
       final response = await http.post(
-        Uri.parse('$baseUrl/users/fcm-token'),
+        Uri.parse('$baseUrl/users/$userId/fcm-token'),
         headers: {
           'Authorization': 'Bearer $authToken',
           'Content-Type': 'application/json',
