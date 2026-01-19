@@ -4,6 +4,7 @@ import 'package:permission_handler/permission_handler.dart';
 import '../services/agora_service.dart';
 import '../services/call_api.dart';
 import '../services/api_service.dart';
+import '../services/firebase_messaging_service.dart';
 
 /// Global call state enum
 enum CallState { idle, outgoingCalling, incomingRinging, inCall, ended }
@@ -108,15 +109,22 @@ class CallStateManager extends ChangeNotifier {
     _initAgoraForPayload(payload); // async fire-and-forget
   }
 
-  void endCall() {
+  Future<void> endCall() async {
     // Transition state first so UI can react immediately.
     print('[CallStateManager] 📵 endCall() - transitioning to ended state');
+    
+    // Cancel all call notifications when ending call
+    print('[CallStateManager] 🔔 Dismissing all call notifications on endCall');
+    await FirebaseMessagingService.cancelAllCallNotifications();
+    print('[CallStateManager] 🔔 All notifications dismissed');
+    
     _update(CallState.ended, activeCallPayload);
+    print('[CallStateManager] 📵 State updated to ended');
     // Perform Agora cleanup asynchronously.
     _cleanupAgora();
   }
 
-  void reset() {
+  Future<void> reset() async {
     print('[CallStateManager] 🔄 ============ RESET() CALLED ============');
     print('[CallStateManager] 🔄 Previous state: $currentState');
     print('[CallStateManager] 🔄 Setting state to IDLE and cleaning up...');
@@ -124,6 +132,12 @@ class CallStateManager extends ChangeNotifier {
     activeCallPayload = null;
     isMinimized = false; // Reset minimization
     callStartTime = null; // Reset call start time
+    
+    // Cancel all call notifications when resetting to idle
+    print('[CallStateManager] 🔔 Dismissing all call notifications');
+    await FirebaseMessagingService.cancelAllCallNotifications();
+    print('[CallStateManager] 🔔 All notifications dismissed in reset()');
+    
     // Ensure Agora is cleaned up when resetting.
     _cleanupAgora();
     print('[CallStateManager] 🔄 Calling notifyListeners() after reset');

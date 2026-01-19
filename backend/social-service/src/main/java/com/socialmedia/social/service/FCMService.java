@@ -298,8 +298,12 @@ public class FCMService {
             if (callerName == null) return;
 
             Map<String, String> data = new HashMap<>();
-            data.put("type", "call");
+            data.put("type", "CALL_INVITE");
             data.put("callerId", callerUserId.toString());
+            data.put("fromUserId", callerUserId.toString());  // Flutter expects this field
+            data.put("actorId", callerUserId.toString());     // Backup field name
+            data.put("actorUsername", callerName);             // Caller name
+            data.put("callerName", callerName);                // Another backup
             data.put("channelId", channelId);
             data.put("action", "INCOMING_CALL");
 
@@ -310,7 +314,7 @@ public class FCMService {
                     data
             );
 
-            log.info("[FCM] 📞 Call notification sent to user {}", recipientUserId);
+            log.info("[FCM] 📞 Call notification sent to user {} from caller {}", recipientUserId, callerUserId);
         } catch (Exception e) {
             log.error("[FCM] Error in onIncomingCall: {}", e.getMessage());
         }

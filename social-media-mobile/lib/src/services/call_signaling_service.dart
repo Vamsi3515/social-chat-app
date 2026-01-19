@@ -148,10 +148,19 @@ class CallSignalingService {
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
           
-          // Dismiss call notification
+          // Dismiss call notification - try both fromUserId and toUserId
           if (fromUserId != null) {
             print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
             FirebaseMessagingService.cancelCallNotification(fromUserId);
+          }
+          if (toUserId != null && toUserId != fromUserId) {
+            print('[CallSignalingService] 📵 Dismissing call notification for recipient: $toUserId');
+            FirebaseMessagingService.cancelCallNotification(toUserId);
+          }
+          // Emergency: clear ALL call notifications on end
+          if (type == 'CALL_END') {
+            print('[CallSignalingService] 📵 CALL_END received - clearing all notifications');
+            FirebaseMessagingService.cancelAllCallNotifications();
           }
           
           // Only process if we're in a call state (not idle)

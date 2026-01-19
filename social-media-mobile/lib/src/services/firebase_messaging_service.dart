@@ -1,8 +1,34 @@
 import 'package:firebase_core/firebase_core.dart';
 import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
+import 'dart:typed_data';
 import '../../firebase_options.dart';
 import 'api_service.dart';
+
+/// Handle background messages - MUST be top-level function with @pragma
+/// This is called by native Firebase code
+@pragma('vm:entry-point')
+Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
+  print('[FCM] 🔔🔔🔔 BACKGROUND MESSAGE HANDLER CALLED 🔔🔔🔔');
+  print('[FCM] messageId: ${message.messageId}');
+  print('[FCM] notification: ${message.notification}');
+  print('[FCM] data: ${message.data}');
+  
+  // Initialize Firebase if needed
+  try {
+    await Firebase.initializeApp();
+  } catch (e) {
+    print('[FCM] Firebase already initialized or error: $e');
+  }
+  
+  // Show notification for background messages
+  try {
+    await FirebaseMessagingService._handleBackgroundMessage(message);
+    print('[FCM] ✅ Background message handled successfully');
+  } catch (e) {
+    print('[FCM] ❌ Error handling background message: $e');
+  }
+}
 
 /// Firebase Cloud Messaging Service
 /// Handles push notifications for both Android and iOS
@@ -14,7 +40,7 @@ class FirebaseMessagingService {
   static bool _isInitialized = false;
   
   // Track active call notifications by caller ID
-  static Map<int, int> _activeCallNotifications = {}; // callerId -> notificationId
+  static Map<int, Map<String, dynamic>> _activeCallNotifications = {}; // callerId -> {notificationId, callerName}
 
   /// Initialize Firebase and FCM
   static Future<void> initializeFirebase() async {
@@ -44,6 +70,11 @@ class FirebaseMessagingService {
 
       // Setup message handlers
       _setupMessageHandlers();
+      
+      // Set background message handler - MUST be called before any background messages
+      print('[FCM] 🔧 Setting background message handler...');
+      FirebaseMessaging.onBackgroundMessage(_firebaseMessagingBackgroundHandler);
+      print('[FCM] ✅ Background message handler registered');
 
       // Get FCM token and send to backend
       await _getFCMTokenAndSync();
@@ -244,7 +275,7 @@ class FirebaseMessagingService {
     // else if (type == 'like') navigateToPostScreen(message.data['postId']);
   }
 
-  /// Handle background message (static top-level function)
+  /// Handle background message
   @pragma('vm:entry-point')
   static Future<void> _handleBackgroundMessage(RemoteMessage message) async {
     print('[FCM] 🔔 Background message received: ${message.messageId}');
@@ -262,6 +293,7 @@ class FirebaseMessagingService {
   }
 
   /// Show local notification
+  @pragma('vm:entry-point')
   static Future<void> _showLocalNotification(
     String title,
     String body,
@@ -277,19 +309,22 @@ class FirebaseMessagingService {
       if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
         channelId = 'call_channel';
         channelName = 'Incoming Calls';
-        // Use system ringtone for calls instead of notification sound
+        print('[FCM] DEBUG: Creating CALL channel with system default sound');
+        // Use system default ringtone
         androidDetails = AndroidNotificationDetails(
           channelId,
           channelName,
           channelDescription: 'Incoming call notifications',
           importance: Importance.max,
           priority: Priority.max,
-          sound: UriAndroidNotificationSound('content://settings/system/ringtone'),
+          sound: const RawResourceAndroidNotificationSound('ringtone'),
           enableVibration: true,
+          vibrationPattern: Int64List.fromList([0, 500, 250, 500, 250, 500]),
           playSound: true,
           enableLights: true,
           visibility: NotificationVisibility.public,
           fullScreenIntent: true,
+          autoCancel: false,
         );
       } else {
         // Notification sound for other types
@@ -335,15 +370,37 @@ class FirebaseMessagingService {
       // For calls, use fixed notification ID based on caller so they replace each other
       int notificationId;
       if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
-        // Extract caller ID and use as notification ID (cap at safe range)
-        try {
-          int callerId = int.tryParse(data['actorId']?.toString() ?? '0') ?? 0;
-          notificationId = 10000 + (callerId % 10000); // Ensure unique but safe ID
-          _activeCallNotifications[callerId] = notificationId;
-          print('[FCM] DEBUG: Call notification ID: $notificationId (caller: $callerId)');
-        } catch (e) {
-          notificationId = DateTime.now().millisecond;
-          print('[FCM] DEBUG: Failed to extract caller ID: $e, using timestamp: $notificationId');
+        // Extract caller ID from various possible field names
+        int callerId = 0;
+        String callerName = 'Unknown';
+        
+        // Try multiple field names that might contain the caller ID
+        if (data['fromUserId'] != null) {
+          callerId = int.tryParse(data['fromUserId'].toString()) ?? 0;
+        } else if (data['actorId'] != null) {
+          callerId = int.tryParse(data['actorId'].toString()) ?? 0;
+        } else if (data['actorUserId'] != null) {
+          callerId = int.tryParse(data['actorUserId'].toString()) ?? 0;
+        }
+        
+        // Try multiple field names for caller name
+        callerName = data['actorUsername']?.toString() ?? 
+                     data['senderName']?.toString() ?? 
+                     data['callerName']?.toString() ?? 
+                     'Unknown Caller';
+        
+        notificationId = 10000 + (callerId % 10000); // Ensure unique but safe ID
+        
+        print('[FCM] DEBUG: Call data = $data');
+        print('[FCM] DEBUG: Extracted callerId=$callerId, callerName=$callerName');
+        print('[FCM] DEBUG: Notification ID will be: $notificationId');
+        
+        if (callerId > 0) {
+          _activeCallNotifications[callerId] = {'notificationId': notificationId, 'callerName': callerName};
+          print('[FCM] ✅ Storing call notification - ID: $notificationId, Caller: $callerId ($callerName)');
+        } else {
+          print('[FCM] ⚠️ WARNING: Could not extract valid callerId from data!');
+          notificationId = 9999;
         }
       } else {
         // Other notifications use timestamp (can stack)
@@ -369,15 +426,51 @@ class FirebaseMessagingService {
   /// Cancel/dismiss call notification when call ends
   static Future<void> cancelCallNotification(int callerId) async {
     try {
-      int? notificationId = _activeCallNotifications[callerId];
-      if (notificationId != null) {
-        print('[FCM] 🔔 Cancelling call notification ID: $notificationId (caller: $callerId)');
+      print('[FCM] 🔔 Attempting to cancel call notification for caller: $callerId');
+      print('[FCM] DEBUG: Active notifications: ${_activeCallNotifications.keys.toList()}');
+      
+      var notifInfo = _activeCallNotifications[callerId];
+      if (notifInfo != null) {
+        int notificationId = notifInfo['notificationId'];
+        String callerName = notifInfo['callerName'] ?? 'Unknown';
+        print('[FCM] 🔔 Cancelling notification ID: $notificationId (caller: $callerId - $callerName)');
         await _localNotifications.cancel(notificationId);
         _activeCallNotifications.remove(callerId);
-        print('[FCM] ✅ Call notification cancelled');
+        print('[FCM] ✅ Call notification cancelled for caller: $callerId');
+        print('[FCM] DEBUG: Remaining active notifications: ${_activeCallNotifications.keys.toList()}');
+      } else {
+        print('[FCM] ⚠️ No notification found for caller: $callerId');
+        print('[FCM] DEBUG: Currently tracking: ${_activeCallNotifications.entries.map((e) => '${e.key}->${e.value['notificationId']}').toList()}');
       }
     } catch (e) {
       print('[FCM] ❌ Error cancelling notification: $e');
+    }
+  }
+  
+  /// Cancel all call notifications (for emergency cleanup)
+  static Future<void> cancelAllCallNotifications() async {
+    try {
+      print('[FCM] 🔔🔔🔔 cancelAllCallNotifications() CALLED 🔔🔔🔔');
+      print('[FCM] DEBUG: Currently tracking ${_activeCallNotifications.length} notifications');
+      print('[FCM] DEBUG: Notifications to clear: ${_activeCallNotifications.entries.map((e) => '${e.key}->${e.value['notificationId']}').toList()}');
+      
+      for (var entry in _activeCallNotifications.entries) {
+        int notificationId = entry.value['notificationId'];
+        int callerId = entry.key;
+        String callerName = entry.value['callerName'] ?? 'Unknown';
+        
+        print('[FCM] 🔔 Cancelling notification ID: $notificationId (caller: $callerId - $callerName)');
+        await _localNotifications.cancel(notificationId);
+        print('[FCM] ✅ Cancelled notification ID: $notificationId');
+      }
+      
+      print('[FCM] DEBUG: Clearing map...');
+      _activeCallNotifications.clear();
+      print('[FCM] ✅ All call notifications cleared - Map is now empty');
+      print('[FCM] DEBUG: Active notifications remaining: ${_activeCallNotifications.length}');
+    } catch (e) {
+      print('[FCM] ❌ Error cancelling all notifications: $e');
+      print('[FCM] DEBUG: Exception type: ${e.runtimeType}');
     }
   }
 
