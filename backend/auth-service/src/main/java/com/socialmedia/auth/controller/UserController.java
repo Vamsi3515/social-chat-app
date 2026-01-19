@@ -54,20 +54,40 @@ public class UserController {
     @PostMapping("/{userId}/fcm-token")
     public ResponseEntity<?> saveFCMToken(@PathVariable Long userId, @RequestBody Map<String, String> request) {
         try {
+            log.info("[DEBUG] UserController.saveFCMToken() called for userId: {}", userId);
+            log.info("[DEBUG] Request body keys: {}", request.keySet());
+            
             String fcmToken = request.get("fcmToken");
+            log.info("[DEBUG] FCM Token from request: {}", fcmToken != null ? fcmToken.substring(0, Math.min(20, fcmToken.length())) + "..." : "NULL");
+            
+            if (fcmToken == null) {
+                log.warn("[DEBUG] fcmToken is NULL in request body");
+            }
             
             User user = userRepository.findById(userId)
                     .orElseThrow(() -> new RuntimeException("User not found"));
+            
+            log.info("[DEBUG] User found: {} ({})", user.getUsername(), user.getId());
+            log.info("[DEBUG] Current token in DB: {}", user.getFcmToken() != null ? user.getFcmToken().substring(0, Math.min(20, user.getFcmToken().length())) + "..." : "NULL");
 
-            if (fcmToken != null && !fcmToken.isEmpty() && !fcmToken.equals(user.getFcmToken())) {
-                user.setFcmToken(fcmToken);
-                userRepository.save(user);
-                log.info("[FCM] Saved FCM token for user {}: {}...", userId, fcmToken.substring(0, Math.min(20, fcmToken.length())));
+            if (fcmToken != null && !fcmToken.isEmpty()) {
+                if (!fcmToken.equals(user.getFcmToken())) {
+                    log.info("[DEBUG] Token is different, updating...");
+                    user.setFcmToken(fcmToken);
+                    userRepository.save(user);
+                    log.info("[FCM] ✅ Saved FCM token for user {}: {}...", userId, fcmToken.substring(0, Math.min(20, fcmToken.length())));
+                } else {
+                    log.info("[DEBUG] Token is same as current, skipping update");
+                }
+            } else {
+                log.warn("[DEBUG] fcmToken is empty or null, not updating");
             }
 
             return ResponseEntity.ok(Map.of("message", "FCM token saved successfully"));
         } catch (Exception e) {
-            log.error("Error saving FCM token for user {}: {}", userId, e.getMessage());
+            log.error("[DEBUG] Error saving FCM token for user {}: {}", userId, e.getMessage());
+            log.error("[DEBUG] Exception type: {}", e.getClass().getName());
+            log.error("[DEBUG] Stack trace: ", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", e.getMessage()));
         }

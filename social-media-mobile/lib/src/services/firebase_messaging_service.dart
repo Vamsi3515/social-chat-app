@@ -304,32 +304,47 @@ class FirebaseMessagingService {
   static Future<void> _getFCMTokenAndSync() async {
     try {
       print('[FCM] 🔑 Getting FCM token...');
+      print('[FCM] DEBUG: _firebaseMessaging instance: ${_firebaseMessaging.hashCode}');
 
       final token = await _firebaseMessaging.getToken();
-      print('[FCM] 🔑 FCM Token: $token');
+      print('[FCM] 🔑 FCM Token generated: $token');
+      print('[FCM] DEBUG: Token is null? ${token == null}');
+      print('[FCM] DEBUG: Token is empty? ${token?.isEmpty ?? 'N/A'}');
+      print('[FCM] DEBUG: Token length: ${token?.length ?? 0}');
 
-      if (token != null) {
+      if (token != null && token.isNotEmpty) {
+        print('[FCM] ✅ Valid token received, attempting to save to backend...');
         // Send token to backend
         try {
+          print('[FCM] DEBUG: Calling ApiService.saveFCMToken()...');
           await ApiService.saveFCMToken(token);
           print('[FCM] ✅ FCM token saved to backend');
         } catch (e) {
           print('[FCM] ⚠️ Failed to save token to backend: $e');
+          print('[FCM] DEBUG: Exception type: ${e.runtimeType}');
+          print('[FCM] DEBUG: Full stack: ${StackTrace.current}');
         }
+      } else {
+        print('[FCM] ❌ Token is null or empty! Cannot save.');
       }
 
       // Listen for token refresh
+      print('[FCM] DEBUG: Setting up token refresh listener...');
       _firebaseMessaging.onTokenRefresh.listen((newToken) {
         print('[FCM] 🔄 FCM Token refreshed: $newToken');
+        print('[FCM] DEBUG: Refresh token length: ${newToken.length}');
         // Update token on backend
         ApiService.saveFCMToken(newToken).catchError((e) {
           print('[FCM] ⚠️ Failed to update token on refresh: $e');
+          print('[FCM] DEBUG: Refresh exception type: ${e.runtimeType}');
         });
       });
 
       print('[FCM] ✅ FCM token sync completed');
     } catch (e) {
       print('[FCM] ❌ Error getting FCM token: $e');
+      print('[FCM] DEBUG: Fatal exception type: ${e.runtimeType}');
+      print('[FCM] DEBUG: Stack trace: ${StackTrace.current}');
     }
   }
 

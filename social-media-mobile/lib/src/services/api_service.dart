@@ -1591,7 +1591,11 @@ class ApiService {
   /// Save FCM token to backend for push notifications
   static Future<void> saveFCMToken(String token) async {
     try {
+      print('[API] DEBUG: saveFCMToken() called with token length: ${token.length}');
+      
       final authToken = await getToken();
+      print('[API] DEBUG: Auth token retrieved: ${authToken != null ? 'YES' : 'NO'}');
+      
       if (authToken == null) {
         print('[API] ℹ️ Not authenticated, skipping FCM token save');
         return;
@@ -1599,12 +1603,16 @@ class ApiService {
 
       // Get current user ID from token
       final userId = await getUserId();
+      print('[API] DEBUG: User ID retrieved: $userId');
+      
       if (userId == null) {
         print('[API] ❌ Cannot determine user ID for FCM token save');
         return;
       }
 
       print('[API] 🔄 Saving FCM token to backend for user $userId...');
+      print('[API] DEBUG: Endpoint URL: $baseUrl/users/$userId/fcm-token');
+      print('[API] DEBUG: Request body: {"fcmToken": "${token.length > 20 ? token.substring(0, 20) : token}..."}');
 
       final response = await http.post(
         Uri.parse('$baseUrl/users/$userId/fcm-token'),
@@ -1615,6 +1623,9 @@ class ApiService {
         body: json.encode({'fcmToken': token}),
       );
 
+      print('[API] DEBUG: Response status code: ${response.statusCode}');
+      print('[API] DEBUG: Response body (first 200 chars): ${response.body.length > 200 ? response.body.substring(0, 200) : response.body}');
+
       if (response.statusCode == 200 || response.statusCode == 201) {
         print('[API] ✅ FCM token saved successfully');
       } else {
@@ -1623,6 +1634,8 @@ class ApiService {
       }
     } catch (e) {
       print('[API] ❌ Error saving FCM token: $e');
+      print('[API] DEBUG: Exception type: ${e.runtimeType}');
+      print('[API] DEBUG: Stack: ${StackTrace.current}');
     }
   }
 }

@@ -70,11 +70,21 @@ public class FCMService {
      */
     private String getFCMToken(Long userId) {
         try {
+            log.info("[FCM DEBUG] Getting FCM token for user {}", userId);
             String url = authServiceUrl + "/users/" + userId + "/fcm-token";
+            log.info("[FCM DEBUG] Auth-service URL: {}", url);
+            
             String token = restTemplate.getForObject(url, String.class);
+            log.info("[FCM DEBUG] Token retrieved: {}", token != null ? token.substring(0, Math.min(20, token.length())) + "..." : "NULL");
+            log.info("[FCM DEBUG] Token is null? {}", token == null);
+            log.info("[FCM DEBUG] Token is empty? {}", token != null && token.isEmpty());
+            log.info("[FCM DEBUG] Token length: {}", token != null ? token.length() : 0);
+            
             return token;
         } catch (Exception e) {
-            log.error("[FCM] Error getting FCM token for user {}: {}", userId, e.getMessage());
+            log.error("[FCM DEBUG] Error getting FCM token for user {}: {}", userId, e.getMessage());
+            log.error("[FCM DEBUG] Exception type: {}", e.getClass().getName());
+            log.error("[FCM DEBUG] Full exception: ", e);
             return null;
         }
     }
