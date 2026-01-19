@@ -262,9 +262,12 @@ class FirebaseMessagingService {
 
   /// Handle notification tap
   static void _handleNotificationTap(NotificationResponse response) {
-    print('[FCM] 👆 Notification tapped: ${response.payload}');
-    // Navigation logic can be added here
-    // Example: if (response.payload.contains('chat')) navigateToChatScreen();
+    print('[FCM] 👆 Notification tapped');
+    print('[FCM] 👆 Payload: ${response.payload}');
+    print('[FCM] 👆 ID: ${response.id}');
+    print('[FCM] 👆 Action ID: ${response.actionId}');
+    // Notification was tapped - user wants to see the call
+    // The app's CallOverlayManager will handle showing the call screen
   }
 
   /// Handle message when app is opened from notification
@@ -422,6 +425,57 @@ class FirebaseMessagingService {
     } catch (e) {
       print('[FCM] ❌ Error showing notification: $e');
       print('[FCM] DEBUG: Exception type: ${e.runtimeType}');
+    }
+  }
+
+  /// Update notification to show missed call status
+  @pragma('vm:entry-point')
+  static Future<void> updateNotificationToMissedCall(int callerId) async {
+    try {
+      print('[FCM] 📵 Updating notification to MISSED CALL for caller: $callerId');
+      var notifInfo = _activeCallNotifications[callerId];
+      
+      if (notifInfo == null) {
+        print('[FCM] ⚠️ No notification found for caller $callerId');
+        return;
+      }
+      
+      int notificationId = notifInfo['notificationId'];
+      String callerName = notifInfo['callerName'] ?? 'Unknown';
+      
+      // Show updated notification for missed call
+      final NotificationDetails notificationDetails = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'missed_calls_channel',
+          'Missed Calls',
+          channelDescription: 'Notifications for missed calls',
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: RawResourceAndroidNotificationSound('notification'),
+          enableVibration: false,
+          playSound: false,
+          enableLights: true,
+          visibility: NotificationVisibility.public,
+          autoCancel: true,
+        ),
+        iOS: const DarwinNotificationDetails(
+          sound: 'default.caf',
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: false,
+        ),
+      );
+      
+      await _localNotifications.show(
+        notificationId,
+        '📵 Missed Call',
+        'Missed call from $callerName',
+        notificationDetails,
+      );
+      
+      print('[FCM] ✅ Notification updated to MISSED CALL - ID: $notificationId');
+    } catch (e) {
+      print('[FCM] ❌ Error updating notification to missed call: $e');
     }
   }
 

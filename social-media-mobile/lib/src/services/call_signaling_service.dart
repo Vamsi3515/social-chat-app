@@ -148,19 +148,26 @@ class CallSignalingService {
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
           
-          // Dismiss call notification - try both fromUserId and toUserId
-          if (fromUserId != null) {
-            print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
-            FirebaseMessagingService.cancelCallNotification(fromUserId);
-          }
-          if (toUserId != null && toUserId != fromUserId) {
-            print('[CallSignalingService] 📵 Dismissing call notification for recipient: $toUserId');
-            FirebaseMessagingService.cancelCallNotification(toUserId);
-          }
-          // Emergency: clear ALL call notifications on end
-          if (type == 'CALL_END') {
-            print('[CallSignalingService] 📵 CALL_END received - clearing all notifications');
-            FirebaseMessagingService.cancelAllCallNotifications();
+          // Handle notification based on rejection/end
+          if (type == 'CALL_REJECT' && fromUserId != null) {
+            // Call was rejected - show missed call notification
+            print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for caller: $fromUserId');
+            await FirebaseMessagingService.updateNotificationToMissedCall(fromUserId);
+          } else {
+            // Call ended or other reason - completely remove notification
+            if (fromUserId != null) {
+              print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
+              await FirebaseMessagingService.cancelCallNotification(fromUserId);
+            }
+            if (toUserId != null && toUserId != fromUserId) {
+              print('[CallSignalingService] 📵 Dismissing call notification for recipient: $toUserId');
+              await FirebaseMessagingService.cancelCallNotification(toUserId);
+            }
+            // Emergency: clear ALL call notifications
+            if (type == 'CALL_END') {
+              print('[CallSignalingService] 📵 CALL_END received - clearing all notifications');
+              await FirebaseMessagingService.cancelAllCallNotifications();
+            }
           }
           
           // Only process if we're in a call state (not idle)
