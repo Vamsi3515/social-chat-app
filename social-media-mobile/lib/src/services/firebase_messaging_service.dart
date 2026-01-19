@@ -15,6 +15,8 @@ class FirebaseMessagingService {
 
   /// Initialize Firebase and FCM
   static Future<void> initializeFirebase() async {
+    print('[FCM] 🚀🚀🚀 initializeFirebase() CALLED 🚀🚀🚀');
+    
     if (_isInitialized) {
       print('[FCM] ℹ️ Firebase already initialized, skipping...');
       return;
@@ -22,12 +24,14 @@ class FirebaseMessagingService {
 
     try {
       print('[FCM] 🔄 Initializing Firebase...');
+      print('[FCM] DEBUG: About to call Firebase.initializeApp()');
 
       // Initialize Firebase with platform-specific options
       await Firebase.initializeApp(
         options: DefaultFirebaseOptions.currentPlatform,
       );
       print('[FCM] ✅ Firebase initialized');
+      print('[FCM] DEBUG: Firebase.initializeApp() completed successfully');
 
       // Request notification permissions
       await _requestNotificationPermissions();
