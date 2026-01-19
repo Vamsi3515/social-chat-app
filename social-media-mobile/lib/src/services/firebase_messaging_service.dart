@@ -95,7 +95,6 @@ class FirebaseMessagingService {
         requestAlertPermission: true,
         requestBadgePermission: true,
         requestSoundPermission: true,
-        onDidReceiveLocalNotification: _handleIOSNotification,
       );
 
       const InitializationSettings initSettings = InitializationSettings(
@@ -145,7 +144,7 @@ class FirebaseMessagingService {
         'Interactions',
         description:
             'Notifications for likes, comments, mentions, and follows',
-        importance: Importance.default_,
+        importance: Importance.high,
         sound: RawResourceAndroidNotificationSound('notification'),
       );
 
@@ -223,16 +222,6 @@ class FirebaseMessagingService {
     print('[FCM] 👆 Notification tapped: ${response.payload}');
     // Navigation logic can be added here
     // Example: if (response.payload.contains('chat')) navigateToChatScreen();
-  }
-
-  /// Handle iOS notification (iOS 10+ when app is in foreground)
-  static void _handleIOSNotification(
-    int id,
-    String? title,
-    String? body,
-    String? payload,
-  ) {
-    print('[FCM] 📳 iOS notification received: id=$id, title=$title, body=$body');
   }
 
   /// Handle message when app is opened from notification
@@ -333,7 +322,7 @@ class FirebaseMessagingService {
       _firebaseMessaging.onTokenRefresh.listen((newToken) {
         print('[FCM] 🔄 FCM Token refreshed: $newToken');
         // Update token on backend
-        ApiService.saveFCMToken(newToken).catch((e) {
+        ApiService.saveFCMToken(newToken).catchError((e) {
           print('[FCM] ⚠️ Failed to update token on refresh: $e');
         });
       });
