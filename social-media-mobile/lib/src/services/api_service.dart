@@ -1605,7 +1605,7 @@ class ApiService {
           'Authorization': 'Bearer $authToken',
           'Content-Type': 'application/json',
         },
-        body: json.encode({'token': token}),
+        body: json.encode({'fcmToken': token}),
       );
 
       if (response.statusCode == 200 || response.statusCode == 201) {

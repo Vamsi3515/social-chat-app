@@ -34,7 +34,8 @@ public class SecurityConfig {
                         "/check-availability", "/auth/check-availability",
                         "/error", "/refresh", "/health", "/actuator/**",
                         "/swagger-ui/**", "/api-docs/**", "/swagger-ui.html",
-                        "/account", "/logout"
+                        "/account", "/logout",
+                        "/users/*/fcm-token", "/users/*/username"  // Internal service-to-service calls
                 ).permitAll()
                 .anyRequest().authenticated()
                 );

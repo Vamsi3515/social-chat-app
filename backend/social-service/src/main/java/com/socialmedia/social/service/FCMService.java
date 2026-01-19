@@ -3,11 +3,11 @@ package com.socialmedia.social.service;
 import com.google.firebase.messaging.FirebaseMessaging;
 import com.google.firebase.messaging.Message;
 import com.google.firebase.messaging.Notification;
-import com.socialmedia.social.entity.User;
-import com.socialmedia.social.repository.UserRepository;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.web.client.RestTemplate;
 
 import java.util.HashMap;
 import java.util.List;
@@ -17,28 +17,30 @@ import java.util.Map;
  * Firebase Cloud Messaging Service
  * Sends push notifications to mobile devices
  * Handles all notification types: messages, likes, comments, mentions, calls, follows
+ * Uses REST calls to auth-service for user data
  */
 @Service
 @RequiredArgsConstructor
 @Slf4j
 public class FCMService {
 
-    private final UserRepository userRepository;
+    private final RestTemplate restTemplate;
+    
+    @Value("${auth.service.url:http://localhost:8081}")
+    private String authServiceUrl;
 
     /**
-     * Save user's FCM token
+     * Save user's FCM token via auth-service REST call
      * Called when user opens app - token is sent from mobile app
      */
     public void saveFCMToken(Long userId, String token) {
         try {
-            User user = userRepository.findById(userId)
-                    .orElseThrow(() -> new RuntimeException("User not found"));
-
-            if (!token.equals(user.getFcmToken())) {
-                user.setFcmToken(token);
-                userRepository.save(user);
-                log.info("[FCM] ✅ FCM token saved for user {}: {}...", userId, token.substring(0, Math.min(20, token.length())));
-            }
+            String url = authServiceUrl + "/users/" + userId + "/fcm-token";
+            Map<String, String> tokenData = new HashMap<>();
+            tokenData.put("fcmToken", token);
+            
+            restTemplate.postForObject(url, tokenData, Void.class);
+            log.info("[FCM] ✅ FCM token saved for user {}: {}...", userId, token.substring(0, Math.min(20, token.length())));
         } catch (Exception e) {
             log.error("[FCM] ❌ Error saving FCM token for user {}: {}", userId, e.getMessage());
         }
@@ -49,17 +51,31 @@ public class FCMService {
      */
     public boolean sendNotificationToUser(Long userId, String title, String body, Map<String, String> data) {
         try {
-            User user = userRepository.findById(userId).orElse(null);
+            String fcmToken = getFCMToken(userId);
 
-            if (user == null || user.getFcmToken() == null || user.getFcmToken().isEmpty()) {
+            if (fcmToken == null || fcmToken.isEmpty()) {
                 log.warn("[FCM] ⚠️ No FCM token for user {}", userId);
                 return false;
             }
 
-            return sendNotificationToToken(user.getFcmToken(), title, body, data);
+            return sendNotificationToToken(fcmToken, title, body, data);
         } catch (Exception e) {
             log.error("[FCM] ❌ Error sending notification to user {}: {}", userId, e.getMessage());
             return false;
+        }
+    }
+    
+    /**
+     * Get FCM token from auth-service
+     */
+    private String getFCMToken(Long userId) {
+        try {
+            String url = authServiceUrl + "/users/" + userId + "/fcm-token";
+            String token = restTemplate.getForObject(url, String.class);
+            return token;
+        } catch (Exception e) {
+            log.error("[FCM] Error getting FCM token for user {}: {}", userId, e.getMessage());
+            return null;
         }
     }
 
@@ -107,10 +123,9 @@ public class FCMService {
      */
     public void onNewMessage(Long senderId, Long recipientId, String messagePreview) {
         try {
-            User sender = userRepository.findById(senderId).orElse(null);
-            if (sender == null) return;
+            String senderName = getUserUsername(senderId);
+            if (senderName == null) return;
 
-            String senderName = sender.getUsername();
             String preview = messagePreview.length() > 50 
                     ? messagePreview.substring(0, 50) + "..." 
                     : messagePreview;
@@ -131,6 +146,20 @@ public class FCMService {
             log.error("[FCM] Error in onNewMessage: {}", e.getMessage());
         }
     }
+    
+    /**
+     * Get user username from auth-service
+     */
+    private String getUserUsername(Long userId) {
+        try {
+            String url = authServiceUrl + "/users/" + userId + "/username";
+            String username = restTemplate.getForObject(url, String.class);
+            return username;
+        } catch (Exception e) {
+            log.error("[FCM] Error getting username for user {}: {}", userId, e.getMessage());
+            return null;
+        }
+    }
 
     /**
      * TRIGGER: Post liked
@@ -138,8 +167,8 @@ public class FCMService {
      */
     public void onPostLiked(Long postOwnerId, Long likerUserId, Long postId) {
         try {
-            User liker = userRepository.findById(likerUserId).orElse(null);
-            if (liker == null) return;
+            String likerName = getUserUsername(likerUserId);
+            if (likerName == null) return;
 
             Map<String, String> data = new HashMap<>();
             data.put("type", "like");
@@ -149,7 +178,7 @@ public class FCMService {
             sendNotificationToUser(
                     postOwnerId,
                     "❤️ Post Liked",
-                    liker.getUsername() + " liked your post",
+                    likerName + " liked your post",
                     data
             );
 
@@ -165,8 +194,8 @@ public class FCMService {
      */
     public void onPostCommented(Long postOwnerId, Long commenterUserId, Long postId, String commentContent) {
         try {
-            User commenter = userRepository.findById(commenterUserId).orElse(null);
-            if (commenter == null) return;
+            String commenterName = getUserUsername(commenterUserId);
+            if (commenterName == null) return;
 
             String preview = commentContent.length() > 50 
                     ? commentContent.substring(0, 50) + "..." 
@@ -180,7 +209,7 @@ public class FCMService {
             sendNotificationToUser(
                     postOwnerId,
                     "💬 New Comment",
-                    commenter.getUsername() + ": " + preview,
+                    commenterName + ": " + preview,
                     data
             );
 
@@ -196,8 +225,8 @@ public class FCMService {
      */
     public void onUserMentioned(List<Long> mentionedUserIds, Long mentionerUserId, Long postId, String postContent) {
         try {
-            User mentioner = userRepository.findById(mentionerUserId).orElse(null);
-            if (mentioner == null) return;
+            String mentionerName = getUserUsername(mentionerUserId);
+            if (mentionerName == null) return;
 
             String preview = postContent.length() > 50 
                     ? postContent.substring(0, 50) + "..." 
@@ -212,7 +241,7 @@ public class FCMService {
                 sendNotificationToUser(
                         userId,
                         "@ You were mentioned",
-                        mentioner.getUsername() + " mentioned you",
+                        mentionerName + " mentioned you",
                         data
                 );
             }
@@ -229,8 +258,8 @@ public class FCMService {
      */
     public void onUserFollowed(Long followedUserId, Long followerUserId) {
         try {
-            User follower = userRepository.findById(followerUserId).orElse(null);
-            if (follower == null) return;
+            String followerName = getUserUsername(followerUserId);
+            if (followerName == null) return;
 
             Map<String, String> data = new HashMap<>();
             data.put("type", "follow");
@@ -239,7 +268,7 @@ public class FCMService {
             sendNotificationToUser(
                     followedUserId,
                     "👤 New Follower",
-                    follower.getUsername() + " started following you",
+                    followerName + " started following you",
                     data
             );
 
@@ -255,8 +284,8 @@ public class FCMService {
      */
     public void onIncomingCall(Long recipientUserId, Long callerUserId, String channelId) {
         try {
-            User caller = userRepository.findById(callerUserId).orElse(null);
-            if (caller == null) return;
+            String callerName = getUserUsername(callerUserId);
+            if (callerName == null) return;
 
             Map<String, String> data = new HashMap<>();
             data.put("type", "call");
@@ -267,7 +296,7 @@ public class FCMService {
             sendNotificationToUser(
                     recipientUserId,
                     "📞 Incoming Call",
-                    caller.getUsername() + " is calling...",
+                    callerName + " is calling...",
                     data
             );
 
@@ -283,8 +312,8 @@ public class FCMService {
      */
     public void onFollowRequestReceived(Long receiverUserId, Long requesterUserId) {
         try {
-            User requester = userRepository.findById(requesterUserId).orElse(null);
-            if (requester == null) return;
+            String requesterName = getUserUsername(requesterUserId);
+            if (requesterName == null) return;
 
             Map<String, String> data = new HashMap<>();
             data.put("type", "follow_request");
@@ -293,7 +322,7 @@ public class FCMService {
             sendNotificationToUser(
                     receiverUserId,
                     "👥 Follow Request",
-                    requester.getUsername() + " sent you a follow request",
+                    requesterName + " sent you a follow request",
                     data
             );
 

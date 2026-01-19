@@ -3,6 +3,7 @@ package com.socialmedia.social.controller;
 import com.socialmedia.social.dto.FollowerResponse;
 import com.socialmedia.social.dto.FollowerStatsResponse;
 import com.socialmedia.social.service.FollowerService;
+import com.socialmedia.social.service.FCMService;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.Parameter;
 import io.swagger.v3.oas.annotations.responses.ApiResponse;
@@ -26,6 +27,7 @@ import java.util.Map;
 public class FollowerController {
     
     private final FollowerService followerService;
+    private final FCMService fcmService;
     
     @PostMapping("/{userId}")
     @Operation(
@@ -43,6 +45,9 @@ public class FollowerController {
         
         try {
             followerService.followUser(followerId, userId);
+            
+            // Send push notification to followed user
+            fcmService.onUserFollowed(userId, followerId);
             
             Map<String, String> response = new HashMap<>();
             response.put("message", "Successfully followed user");
