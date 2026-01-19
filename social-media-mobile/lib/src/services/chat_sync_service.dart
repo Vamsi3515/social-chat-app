@@ -35,7 +35,7 @@ class ChatSyncService {
           print('[CHAT_SYNC] ✅ Fetched ${messageHistory.length} messages for user=${conv.userId}');
           
           if (messageHistory.isNotEmpty) {
-            // Convert to Message objects - this preserves readAt from server
+            //Convert to Message objects - this preserves readAt from server
             final messages = messageHistory
                 .map((json) {
                   final msg = Message.fromJson(json);
