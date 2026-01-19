@@ -373,7 +373,7 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     // Reset state IMMEDIATELY to close the screen
     print('[CallScreen] 🔴 Calling CallStateManager().reset() IMMEDIATELY...');
     try {
-      CallStateManager().reset();
+      await CallStateManager().reset();
     } catch (_) {}
 
     print('[CallScreen] 🔴 Canceling subscriptions...');
