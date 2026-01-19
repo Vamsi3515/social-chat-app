@@ -229,7 +229,7 @@ class FirebaseMessagingService {
 
     // Handle foreground messages (app is open)
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print('[FCM] 📬 Foreground message received: ${message.messageId}');
+      print('[FCM] 📬 FOREGROUND MESSAGE RECEIVED: ${message.messageId}');
       print('[FCM] Title: ${message.notification?.title}');
       print('[FCM] Body: ${message.notification?.body}');
       print('[FCM] Data: ${message.data}');
@@ -237,12 +237,14 @@ class FirebaseMessagingService {
       print('[FCM] DEBUG: Has title? ${message.notification?.title != null}');
       print('[FCM] DEBUG: Has body? ${message.notification?.body != null}');
 
+      // Show our local notification (don't rely on system notification)
       _showLocalNotification(
         message.notification?.title ?? 'Notification',
         message.notification?.body ?? '',
         message.data,
         message.notification?.android?.smallIcon,
       );
+      print('[FCM] ✅ Foreground message processed and local notification shown');
     });
 
     // Handle background message tap (app is in background/terminated)
