@@ -54,7 +54,7 @@ timeout /t 5 >nul
 
 REM Start Social Service
 echo Starting Social Service on port 8082...
-start "Social Service" cmd /k "cd social-service && mvn spring-boot:run"
+start "Social Service" cmd /k "cd social-service && set FIREBASE_KEY_PATH=C:\firebase\serviceAccountKey.json && mvn spring-boot:run"
 timeout /t 5 >nul
 
 echo.

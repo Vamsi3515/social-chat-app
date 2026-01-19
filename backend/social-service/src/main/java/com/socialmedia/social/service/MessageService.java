@@ -31,6 +31,7 @@ public class MessageService {
     private final UserProfileRepository userProfileRepository;
     private final ChatDeletionRepository chatDeletionRepository;
     private final SimpMessagingTemplate messagingTemplate;
+    private final FCMService fcmService;
     
     @Value("${aws.s3.bucket-name:social-media-gidut-54513}")
     private String bucketName;
@@ -102,6 +103,13 @@ public class MessageService {
             );
             System.out.println("[MessageService] ✅ Message sent to receiver successfully (no exception thrown)");
             System.out.println("[MessageService]    NOTE: If receiver doesn't see callback, Spring had no session for userId=" + request.getReceiverId());
+            
+            // Send FCM notification for new message
+            try {
+                fcmService.onNewMessage(request.getReceiverId(), senderId, request.getContent());
+            } catch (Exception e) {
+                System.out.println("[MessageService] ⚠️ FCM error for new message: " + e.getMessage());
+            }
         } catch (Exception e) {
             System.out.println("[MessageService] ❌ Error sending via WebSocket: " + e.getMessage());
             e.printStackTrace();

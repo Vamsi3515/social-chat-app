@@ -12,6 +12,9 @@ class FirebaseMessagingService {
       FlutterLocalNotificationsPlugin();
 
   static bool _isInitialized = false;
+  
+  // Track active call notifications by caller ID
+  static Map<int, int> _activeCallNotifications = {}; // callerId -> notificationId
 
   /// Initialize Firebase and FCM
   static Future<void> initializeFirebase() async {
@@ -199,6 +202,9 @@ class FirebaseMessagingService {
       print('[FCM] Title: ${message.notification?.title}');
       print('[FCM] Body: ${message.notification?.body}');
       print('[FCM] Data: ${message.data}');
+      print('[FCM] DEBUG: Notification object: ${message.notification}');
+      print('[FCM] DEBUG: Has title? ${message.notification?.title != null}');
+      print('[FCM] DEBUG: Has body? ${message.notification?.body != null}');
 
       _showLocalNotification(
         message.notification?.title ?? 'Notification',
@@ -263,19 +269,54 @@ class FirebaseMessagingService {
     String? smallIcon,
   ) async {
     try {
-      final channelId = data['channel'] ?? 'default_channel';
-
-      const AndroidNotificationDetails androidDetails =
-          AndroidNotificationDetails(
-        'default_channel',
-        'Default Notifications',
-        channelDescription: 'Default notification channel',
-        importance: Importance.high,
-        priority: Priority.high,
-        sound: RawResourceAndroidNotificationSound('notification'),
-        enableVibration: true,
-        playSound: true,
-      );
+      // Determine channel and sound based on notification type
+      String channelId = 'default_channel';
+      String channelName = 'Notifications';
+      AndroidNotificationDetails androidDetails;
+      
+      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
+        channelId = 'call_channel';
+        channelName = 'Incoming Calls';
+        // Use system ringtone for calls instead of notification sound
+        androidDetails = AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: 'Incoming call notifications',
+          importance: Importance.max,
+          priority: Priority.max,
+          sound: UriAndroidNotificationSound('content://settings/system/ringtone'),
+          enableVibration: true,
+          playSound: true,
+          enableLights: true,
+          visibility: NotificationVisibility.public,
+          fullScreenIntent: true,
+        );
+      } else {
+        // Notification sound for other types
+        if (data['type'] == 'MESSAGE' || data['type'] == 'new_message') {
+          channelId = 'chat_channel';
+          channelName = 'Chat Messages';
+        } else if (data['type'] == 'FOLLOW' || data['type'] == 'LIKE' || data['type'] == 'COMMENT') {
+          channelId = 'interaction_channel';
+          channelName = 'Interactions';
+        }
+        
+        androidDetails = AndroidNotificationDetails(
+          channelId,
+          channelName,
+          channelDescription: 'Notifications channel',
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: RawResourceAndroidNotificationSound('notification'),
+          enableVibration: true,
+          playSound: true,
+          enableLights: true,
+          visibility: NotificationVisibility.public,
+        );
+      }
+      
+      print('[FCM] DEBUG: Using channel: $channelId ($channelName)');
+      print('[FCM] DEBUG: Sound type: ${data['type'] == 'CALL_INVITE' ? 'System Ringtone' : 'Notification'}');
 
       const DarwinNotificationDetails iosDetails =
           DarwinNotificationDetails(
@@ -283,24 +324,60 @@ class FirebaseMessagingService {
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
+        interruptionLevel: InterruptionLevel.critical,
       );
 
-      const NotificationDetails notificationDetails = NotificationDetails(
+      final NotificationDetails notificationDetails = NotificationDetails(
         android: androidDetails,
         iOS: iosDetails,
       );
 
+      // For calls, use fixed notification ID based on caller so they replace each other
+      int notificationId;
+      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
+        // Extract caller ID and use as notification ID (cap at safe range)
+        try {
+          int callerId = int.tryParse(data['actorId']?.toString() ?? '0') ?? 0;
+          notificationId = 10000 + (callerId % 10000); // Ensure unique but safe ID
+          _activeCallNotifications[callerId] = notificationId;
+          print('[FCM] DEBUG: Call notification ID: $notificationId (caller: $callerId)');
+        } catch (e) {
+          notificationId = DateTime.now().millisecond;
+          print('[FCM] DEBUG: Failed to extract caller ID: $e, using timestamp: $notificationId');
+        }
+      } else {
+        // Other notifications use timestamp (can stack)
+        notificationId = DateTime.now().millisecond;
+      }
+
+      print('[FCM] DEBUG: About to show notification with ID: $notificationId');
       await _localNotifications.show(
-        DateTime.now().millisecond,
+        notificationId,
         title,
         body,
         notificationDetails,
         payload: data.toString(),
       );
 
-      print('[FCM] ✅ Local notification shown');
+      print('[FCM] ✅ Local notification shown with sound on channel: $channelId');
     } catch (e) {
       print('[FCM] ❌ Error showing notification: $e');
+      print('[FCM] DEBUG: Exception type: ${e.runtimeType}');
+    }
+  }
+
+  /// Cancel/dismiss call notification when call ends
+  static Future<void> cancelCallNotification(int callerId) async {
+    try {
+      int? notificationId = _activeCallNotifications[callerId];
+      if (notificationId != null) {
+        print('[FCM] 🔔 Cancelling call notification ID: $notificationId (caller: $callerId)');
+        await _localNotifications.cancel(notificationId);
+        _activeCallNotifications.remove(callerId);
+        print('[FCM] ✅ Call notification cancelled');
+      }
+    } catch (e) {
+      print('[FCM] ❌ Error cancelling notification: $e');
     }
   }
 

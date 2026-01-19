@@ -6,6 +6,7 @@ import org.springframework.messaging.simp.SimpMessageHeaderAccessor;
 import org.springframework.messaging.simp.SimpMessagingTemplate;
 import org.springframework.stereotype.Controller;
 import lombok.RequiredArgsConstructor;
+import com.socialmedia.social.service.FCMService;
 import java.util.Map;
 
 /**
@@ -28,6 +29,7 @@ import java.util.Map;
 public class CallSignalingController {
 
     private final SimpMessagingTemplate messagingTemplate;
+    private final FCMService fcmService;
 
     @MessageMapping("/call.signal")
     public void handleCallSignal(
@@ -89,6 +91,16 @@ public class CallSignalingController {
                 destination,
                 response
             );
+
+            // Send FCM notification for incoming calls
+            if ("CALL_INVITE".equals(eventType)) {
+                try {
+                    String channelId = (String) payload.getOrDefault("channelId", "default-call");
+                    fcmService.onIncomingCall(recipientUserId, senderUserId, channelId);
+                } catch (Exception e) {
+                    logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
+                }
+            }
 
             logInfo("handleCallSignal", 
                 String.format("✓ Forwarded %s from user %d to user %d", eventType, senderUserId, recipientUserId),

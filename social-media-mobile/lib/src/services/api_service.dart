@@ -1611,11 +1611,11 @@ class ApiService {
       }
 
       print('[API] 🔄 Saving FCM token to backend for user $userId...');
-      print('[API] DEBUG: Endpoint URL: $baseUrl/users/$userId/fcm-token');
+      print('[API] DEBUG: Endpoint URL: $baseUrl/auth/users/$userId/fcm-token');
       print('[API] DEBUG: Request body: {"fcmToken": "${token.length > 20 ? token.substring(0, 20) : token}..."}');
 
       final response = await http.post(
-        Uri.parse('$baseUrl/users/$userId/fcm-token'),
+        Uri.parse('$baseUrl/auth/users/$userId/fcm-token'),
         headers: {
           'Authorization': 'Bearer $authToken',
           'Content-Type': 'application/json',

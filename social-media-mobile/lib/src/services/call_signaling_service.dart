@@ -4,6 +4,7 @@ import '../services/chat_websocket_service.dart';
 import '../services/api_service.dart';
 import '../services/call_api.dart';
 import '../services/user_profile_cache.dart';
+import '../services/firebase_messaging_service.dart';
 import '../state/call_state_manager.dart';
 import '../models/call_history.dart';
 
@@ -146,6 +147,12 @@ class CallSignalingService {
           print('[CallSignalingService] 📵 channelName=$channelName');
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
+          
+          // Dismiss call notification
+          if (fromUserId != null) {
+            print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
+            FirebaseMessagingService.cancelCallNotification(fromUserId);
+          }
           
           // Only process if we're in a call state (not idle)
           if (cm.currentState == CallState.idle) {
