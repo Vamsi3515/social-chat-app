@@ -236,7 +236,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 
                                 // 🔔 BUG FIX #2: Remove foreground notification when declining via UI
                                 print('[IncomingCallScreen] 🔔 Removing foreground notification on decline');
-                                await CallNotificationPlatform.stopCallNotification().ignore();
+                                await CallNotificationPlatform.stopCallNotification();
                                 
                                 final myId = _myUserId != 0
                                     ? _myUserId
@@ -386,7 +386,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 
                                 // 🔔 BUG FIX #2: Remove foreground notification when accepting via UI
                                 print('[IncomingCallScreen] 🔔 Removing foreground notification on accept');
-                                await CallNotificationPlatform.stopCallNotification().ignore();
+                                await CallNotificationPlatform.stopCallNotification();
                                 
                                 // 📱 BUG FIX #3: Show background call notification immediately  
                                 print('[IncomingCallScreen] 📱 Showing background call notification immediately');
@@ -394,7 +394,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 await CallNotificationPlatform.showBackgroundCallNotification(
                                   callerName: callerName,
                                   channelName: channel,
-                                ).ignore();
+                                );
                                 
                                 final myId = _myUserId != 0
                                     ? _myUserId
