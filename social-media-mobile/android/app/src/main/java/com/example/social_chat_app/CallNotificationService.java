@@ -69,6 +69,9 @@ public class CallNotificationService extends Service {
             );
             channel.setDescription("Incoming call notifications");
             channel.enableVibration(true);
+            channel.setShowBadge(true);
+            channel.setBypassDnd(true); // Allow interruption even in Do Not Disturb mode
+            
             // Set call ringtone (not notification sound)
             Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
             channel.setSound(ringtoneUri, new android.media.AudioAttributes.Builder()
@@ -79,6 +82,7 @@ public class CallNotificationService extends Service {
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (notificationManager != null) {
                 notificationManager.createNotificationChannel(channel);
+                System.out.println(TAG + " ✅ Notification channel created: " + CHANNEL_ID);
             }
         }
 
@@ -121,12 +125,14 @@ public class CallNotificationService extends Service {
 
         // Build the ongoing notification with call ringtone
         Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        System.out.println(TAG + " 🔊 Ringtone URI: " + ringtoneUri);
+        
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call")
                 .setContentText("From " + callerName)
                 .setContentIntent(mainPendingIntent)
-                .setSound(ringtoneUri) // ✅ Use call ringtone instead of notification sound
+                .setSound(ringtoneUri, android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION) // ✅ Use call ringtone with voice usage
                 .setAutoCancel(false)
                 .setOngoing(true) // ✅ KEY: Can't swipe away, persistent
                 .setCategory(NotificationCompat.CATEGORY_CALL) // ✅ KEY: System treats as call
@@ -135,20 +141,36 @@ public class CallNotificationService extends Service {
                 .addAction(android.R.drawable.ic_menu_call, "Answer", answerPendingIntent)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePendingIntent)
                 .setVibrate(new long[]{0, 500, 500, 500}) // ✅ Vibration pattern for incoming call
-                .setColor(ContextCompat.getColor(this, android.R.color.holo_green_dark));
+                .setColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC); // ✅ Show on lock screen
 
         Notification notification = builder.build();
 
         // Start foreground service with notification
-        System.out.println(TAG + " Starting foreground service with notification");
+        System.out.println(TAG + " 📢 Starting foreground service with notification");
+        System.out.println(TAG + " DEBUG: Notification ID: " + NOTIFICATION_ID);
+        System.out.println(TAG + " DEBUG: Channel ID: " + CHANNEL_ID);
+        System.out.println(TAG + " DEBUG: Title: " + (isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call"));
+        
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
                 startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+                System.out.println(TAG + " ✅ startForeground called (Android 14+)");
             } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
                 startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+                System.out.println(TAG + " ✅ startForeground called (Android 13)");
             } else {
                 startForeground(NOTIFICATION_ID, notification);
+                System.out.println(TAG + " ✅ startForeground called (Android 12 and below)");
             }
+            
+            // Also notify notification manager to ensure it's displayed
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(NOTIFICATION_ID, notification);
+                System.out.println(TAG + " ✅ notificationManager.notify() also called");
+            }
+            
             System.out.println(TAG + " ✅ Foreground service started successfully");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error starting foreground: " + e.getMessage());

@@ -32,6 +32,7 @@ Future<void> _firebaseMessagingBackgroundHandler(RemoteMessage message) async {
 
 /// Firebase Cloud Messaging Service
 /// Handles push notifications for both Android and iOS
+@pragma('vm:entry-point')
 class FirebaseMessagingService {
   static final FirebaseMessaging _firebaseMessaging = FirebaseMessaging.instance;
   static final FlutterLocalNotificationsPlugin _localNotifications =
@@ -308,11 +309,35 @@ class FirebaseMessagingService {
     try {
       // ⏭️ SKIP CALL NOTIFICATIONS - Only show native foreground service notification
       // CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END should use native Android service only
-      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call' || 
-          data['type'] == 'CALL_ACCEPT' || data['type'] == 'CALL_REJECT' || 
-          data['type'] == 'CALL_END') {
-        print('[FCM] ⏭️ SKIPPING Flutter notification for call type: ${data['type']} (using native foreground service only)');
-        return; // Don't show Flutter push notification
+      final notificationType = data['type']?.toString().toUpperCase() ?? '';
+      final titleLower = title.toLowerCase();
+      final bodyLower = body.toLowerCase();
+      
+      print('[FCM] DEBUG: Checking notification type: $notificationType');
+      print('[FCM] DEBUG: Title: $title, Body: $body');
+      print('[FCM] DEBUG: Full data map: $data');
+      
+      // 🔔 BUG FIX #1: Enhanced filtering to catch all call notifications
+      final isCallNotification = 
+          notificationType.contains('CALL') ||
+          data['type'] == 'CALL_INVITE' || 
+          data['type'] == 'incoming_call' || 
+          data['type'] == 'CALL_ACCEPT' || 
+          data['type'] == 'CALL_REJECT' || 
+          data['type'] == 'CALL_END' ||
+          data['call_type'] != null ||  // Check if call_type field exists
+          titleLower.contains('incoming call') ||
+          titleLower.contains('call') ||
+          titleLower.contains('ringing') ||
+          bodyLower.contains('calling') ||
+          bodyLower.contains('incoming') ||
+          bodyLower.contains('ringing');
+      
+      if (isCallNotification) {
+        print('[FCM] 🔔 BUG FIX #1: SKIPPING Flutter notification for call');
+        print('[FCM] type=$notificationType, title=$title, body=$body');
+        print('[FCM] ⏭️ Using NATIVE Android foreground service instead');
+        return; // Don't show Flutter push notification - let native service handle it
       }
 
       // Determine channel and sound based on notification type

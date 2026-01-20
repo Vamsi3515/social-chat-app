@@ -6,6 +6,7 @@ import '../../services/api_service.dart';
 import '../../services/user_profile_cache.dart';
 import '../../services/call_api.dart';
 import '../../services/chat_websocket_service.dart';
+import '../../services/call_notification_platform.dart';
 import '../../models/call_history.dart';
 import '../../models/user_profile.dart';
 import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
@@ -232,6 +233,11 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 _isRejecting = true;
 
                                 FlutterRingtonePlayer().stop();
+                                
+                                // 🔔 BUG FIX #2: Remove foreground notification when declining via UI
+                                print('[IncomingCallScreen] 🔔 Removing foreground notification on decline');
+                                await CallNotificationPlatform.stopCallNotification().ignore();
+                                
                                 final myId = _myUserId != 0
                                     ? _myUserId
                                     : await ApiService.getUserId();
@@ -377,6 +383,19 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 }
 
                                 FlutterRingtonePlayer().stop();
+                                
+                                // 🔔 BUG FIX #2: Remove foreground notification when accepting via UI
+                                print('[IncomingCallScreen] 🔔 Removing foreground notification on accept');
+                                await CallNotificationPlatform.stopCallNotification().ignore();
+                                
+                                // 📱 BUG FIX #3: Show background call notification immediately  
+                                print('[IncomingCallScreen] 📱 Showing background call notification immediately');
+                                final callerName = _callerProfile?.fullName ?? 'User $fromUserId';
+                                await CallNotificationPlatform.showBackgroundCallNotification(
+                                  callerName: callerName,
+                                  channelName: channel,
+                                ).ignore();
+                                
                                 final myId = _myUserId != 0
                                     ? _myUserId
                                     : await ApiService.getUserId();

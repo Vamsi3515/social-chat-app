@@ -87,7 +87,9 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     _loadOtherUserProfile();
     
     // Show background call notification on BOTH sender and receiver sides when call is active
-    print('[CallScreen] 📱 Showing background call notification (active on both sides)');
+    // NOTE: For receiver, this was already called from IncomingCallScreen's Accept button
+    // For sender, we call it here to ensure it appears on their side too
+    print('[CallScreen] 📱 Ensuring background call notification is visible (active on both sides)');
     CallNotificationPlatform.showBackgroundCallNotification(
       callerName: 'Call in Progress',
       channelName: widget.channelName,
