@@ -5,6 +5,7 @@ import '../services/api_service.dart';
 import '../services/call_api.dart';
 import '../services/user_profile_cache.dart';
 import '../services/firebase_messaging_service.dart';
+import '../services/call_notification_platform.dart';
 import '../state/call_state_manager.dart';
 import '../models/call_history.dart';
 
@@ -41,17 +42,20 @@ class CallSignalingService {
     void notificationHandler(Map<String, dynamic> notif) {
       print('[CallSignalingService] 📥 notificationHandler CALLED');
       print('[CallSignalingService] 📥 notif=$notif');
-      try {
-        final type = notif['type'] as String? ?? '';
-        final payload = (notif['payload'] is Map<String, dynamic>)
-            ? notif['payload'] as Map<String, dynamic>
-            : <String, dynamic>{};
-        final cm = CallStateManager();
-        print('[CallSignalingService] 📥 type=$type payload=$payload');
-        print(
-            '[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
+      
+      // Wrap async operations in fire-and-forget
+      Future.microtask(() async {
+        try {
+          final type = notif['type'] as String? ?? '';
+          final payload = (notif['payload'] is Map<String, dynamic>)
+              ? notif['payload'] as Map<String, dynamic>
+              : <String, dynamic>{};
+          final cm = CallStateManager();
+          print('[CallSignalingService] 📥 type=$type payload=$payload');
+          print(
+              '[CallSignalingService] 📨 NOTIFICATION RECEIVED type=$type currentState=${cm.currentState}');
 
-        if (type == 'CALL_INVITE') {
+          if (type == 'CALL_INVITE') {
           print('[CallSignalingService] 📨 ============ CALL_INVITE RECEIVED ============');
           
           final fromUserId = payload['fromUserId'] as int?;
@@ -90,6 +94,17 @@ class CallSignalingService {
           if (fromUserId != null && fromUserId > 0) {
             print('[CallSignalingService] 🔄 Pre-fetching profile for caller userId=$fromUserId');
             UserProfileCache().prefetchProfile(fromUserId).ignore();
+          }
+          
+          // 📞 START WHATSAPP-STYLE FOREGROUND NOTIFICATION with Answer/Decline buttons
+          if (fromUserId != null) {
+            print('[CallSignalingService] 📞 Starting foreground call notification for caller: $fromUserId');
+            await CallNotificationPlatform.startCallNotification(
+              callerId: fromUserId,
+              callerName: 'Incoming Call',
+              channelName: payload['channelName'] as String? ?? '',
+              isVideo: payload['isVideo'] as bool? ?? false,
+            );
           }
           
           cm.setIncomingCall(payload);
@@ -148,36 +163,27 @@ class CallSignalingService {
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
           
-          // Handle notification based on rejection/end (fire-and-forget async operations)
-          if (type == 'CALL_REJECT' && fromUserId != null) {
-            // Call was rejected - show missed call notification
-            print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for caller: $fromUserId');
-            FirebaseMessagingService.updateNotificationToMissedCall(fromUserId).ignore();
-          } else {
-            // Call ended or other reason - completely remove notification
-            if (fromUserId != null) {
-              print('[CallSignalingService] 📵 Dismissing call notification for caller: $fromUserId');
-              FirebaseMessagingService.cancelCallNotification(fromUserId).ignore();
-            }
-            if (toUserId != null && toUserId != fromUserId) {
-              print('[CallSignalingService] 📵 Dismissing call notification for recipient: $toUserId');
-              FirebaseMessagingService.cancelCallNotification(toUserId).ignore();
-            }
-            // Emergency: clear ALL call notifications
-            if (type == 'CALL_END') {
-              print('[CallSignalingService] 📵 CALL_END received - clearing all notifications');
-              FirebaseMessagingService.cancelAllCallNotifications().ignore();
-            }
-          }
-          
           // Only process if we're in a call state (not idle)
           if (cm.currentState == CallState.idle) {
             print('[CallSignalingService] ⚠️ Ignoring $type - already in idle state');
           } else {
-            // Reset to idle immediately so user can make new calls
-            print('[CallSignalingService] 🔄 Resetting call state to IDLE');
-            cm.reset();
-            print('[CallSignalingService] ✅ Call state reset completed');
+            // Stop the foreground call notification first
+            print('[CallSignalingService] 📵 Stopping foreground call notification');
+            await CallNotificationPlatform.stopCallNotification();
+            
+            // Then handle state changes
+
+            if (type == 'CALL_REJECT' && fromUserId != null) {
+              // Call was rejected - show missed call notification
+              print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for caller: $fromUserId');
+              // Use CallStateManager to properly handle the sequence
+              await cm.handleCallRejected(fromUserId, 'Missed Call');
+              // handleCallRejected already calls reset()
+            } else {
+              // Call ended - just cleanup
+              print('[CallSignalingService] 📵 Call ended - cleaning up');
+              await cm.reset();
+            }
           }
           
           try {
@@ -189,10 +195,11 @@ class CallSignalingService {
           print(
               '[CallSignalingService] ⚠️ UNKNOWN type=$type (not CALL_INVITE/ACCEPT/REJECT/END)');
         }
-      } catch (e) {
-        print('[CallSignalingService] ❌ notificationHandler error: $e');
-        print('[CallSignalingService] ❌ Stack: ${StackTrace.current}');
-      }
+        } catch (e) {
+          print('[CallSignalingService] ❌ notificationHandler error: $e');
+          print('[CallSignalingService] ❌ Stack: ${StackTrace.current}');
+        }
+      }); // End Future.microtask
     }
 
     // Register notification handler via ChatWebSocketService.

@@ -6,6 +6,7 @@ import 'src/services/chat_websocket_service.dart';
 import 'src/services/api_service.dart';
 import 'src/services/call_signaling_service.dart';
 import 'src/services/call_overlay_manager.dart';
+import 'src/services/call_notification_platform.dart';
 import 'src/services/notification_service.dart';
 import 'src/services/connectivity_service.dart';
 import 'src/services/message_queue_service.dart';
@@ -97,6 +98,15 @@ Future<void> main() async {
   } catch (e, st) {
     print('[MAIN] ❌❌❌ CRITICAL: CallSignalingService init FAILED: $e');
     print('[MAIN] ❌ Stack trace: $st');
+  }
+
+  // Initialize native method channel handlers for Answer/Decline buttons
+  try {
+    print('[MAIN] 🔄 Initializing native method handlers...');
+    CallNotificationPlatform.initializeMethodHandlers();
+    print('[MAIN] ✅ Native method handlers initialized - Answer/Decline buttons ready');
+  } catch (e) {
+    print('[MAIN] ⚠️ Could not initialize native method handlers: $e');
   }
 
   // Reset any orphaned call state from previous incomplete calls (safety measure)

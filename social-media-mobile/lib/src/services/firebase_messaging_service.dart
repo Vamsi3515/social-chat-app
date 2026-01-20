@@ -530,6 +530,60 @@ class FirebaseMessagingService {
     }
   }
 
+  /// Show missed call notification (when receiver doesn't answer)
+  @pragma('vm:entry-point')
+  static Future<void> showMissedCallNotification({
+    required int callerId,
+    required String callerName,
+  }) async {
+    try {
+      print('[FCM] 📵 showMissedCallNotification CALLED for caller: $callerId ($callerName)');
+      
+      // Fixed notification ID to prevent stacking
+      int notificationId = 10000 + (callerId % 10000);
+      
+      // Store in tracking map
+      _activeCallNotifications[callerId] = {
+        'notificationId': notificationId,
+        'callerName': callerName,
+      };
+      print('[FCM] ✅ Storing missed call notification - ID: $notificationId, Caller: $callerName');
+      
+      final NotificationDetails notificationDetails = NotificationDetails(
+        android: AndroidNotificationDetails(
+          'missed_calls_channel',
+          'Missed Calls',
+          channelDescription: 'Notifications for missed calls',
+          importance: Importance.high,
+          priority: Priority.high,
+          sound: RawResourceAndroidNotificationSound('notification'),
+          enableVibration: false,
+          playSound: false,
+          enableLights: true,
+          visibility: NotificationVisibility.public,
+          autoCancel: true,
+        ),
+        iOS: const DarwinNotificationDetails(
+          sound: 'default.caf',
+          presentAlert: true,
+          presentBadge: true,
+          presentSound: false,
+        ),
+      );
+      
+      await _localNotifications.show(
+        notificationId,
+        '📵 Missed Call',
+        'Missed call from $callerName',
+        notificationDetails,
+      );
+      
+      print('[FCM] ✅ Missed call notification shown - ID: $notificationId');
+    } catch (e) {
+      print('[FCM] ❌ Error showing missed call notification: $e');
+    }
+  }
+
   /// Get FCM token and send to backend
   static Future<void> _getFCMTokenAndSync() async {
     try {

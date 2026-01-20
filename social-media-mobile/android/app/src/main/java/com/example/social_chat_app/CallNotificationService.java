@@ -1,0 +1,160 @@
+package com.example.social_chat_app;
+
+import android.app.Notification;
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
+import android.app.Service;
+import android.content.Context;
+import android.content.Intent;
+import android.os.Build;
+import android.os.IBinder;
+
+import androidx.core.app.NotificationCompat;
+import androidx.core.content.ContextCompat;
+
+/**
+ * Foreground Service for WhatsApp-style incoming call notifications
+ * Keeps call active even if app is backgrounded
+ */
+public class CallNotificationService extends Service {
+    private static final String CHANNEL_ID = "call_channel";
+    private static final int NOTIFICATION_ID = 9999;
+    private static final String TAG = "[CallNotificationService]";
+
+    private String callerId = "Unknown";
+    private String channelName = "";
+    private boolean isVideo = false;
+
+    @Override
+    public int onStartCommand(Intent intent, int flags, int startId) {
+        if (intent != null) {
+            String action = intent.getAction();
+            System.out.println(TAG + " onStartCommand: action=" + action);
+
+            if ("START_CALL".equals(action)) {
+                // Extract call details from intent
+                callerId = intent.getStringExtra("callerId");
+                String callerName = intent.getStringExtra("callerName");
+                channelName = intent.getStringExtra("channelName");
+                isVideo = intent.getBooleanExtra("isVideo", false);
+
+                System.out.println(TAG + " START_CALL: callerId=" + callerId + ", name=" + callerName + ", video=" + isVideo);
+
+                // Start foreground with ongoing notification
+                startForegroundNotification(callerName);
+
+            } else if ("STOP_CALL".equals(action)) {
+                System.out.println(TAG + " STOP_CALL received - stopping service");
+                stopForeground(true);
+                stopSelf();
+            }
+        }
+
+        // Keep service running even if process is killed
+        return START_STICKY;
+    }
+
+    private void startForegroundNotification(String callerName) {
+        System.out.println(TAG + " startForegroundNotification: callerName=" + callerName);
+
+        // Create notification channel for Android 8+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    CHANNEL_ID,
+                    "Call Notifications",
+                    NotificationManager.IMPORTANCE_MAX
+            );
+            channel.setDescription("Incoming call notifications");
+            channel.enableVibration(true);
+            channel.setSound(null, null); // Sound is handled elsewhere
+            
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(channel);
+            }
+        }
+
+        // Create answer intent for notification action
+        Intent answerIntent = new Intent(this, CallActionReceiver.class);
+        answerIntent.setAction("ANSWER_CALL");
+        answerIntent.putExtra("channelName", channelName);
+        answerIntent.putExtra("callerId", callerId);
+        PendingIntent answerPendingIntent = PendingIntent.getBroadcast(
+                this,
+                1,
+                answerIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Create decline intent for notification action
+        Intent declineIntent = new Intent(this, CallActionReceiver.class);
+        declineIntent.setAction("DECLINE_CALL");
+        declineIntent.putExtra("channelName", channelName);
+        declineIntent.putExtra("callerId", callerId);
+        PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
+                this,
+                2,
+                declineIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Create main intent to open app when notification tapped
+        Intent mainIntent = new Intent(this, MainActivity.class);
+        mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
+        mainIntent.putExtra("callIncoming", true);
+        mainIntent.putExtra("channelName", channelName);
+        mainIntent.putExtra("callerId", callerId);
+        PendingIntent mainPendingIntent = PendingIntent.getActivity(
+                this,
+                0,
+                mainIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Build the ongoing notification
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle(isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call")
+                .setContentText("From " + callerName)
+                .setContentIntent(mainPendingIntent)
+                .setAutoCancel(false)
+                .setOngoing(true) // ✅ KEY: Can't swipe away
+                .setCategory(NotificationCompat.CATEGORY_CALL) // ✅ KEY: System treats as call
+                .setPriority(NotificationCompat.PRIORITY_MAX) // ✅ KEY: Max priority
+                .setFullScreenIntent(mainPendingIntent, true) // ✅ KEY: Shows on lock screen
+                .addAction(android.R.drawable.ic_menu_call, "Answer", answerPendingIntent)
+                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePendingIntent)
+                .setColor(ContextCompat.getColor(this, android.R.color.holo_green_dark));
+
+        Notification notification = builder.build();
+
+        // Start foreground service with notification
+        System.out.println(TAG + " Starting foreground service with notification");
+        try {
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
+                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
+            } else {
+                startForeground(NOTIFICATION_ID, notification);
+            }
+            System.out.println(TAG + " ✅ Foreground service started successfully");
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error starting foreground: " + e.getMessage());
+            e.printStackTrace();
+        }
+    }
+
+    @Override
+    public IBinder onBind(Intent intent) {
+        return null;
+    }
+
+    @Override
+    public void onDestroy() {
+        System.out.println(TAG + " onDestroy called - stopping foreground");
+        stopForeground(true);
+        super.onDestroy();
+    }
+}

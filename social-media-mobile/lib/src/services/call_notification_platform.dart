@@ -1,0 +1,143 @@
+import 'package:flutter/services.dart';
+import 'package:social_chat_app/src/state/call_state_manager.dart';
+import 'package:social_chat_app/src/services/call_signaling_service.dart';
+import 'package:social_chat_app/src/services/api_service.dart';
+
+/// Communicates with native Android CallNotificationService
+/// Uses MethodChannel to start/stop foreground call notifications
+class CallNotificationPlatform {
+  static const platform = MethodChannel('com.example.social_chat_app/call');
+  static bool _initialized = false;
+
+  // Cache the incoming call info so we can use it in accept/decline handlers
+  static String _cachedChannelName = '';
+  static int _cachedCallerId = 0;
+  static bool _cachedIsVideo = false;
+
+  /// Initialize method channel handlers for receiving calls from native code
+  /// Should be called once during app startup
+  static void initializeMethodHandlers() {
+    if (_initialized) return;
+    _initialized = true;
+
+    platform.setMethodCallHandler((call) async {
+      try {
+        switch (call.method) {
+          case 'acceptCall':
+            print('[CallNotificationPlatform] 📞 acceptCall received from native');
+            final callerId = call.arguments['callerId'] as String?;
+            final channelName = call.arguments['channelName'] as String?;
+            if (callerId != null && channelName != null) {
+              await _handleAcceptCall(callerId, channelName);
+            }
+            break;
+
+          case 'declineCall':
+            print('[CallNotificationPlatform] 📵 declineCall received from native');
+            final callerId = call.arguments['callerId'] as String?;
+            final channelName = call.arguments['channelName'] as String?;
+            if (callerId != null && channelName != null) {
+              await _handleDeclineCall(callerId, channelName);
+            }
+            break;
+
+          default:
+            print('[CallNotificationPlatform] ⚠️ Unknown method: ${call.method}');
+            return null;
+        }
+      } catch (e) {
+        print('[CallNotificationPlatform] ❌ Error handling method call: $e');
+      }
+      return null;
+    });
+  }
+
+  /// Handle accept call from notification button
+  static Future<void> _handleAcceptCall(String callerId, String channelName) async {
+    try {
+      print('[CallNotificationPlatform] 📞 Handling accept call for callerId=$callerId');
+      // Get current user ID
+      final myUserId = await ApiService.getUserId();
+      if (myUserId == null) {
+        print('[CallNotificationPlatform] ❌ Could not get user ID');
+        return;
+      }
+      
+      // Send accept message through websocket
+      CallSignalingService().sendCallAccept(
+        fromUserId: myUserId,
+        toUserId: int.tryParse(callerId) ?? 0,
+        channelName: channelName,
+        isVideo: _cachedIsVideo,
+      );
+      print('[CallNotificationPlatform] ✅ Accept sent');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error accepting call: $e');
+    }
+  }
+
+  /// Handle decline call from notification button
+  static Future<void> _handleDeclineCall(String callerId, String channelName) async {
+    try {
+      print('[CallNotificationPlatform] 📵 Handling decline call for callerId=$callerId');
+      // Get current user ID
+      final myUserId = await ApiService.getUserId();
+      if (myUserId == null) {
+        print('[CallNotificationPlatform] ❌ Could not get user ID');
+        return;
+      }
+      
+      // Send reject message through websocket
+      CallSignalingService().sendCallReject(
+        fromUserId: myUserId,
+        toUserId: int.tryParse(callerId) ?? 0,
+        channelName: channelName,
+      );
+      // Reset call state after rejection
+      await CallStateManager().handleCallRejected(int.tryParse(callerId) ?? 0, 'Declined from notification');
+      print('[CallNotificationPlatform] ✅ Decline sent');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error declining call: $e');
+    }
+  }
+
+  /// Start foreground service with ongoing call notification
+  /// Shows WhatsApp-style incoming call popup with Answer/Decline buttons
+  static Future<void> startCallNotification({
+    required int callerId,
+    required String callerName,
+    required String channelName,
+    required bool isVideo,
+  }) async {
+    try {
+      print('[CallNotificationPlatform] 📞 Starting call notification for: $callerName');
+      
+      // Cache the call info for use in accept/decline handlers
+      _cachedChannelName = channelName;
+      _cachedCallerId = callerId;
+      _cachedIsVideo = isVideo;
+      
+      await platform.invokeMethod('startCallNotification', {
+        'callerId': callerId.toString(),
+        'callerName': callerName,
+        'channelName': channelName,
+        'isVideo': isVideo,
+      });
+      print('[CallNotificationPlatform] ✅ Call notification started');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error starting call notification: $e');
+    }
+  }
+
+  /// Stop foreground service and remove call notification
+  /// Called when call ends, is rejected, or is answered
+  static Future<void> stopCallNotification() async {
+    try {
+      print('[CallNotificationPlatform] 📵 Stopping call notification');
+      await platform.invokeMethod('stopCallNotification');
+      print('[CallNotificationPlatform] ✅ Call notification stopped');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error stopping call notification: $e');
+    }
+  }
+}

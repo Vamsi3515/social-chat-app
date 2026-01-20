@@ -124,6 +124,20 @@ class CallStateManager extends ChangeNotifier {
     _cleanupAgora();
   }
 
+  /// Handle call rejection - show "Missed Call" notification
+  Future<void> handleCallRejected(int callerId, String? callerName) async {
+    print('[CallStateManager] 📵 handleCallRejected CALLED for caller: $callerId');
+    
+    // Show missed call notification instead of regular notification
+    await FirebaseMessagingService.showMissedCallNotification(
+      callerId: callerId,
+      callerName: callerName ?? 'Missed Call',
+    );
+    
+    // Then reset state
+    await reset();
+  }
+
   Future<void> reset() async {
     print('[CallStateManager] 🔄 ============ RESET() CALLED ============');
     print('[CallStateManager] 🔄 Previous state: $currentState');
