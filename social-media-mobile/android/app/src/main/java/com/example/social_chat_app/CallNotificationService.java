@@ -78,12 +78,12 @@ public class CallNotificationService extends Service {
     private void startForegroundNotification(String callerName) {
         System.out.println(TAG + " startForegroundNotification: callerName=" + callerName);
 
-        // 🔴 FIX #3: Acquire wake lock to wake screen even when phone is sleeping
+        // Acquire wake lock to wake screen
         try {
             PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
             if (wakeLock == null && powerManager != null) {
                 wakeLock = powerManager.newWakeLock(
-                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK | 
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK |
                     PowerManager.ACQUIRE_CAUSES_WAKEUP |
                     PowerManager.ON_AFTER_RELEASE,
                     "CallNotification:WakeLock"
@@ -95,115 +95,33 @@ public class CallNotificationService extends Service {
             System.out.println(TAG + " ⚠️ Wake lock error: " + e.getMessage());
         }
 
-        // Create notification channel for Android 8+
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            NotificationChannel channel = new NotificationChannel(
-                    CHANNEL_ID,
-                    "Call Notifications",
-                    NotificationManager.IMPORTANCE_MAX
-            );
-            channel.setDescription("Incoming call notifications");
-            channel.enableVibration(true);
-            channel.setShowBadge(true);
-            channel.setBypassDnd(true); // Allow interruption even in Do Not Disturb mode
-            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); // Show on lock screen
-            
-            // 🔴 FIX #4: Set call ringtone with proper audio stream (STREAM_RING for calls)
-            Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-            AudioAttributes audioAttributes = new AudioAttributes.Builder()
-                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)  // Ringtone usage
-                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)  // Sonification type
-                    .setLegacyStreamType(AudioManager.STREAM_RING)  // Ring stream (important!)
-                    .build();
-            channel.setSound(ringtoneUri, audioAttributes);
-
-            
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager != null) {
-                notificationManager.createNotificationChannel(channel);
-                System.out.println(TAG + " ✅ Notification channel created: " + CHANNEL_ID);
-            }
-        }
-
-        // Create answer intent for notification action
-        Intent answerIntent = new Intent(this, CallActionReceiver.class);
-        answerIntent.setAction("ANSWER_CALL");
-        answerIntent.putExtra("channelName", channelName);
-        answerIntent.putExtra("callerId", callerId);
-        PendingIntent answerPendingIntent = PendingIntent.getBroadcast(
-                this,
-                1,
-                answerIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        // Create full-screen intent
+        Intent fullScreenIntent = new Intent(this, MainActivity.class);
+        fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        fullScreenIntent.putExtra("callIncoming", true);
+        PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
+            this,
+            0,
+            fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Create decline intent for notification action
-        Intent declineIntent = new Intent(this, CallActionReceiver.class);
-        declineIntent.setAction("DECLINE_CALL");
-        declineIntent.putExtra("channelName", channelName);
-        declineIntent.putExtra("callerId", callerId);
-        PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
-                this,
-                2,
-                declineIntent,
-                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
-        );
-
-        // 🔴 FIX #3: Build notification with lock screen and wake flags
+        // Build notification
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("📞 " + callerName)
-                .setContentText("Incoming Call")
-                .setOngoing(true)  // Make non-dismissible
-                .setPriority(NotificationCompat.PRIORITY_MAX)  // Max priority
-                .setCategory(NotificationCompat.CATEGORY_CALL)  // Mark as call
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)  // Show on lock screen
-                .setFullScreenIntent(createFullScreenIntent(), true)  // Wake screen and show fullscreen
-                .setAutoCancel(false)  // Don't auto dismiss
-                .setOnlyAlertOnce(false);  // Keep alerting (ring continuously)
-        
-        // Add Answer action button (green)
-        builder.addAction(
-                android.R.drawable.ic_menu_call,
-                "Answer",
-                answerPendingIntent
-        );
-        
-        // 🔴 BUG FIX #1: Add Decline action button (red)
-        builder.addAction(
-                android.R.drawable.ic_menu_close_clear_cancel,
-                "Decline",
-                declinePendingIntent
-        );
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("📞 " + callerName)
+            .setContentText("Incoming Call")
+            .setOngoing(true)
+            .setPriority(NotificationCompat.PRIORITY_MAX)
+            .setCategory(NotificationCompat.CATEGORY_CALL)
+            .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
+            .setFullScreenIntent(fullScreenPendingIntent, true)
+            .setAutoCancel(false)
+            .setOnlyAlertOnce(false);
 
-        // Vibration pattern
-        long[] vibratePattern = {0, 500, 500, 500};
-        builder.setVibrate(vibratePattern);
-
-        try {
-            // Try to start as foreground service
-            startForeground(NOTIFICATION_ID, builder.build());
-            System.out.println(TAG + " ✅ Started as foreground service");
-        } catch (Exception e) {
-            // If can't start foreground, just post notification and let system handle it
-            System.out.println(TAG + " ⚠️ Can't start foreground (app backgrounded), posting notification only: " + e.getMessage());
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, builder.build());
-                System.out.println(TAG + " ✅ Notification posted directly");
-            }
-        }
-
-        // Redundant notify call to ensure notification appears
-        try {
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, builder.build());
-                System.out.println(TAG + " ✅ Notification confirmed posted");
-            }
-        } catch (Exception e) {
-            System.out.println(TAG + " ❌ Error posting notification: " + e.getMessage());
-        }
+        // Start foreground service
+        startForeground(NOTIFICATION_ID, builder.build());
+        System.out.println(TAG + " ✅ Foreground service started with full-screen intent");
     }
 
     /// 🔴 BUG FIX #2: Show background "Call Running" notification

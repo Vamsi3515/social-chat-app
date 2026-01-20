@@ -39,6 +39,16 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
   void initState() {
     super.initState();
     _loadUserId();
+
+    // Listen for callIncoming intent
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+        final callStateManager = Provider.of<CallStateManager>(context, listen: false);
+        if (callStateManager.currentState == CallState.incomingRinging) {
+            setState(() {
+                _isMinimized = false;
+            });
+        }
+    });
   }
 
   Future<void> _loadUserId() async {

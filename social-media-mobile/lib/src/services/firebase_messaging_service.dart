@@ -267,8 +267,13 @@ class FirebaseMessagingService {
     print('[FCM] 👆 Payload: ${response.payload}');
     print('[FCM] 👆 ID: ${response.id}');
     print('[FCM] 👆 Action ID: ${response.actionId}');
-    // Notification was tapped - user wants to see the call
-    // The app's CallOverlayManager will handle showing the call screen
+
+    // Navigate to PersistentCallOverlay
+    final payload = response.payload;
+    if (payload != null && payload.contains('callIncoming')) {
+        // Trigger PersistentCallOverlay
+        CallStateManager().updateState(CallState.incomingRinging, payload);
+    }
   }
 
   /// Handle message when app is opened from notification
