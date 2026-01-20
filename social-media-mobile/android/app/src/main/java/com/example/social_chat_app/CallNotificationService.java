@@ -59,6 +59,10 @@ public class CallNotificationService extends Service {
                 channelName = intent.getStringExtra("channelName");
                 System.out.println(TAG + " SHOW_BACKGROUND_NOTIFICATION: " + callerName);
                 showBackgroundCallNotification(callerName);
+            } else if ("HIDE_BACKGROUND_NOTIFICATION".equals(action)) {
+                // 🔴 BUG FIX #2: Hide background notification
+                System.out.println(TAG + " HIDE_BACKGROUND_NOTIFICATION");
+                removeBackgroundCallNotification();
             }
         }
 

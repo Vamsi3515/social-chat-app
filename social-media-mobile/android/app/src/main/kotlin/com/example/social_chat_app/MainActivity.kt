@@ -210,36 +210,17 @@ class MainActivity : FlutterActivity() {
             println("$TAG ❌ Error showing background notification: ${e.message}")
         }
     }
-        val intent = Intent(this, MainActivity::class.java).apply {
-            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
-            putExtra("callIncoming", true)
-            putExtra("channelName", channelName)
-        }
-        val pendingIntent = PendingIntent.getActivity(
-            this, 0, intent,
-            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
-        )
-        
-        // Build notification
-        val notification = NotificationCompat.Builder(this, "background_call_channel")
-            .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("📱 Background Call Running")
-            .setContentText("From $callerName - Tap to return")
-            .setContentIntent(pendingIntent)
-            .setAutoCancel(false)
-            .setOngoing(true) // Persistent - can't swipe away
-            .setPriority(NotificationCompat.PRIORITY_LOW)
-            .setVibrate(LongArray(0)) // No vibration for background notification
-            .build()
-        
-        notificationManager.notify(10001, notification)
-        println("$TAG ✅ Background call notification shown")
-    }
 
     private fun hideBackgroundCallNotification() {
         println("$TAG 📵 hideBackgroundCallNotification")
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        notificationManager.cancel(10001)
-        println("$TAG ✅ Background call notification hidden")
+        try {
+            val intent = Intent(this, CallNotificationService::class.java).apply {
+                action = "HIDE_BACKGROUND_NOTIFICATION"
+            }
+            startService(intent)
+            println("$TAG ✅ Background notification hidden")
+        } catch (e: Exception) {
+            println("$TAG ❌ Error hiding background notification: ${e.message}")
+        }
     }
 }
