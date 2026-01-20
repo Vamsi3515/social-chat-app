@@ -7,6 +7,7 @@ import '../services/call_api.dart';
 import '../services/call_signaling_service.dart';
 import '../services/api_service.dart';
 import '../services/user_profile_cache.dart';
+import '../services/call_notification_platform.dart';
 import '../state/call_state_manager.dart';
 import '../models/user_profile.dart';
 import 'dart:async';
@@ -84,6 +85,14 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       _callDuration = ValueNotifier(Duration.zero);
     }
     _loadOtherUserProfile();
+    
+    // Show persistent "call in progress" notification so user knows call is active
+    print('[CallScreen] 📱 Showing background call notification');
+    CallNotificationPlatform.showBackgroundCallNotification(
+      callerName: 'Call in Progress',
+      channelName: widget.channelName,
+    ).ignore();
+    
     _endSub = CallSignalingService().onEnd.listen((payload) {
       final ch = payload['channelName'] as String?;
       if (ch == widget.channelName) {
@@ -535,6 +544,11 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     _rippleController.dispose();
     _callTimer?.stop();
     _callDuration.dispose();
+    
+    // Hide background call notification when leaving call screen
+    print('[CallScreen] 📵 Hiding background call notification');
+    CallNotificationPlatform.hideBackgroundCallNotification().ignore();
+    
     // Agora is managed by CallStateManager; only cancel local refs/subscriptions here.
     _endSub?.cancel();
     try {

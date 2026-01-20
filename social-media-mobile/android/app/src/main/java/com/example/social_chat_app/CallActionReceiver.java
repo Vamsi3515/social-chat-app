@@ -32,9 +32,20 @@ public class CallActionReceiver extends BroadcastReceiver {
 
     private void handleAnswerCall(Context context, String channelName, String callerId) {
         try {
-            System.out.println(TAG + " Calling MainActivity.invokeAcceptCall");
+            System.out.println(TAG + " 📞 Bringing app to foreground and answering call");
+            
+            // Launch MainActivity with flag to open call screen
+            Intent mainIntent = new Intent(context, MainActivity.class);
+            mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_SINGLE_TOP);
+            mainIntent.putExtra("callIncoming", true);
+            mainIntent.putExtra("channelName", channelName);
+            mainIntent.putExtra("callerId", callerId);
+            mainIntent.putExtra("acceptCall", true); // Signal to automatically accept
+            context.startActivity(mainIntent);
+            
+            // Also invoke the Flutter method to handle the call acceptance
             MainActivity.invokeAcceptCall(callerId, channelName);
-            System.out.println(TAG + " ✅ acceptCall invoked");
+            System.out.println(TAG + " ✅ Answer action completed - app brought to foreground");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error handling answer call: " + e.getMessage());
             e.printStackTrace();

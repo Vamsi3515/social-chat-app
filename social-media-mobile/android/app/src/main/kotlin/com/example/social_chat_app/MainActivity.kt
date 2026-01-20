@@ -64,6 +64,23 @@ class MainActivity : FlutterActivity() {
                             result.success(null)
                         }
 
+                        "showBackgroundCallNotification" -> {
+                            val callerName = call.argument<String>("callerName")
+                            val channelName = call.argument<String>("channelName")
+                            println("$TAG showBackgroundCallNotification: $callerName")
+                            showBackgroundCallNotification(
+                                callerName ?: "Call in Progress",
+                                channelName ?: ""
+                            )
+                            result.success(null)
+                        }
+
+                        "hideBackgroundCallNotification" -> {
+                            println("$TAG hideBackgroundCallNotification")
+                            hideBackgroundCallNotification()
+                            result.success(null)
+                        }
+
                         else -> result.notImplemented()
                     }
                 } catch (e: Exception) {
@@ -146,4 +163,55 @@ class MainActivity : FlutterActivity() {
             e.printStackTrace()
         }
     }
-}
+
+    private fun showBackgroundCallNotification(callerName: String, channelName: String) {
+        println("$TAG 📱 showBackgroundCallNotification: $callerName")
+        
+        // Create persistent notification for ongoing call
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        
+        // Create notification channel if needed
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            val channel = android.app.NotificationChannel(
+                "background_call_channel",
+                "Background Calls",
+                android.app.NotificationManager.IMPORTANCE_LOW
+            )
+            channel.setSound(null, null)
+            channel.enableVibration(false)
+            notificationManager.createNotificationChannel(channel)
+        }
+        
+        // Create intent to bring app to foreground
+        val intent = Intent(this, MainActivity::class.java).apply {
+            flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
+            putExtra("callIncoming", true)
+            putExtra("channelName", channelName)
+        }
+        val pendingIntent = android.app.PendingIntent.getActivity(
+            this, 0, intent,
+            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+        )
+        
+        // Build notification
+        val notification = androidx.core.app.NotificationCompat.Builder(this, "background_call_channel")
+            .setSmallIcon(android.R.drawable.ic_dialog_info)
+            .setContentTitle("📱 Background Call Running")
+            .setContentText("From $callerName - Tap to return")
+            .setContentIntent(pendingIntent)
+            .setAutoCancel(false)
+            .setOngoing(true) // Persistent - can't swipe away
+            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
+            .setVibrate(LongArray(0)) // No vibration for background notification
+            .build()
+        
+        notificationManager.notify(10001, notification)
+        println("$TAG ✅ Background call notification shown")
+    }
+
+    private fun hideBackgroundCallNotification() {
+        println("$TAG 📵 hideBackgroundCallNotification")
+        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        notificationManager.cancel(10001)
+        println("$TAG ✅ Background call notification hidden")
+    }

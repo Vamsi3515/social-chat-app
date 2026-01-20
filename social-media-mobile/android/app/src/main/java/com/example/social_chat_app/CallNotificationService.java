@@ -7,6 +7,8 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.media.RingtoneManager;
+import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 
@@ -15,7 +17,7 @@ import androidx.core.content.ContextCompat;
 
 /**
  * Foreground Service for WhatsApp-style incoming call notifications
- * Keeps call active even if app is backgrounded
+ * Keeps call active even if app is backgrounded with persistent ringtone
  */
 public class CallNotificationService extends Service {
     private static final String CHANNEL_ID = "call_channel";
@@ -41,7 +43,7 @@ public class CallNotificationService extends Service {
 
                 System.out.println(TAG + " START_CALL: callerId=" + callerId + ", name=" + callerName + ", video=" + isVideo);
 
-                // Start foreground with ongoing notification
+                // Start foreground with ongoing notification and ringtone
                 startForegroundNotification(callerName);
 
             } else if ("STOP_CALL".equals(action)) {
@@ -67,7 +69,12 @@ public class CallNotificationService extends Service {
             );
             channel.setDescription("Incoming call notifications");
             channel.enableVibration(true);
-            channel.setSound(null, null); // Sound is handled elsewhere
+            // Set call ringtone (not notification sound)
+            Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            channel.setSound(ringtoneUri, new android.media.AudioAttributes.Builder()
+                    .setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
+                    .build());
+
             
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
             if (notificationManager != null) {
@@ -112,19 +119,22 @@ public class CallNotificationService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Build the ongoing notification
+        // Build the ongoing notification with call ringtone
+        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle(isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call")
                 .setContentText("From " + callerName)
                 .setContentIntent(mainPendingIntent)
+                .setSound(ringtoneUri) // ✅ Use call ringtone instead of notification sound
                 .setAutoCancel(false)
-                .setOngoing(true) // ✅ KEY: Can't swipe away
+                .setOngoing(true) // ✅ KEY: Can't swipe away, persistent
                 .setCategory(NotificationCompat.CATEGORY_CALL) // ✅ KEY: System treats as call
                 .setPriority(NotificationCompat.PRIORITY_MAX) // ✅ KEY: Max priority
                 .setFullScreenIntent(mainPendingIntent, true) // ✅ KEY: Shows on lock screen
                 .addAction(android.R.drawable.ic_menu_call, "Answer", answerPendingIntent)
                 .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePendingIntent)
+                .setVibrate(new long[]{0, 500, 500, 500}) // ✅ Vibration pattern for incoming call
                 .setColor(ContextCompat.getColor(this, android.R.color.holo_green_dark));
 
         Notification notification = builder.build();

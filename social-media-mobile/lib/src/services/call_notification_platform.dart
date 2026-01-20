@@ -140,4 +140,33 @@ class CallNotificationPlatform {
       print('[CallNotificationPlatform] ❌ Error stopping call notification: $e');
     }
   }
+
+  /// Show persistent "background call running" notification
+  /// Keeps user informed that call is active even if app is backgrounded
+  static Future<void> showBackgroundCallNotification({
+    required String callerName,
+    required String channelName,
+  }) async {
+    try {
+      print('[CallNotificationPlatform] 📱 Showing background call notification');
+      await platform.invokeMethod('showBackgroundCallNotification', {
+        'callerName': callerName,
+        'channelName': channelName,
+      });
+      print('[CallNotificationPlatform] ✅ Background call notification shown');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error showing background call notification: $e');
+    }
+  }
+
+  /// Remove background call notification
+  static Future<void> hideBackgroundCallNotification() async {
+    try {
+      print('[CallNotificationPlatform] 📵 Hiding background call notification');
+      await platform.invokeMethod('hideBackgroundCallNotification');
+      print('[CallNotificationPlatform] ✅ Background call notification hidden');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error hiding background call notification: $e');
+    }
+  }
 }
