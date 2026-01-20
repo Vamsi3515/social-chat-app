@@ -53,6 +53,7 @@ class CallNotificationPlatform {
   }
 
   /// Handle accept call from notification button
+  /// This triggers the actual call start on the receiver's side
   static Future<void> _handleAcceptCall(String callerId, String channelName) async {
     try {
       print('[CallNotificationPlatform] 📞 Handling accept call for callerId=$callerId');
@@ -63,14 +64,32 @@ class CallNotificationPlatform {
         return;
       }
       
-      // Send accept message through websocket
+      // ✅ IMPORTANT: Update local call state to "inCall" BEFORE sending acceptance
+      // This makes the UI transition from incoming call screen to active call screen
+      print('[CallNotificationPlatform] 📞 Transitioning call state to inCall');
+      final callStateManager = CallStateManager();
+      
+      // Build the payload for the call
+      final payload = {
+        'fromUserId': _cachedCallerId,
+        'toUserId': myUserId,
+        'channelName': _cachedChannelName,
+        'isVideo': _cachedIsVideo,
+      };
+      
+      // Set state to inCall - this initializes Agora and shows active call UI
+      callStateManager.setInCall(payload);
+      print('[CallNotificationPlatform] ✅ Call transitioned to inCall state');
+      
+      // Send accept message through websocket to notify remote peer
+      print('[CallNotificationPlatform] 📤 Sending CALL_ACCEPT signal to remote peer');
       CallSignalingService().sendCallAccept(
         fromUserId: myUserId,
         toUserId: int.tryParse(callerId) ?? 0,
         channelName: channelName,
         isVideo: _cachedIsVideo,
       );
-      print('[CallNotificationPlatform] ✅ Accept sent');
+      print('[CallNotificationPlatform] ✅ Accept signal sent - call should now be active on both sides');
     } catch (e) {
       print('[CallNotificationPlatform] ❌ Error accepting call: $e');
     }
