@@ -21,7 +21,9 @@ import androidx.core.content.ContextCompat;
  */
 public class CallNotificationService extends Service {
     private static final String CHANNEL_ID = "call_channel";
+    private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
+    private static final int BACKGROUND_NOTIFICATION_ID = 10001;
     private static final String TAG = "[CallNotificationService]";
 
     private String callerId = "Unknown";
@@ -48,8 +50,15 @@ public class CallNotificationService extends Service {
 
             } else if ("STOP_CALL".equals(action)) {
                 System.out.println(TAG + " STOP_CALL received - stopping service");
+                removeBackgroundCallNotification();  // 🔴 BUG FIX #2: Remove background notification when call ends
                 stopForeground(true);
                 stopSelf();
+            } else if ("SHOW_BACKGROUND_NOTIFICATION".equals(action)) {
+                // 🔴 BUG FIX #2: Show background "Call Running" notification
+                String callerName = intent.getStringExtra("callerName");
+                channelName = intent.getStringExtra("channelName");
+                System.out.println(TAG + " SHOW_BACKGROUND_NOTIFICATION: " + callerName);
+                showBackgroundCallNotification(callerName);
             }
         }
 
@@ -110,72 +119,143 @@ public class CallNotificationService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Create main intent to open app when notification tapped
+        // Build notification
+        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("📞 " + callerName)
+                .setContentText("Incoming Call")
+                .setOngoing(true)  // Make non-dismissible
+                .setPriority(NotificationCompat.PRIORITY_MAX)  // Max priority
+                .setCategory(NotificationCompat.CATEGORY_CALL)  // Mark as call
+                .setFullScreenIntent(createFullScreenIntent(), true);  // Wake screen
+        
+        // Add Answer action button (green)
+        builder.addAction(
+                android.R.drawable.ic_menu_call,
+                "Answer",
+                answerPendingIntent
+        );
+        
+        // 🔴 BUG FIX #1: Add Decline action button (red)
+        builder.addAction(
+                android.R.drawable.ic_menu_close_clear_cancel,
+                "Decline",
+                declinePendingIntent
+        );
+
+        // Vibration pattern
+        long[] vibratePattern = {0, 500, 500, 500};
+        builder.setVibrate(vibratePattern);
+
+        try {
+            // Try to start as foreground service
+            startForeground(NOTIFICATION_ID, builder.build());
+            System.out.println(TAG + " ✅ Started as foreground service");
+        } catch (Exception e) {
+            // If can't start foreground, just post notification and let system handle it
+            System.out.println(TAG + " ⚠️ Can't start foreground (app backgrounded), posting notification only: " + e.getMessage());
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(NOTIFICATION_ID, builder.build());
+                System.out.println(TAG + " ✅ Notification posted directly");
+            }
+        }
+
+        // Redundant notify call to ensure notification appears
+        try {
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(NOTIFICATION_ID, builder.build());
+                System.out.println(TAG + " ✅ Notification confirmed posted");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error posting notification: " + e.getMessage());
+        }
+    }
+
+    /// 🔴 BUG FIX #2: Show background "Call Running" notification
+    public void showBackgroundCallNotification(String callerName) {
+        System.out.println(TAG + " 📱 showBackgroundCallNotification called for: " + callerName);
+        
+        // Create notification channel for Android 8+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
+            NotificationChannel channel = new NotificationChannel(
+                    BACKGROUND_CHANNEL_ID,
+                    "Active Calls",
+                    NotificationManager.IMPORTANCE_HIGH
+            );
+            channel.setDescription("Active call in progress");
+            channel.enableVibration(false); // Don't vibrate for background notification
+            channel.setShowBadge(true);
+            
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.createNotificationChannel(channel);
+                System.out.println(TAG + " ✅ Background notification channel created");
+            }
+        }
+
+        // Create intent to open app and return to call screen when tapped
+        Intent callIntent = new Intent(this, MainActivity.class);
+        callIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+        callIntent.putExtra("callIncoming", true);
+        callIntent.putExtra("channelName", channelName);
+        callIntent.putExtra("callerId", callerId);
+        PendingIntent callPendingIntent = PendingIntent.getActivity(
+                this,
+                100,
+                callIntent,
+                PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Build background "Call in Progress" notification
+        NotificationCompat.Builder bgBuilder = new NotificationCompat.Builder(this, BACKGROUND_CHANNEL_ID)
+                .setSmallIcon(android.R.drawable.ic_dialog_info)
+                .setContentTitle("📱 Call in Progress")
+                .setContentText("Tap to return to call")
+                .setContentIntent(callPendingIntent)
+                .setAutoCancel(false)
+                .setOngoing(true)  // Persistent, can't swipe away
+                .setPriority(NotificationCompat.PRIORITY_HIGH)
+                .setCategory(NotificationCompat.CATEGORY_CALL);
+
+        try {
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(BACKGROUND_NOTIFICATION_ID, bgBuilder.build());
+                System.out.println(TAG + " ✅ Background call notification posted");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error posting background notification: " + e.getMessage());
+        }
+    }
+
+    /// 🔴 BUG FIX #2: Remove background "Call Running" notification
+    public void removeBackgroundCallNotification() {
+        System.out.println(TAG + " 📵 removeBackgroundCallNotification called");
+        try {
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.cancel(BACKGROUND_NOTIFICATION_ID);
+                System.out.println(TAG + " ✅ Background notification removed");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error removing background notification: " + e.getMessage());
+        }
+    }
+
+    private PendingIntent createFullScreenIntent() {
         Intent mainIntent = new Intent(this, MainActivity.class);
         mainIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
         mainIntent.putExtra("callIncoming", true);
         mainIntent.putExtra("channelName", channelName);
         mainIntent.putExtra("callerId", callerId);
-        PendingIntent mainPendingIntent = PendingIntent.getActivity(
+        return PendingIntent.getActivity(
                 this,
                 0,
                 mainIntent,
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
-
-        // Build the ongoing notification with call ringtone
-        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        System.out.println(TAG + " 🔊 Ringtone URI: " + ringtoneUri);
-        
-        NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
-                .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle(isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call")
-                .setContentText("From " + callerName)
-                .setContentIntent(mainPendingIntent)
-                .setSound(ringtoneUri, android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION) // ✅ Use call ringtone with voice usage
-                .setAutoCancel(false)
-                .setOngoing(true) // ✅ KEY: Can't swipe away, persistent
-                .setCategory(NotificationCompat.CATEGORY_CALL) // ✅ KEY: System treats as call
-                .setPriority(NotificationCompat.PRIORITY_MAX) // ✅ KEY: Max priority
-                .setFullScreenIntent(mainPendingIntent, true) // ✅ KEY: Shows on lock screen
-                .addAction(android.R.drawable.ic_menu_call, "Answer", answerPendingIntent)
-                .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePendingIntent)
-                .setVibrate(new long[]{0, 500, 500, 500}) // ✅ Vibration pattern for incoming call
-                .setColor(ContextCompat.getColor(this, android.R.color.holo_green_dark))
-                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC); // ✅ Show on lock screen
-
-        Notification notification = builder.build();
-
-        // Start foreground service with notification
-        System.out.println(TAG + " 📢 Starting foreground service with notification");
-        System.out.println(TAG + " DEBUG: Notification ID: " + NOTIFICATION_ID);
-        System.out.println(TAG + " DEBUG: Channel ID: " + CHANNEL_ID);
-        System.out.println(TAG + " DEBUG: Title: " + (isVideo ? "📹 Incoming Video Call" : "☎️ Incoming Call"));
-        
-        try {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.UPSIDE_DOWN_CAKE) {
-                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
-                System.out.println(TAG + " ✅ startForeground called (Android 14+)");
-            } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-                startForeground(NOTIFICATION_ID, notification, android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_PHONE_CALL);
-                System.out.println(TAG + " ✅ startForeground called (Android 13)");
-            } else {
-                startForeground(NOTIFICATION_ID, notification);
-                System.out.println(TAG + " ✅ startForeground called (Android 12 and below)");
-            }
-            
-            // Also notify notification manager to ensure it's displayed
-            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
-            if (notificationManager != null) {
-                notificationManager.notify(NOTIFICATION_ID, notification);
-                System.out.println(TAG + " ✅ notificationManager.notify() also called");
-            }
-            
-            System.out.println(TAG + " ✅ Foreground service started successfully");
-        } catch (Exception e) {
-            System.out.println(TAG + " ❌ Error starting foreground: " + e.getMessage());
-            e.printStackTrace();
-        }
     }
 
     @Override

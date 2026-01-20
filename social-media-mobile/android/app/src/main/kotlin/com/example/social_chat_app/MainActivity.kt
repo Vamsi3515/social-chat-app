@@ -132,7 +132,14 @@ class MainActivity : FlutterActivity() {
 
         try {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                startForegroundService(intent)
+                try {
+                    startForegroundService(intent)
+                    println("$TAG ✅ startForegroundService succeeded")
+                } catch (e: Exception) {
+                    // If startForegroundService fails (app backgrounded), fall back to regular service
+                    println("$TAG ⚠️ startForegroundService failed (${e.message}), falling back to startService")
+                    startService(intent)
+                }
             } else {
                 startService(intent)
             }
@@ -190,22 +197,19 @@ class MainActivity : FlutterActivity() {
     private fun showBackgroundCallNotification(callerName: String, channelName: String) {
         println("$TAG 📱 showBackgroundCallNotification: $callerName")
         
-        // Create persistent notification for ongoing call
-        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
-        
-        // Create notification channel if needed
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = NotificationChannel(
-                "background_call_channel",
-                "Background Calls",
-                NotificationManager.IMPORTANCE_LOW
-            )
-            channel.setSound(null, null)
-            channel.enableVibration(false)
-            notificationManager.createNotificationChannel(channel)
+        // 🔴 BUG FIX #2: Use service method to show background notification
+        try {
+            val intent = Intent(this, CallNotificationService::class.java).apply {
+                action = "SHOW_BACKGROUND_NOTIFICATION"
+                putExtra("callerName", callerName)
+                putExtra("channelName", channelName)
+            }
+            startService(intent)
+            println("$TAG ✅ Background notification service called")
+        } catch (e: Exception) {
+            println("$TAG ❌ Error showing background notification: ${e.message}")
         }
-        
-        // Create intent to bring app to foreground
+    }
         val intent = Intent(this, MainActivity::class.java).apply {
             flags = Intent.FLAG_ACTIVITY_NEW_TASK or Intent.FLAG_ACTIVITY_SINGLE_TOP
             putExtra("callIncoming", true)

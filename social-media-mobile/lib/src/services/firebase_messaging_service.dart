@@ -317,27 +317,53 @@ class FirebaseMessagingService {
       print('[FCM] DEBUG: Title: $title, Body: $body');
       print('[FCM] DEBUG: Full data map: $data');
       
-      // 🔔 BUG FIX #1: Enhanced filtering to catch all call notifications
+      // � BUG FIX #3: COMPLETELY BLOCK ALL call-related Firebase notifications
+      // Any message even remotely related to calls gets blocked completely
       final isCallNotification = 
+          // Direct type checks
           notificationType.contains('CALL') ||
+          notificationType.contains('RING') ||
           data['type'] == 'CALL_INVITE' || 
           data['type'] == 'incoming_call' || 
           data['type'] == 'CALL_ACCEPT' || 
           data['type'] == 'CALL_REJECT' || 
           data['type'] == 'CALL_END' ||
-          data['call_type'] != null ||  // Check if call_type field exists
+          data['type'] == 'CALL_STARTED' ||
+          data['type'] == 'CALL_MISSED' ||
+          data['call_type'] != null ||
+          
+          // Action field checks
+          data['action'] == 'INCOMING_CALL' ||
+          data['action'] == 'CALL_INVITE' ||
+          data['action']?.toString().toUpperCase().contains('CALL') == true ||
+          
+          // Content-based checks (title)
           titleLower.contains('incoming call') ||
-          titleLower.contains('call') ||
+          titleLower.contains('call started') ||
+          titleLower.contains('calling') ||
+          titleLower.contains('call') && titleLower.contains('from') ||
           titleLower.contains('ringing') ||
-          bodyLower.contains('calling') ||
-          bodyLower.contains('incoming') ||
-          bodyLower.contains('ringing');
+          titleLower.contains('📞') ||
+          titleLower.contains('☎️') ||
+          titleLower.contains('📱') && bodyLower.contains('call') ||
+          
+          // Content-based checks (body)
+          bodyLower.contains('is calling') ||
+          bodyLower.contains('incoming call') ||
+          bodyLower.contains('call started') ||
+          bodyLower.contains('calling you') ||
+          bodyLower.contains('ringing') ||
+          bodyLower.contains('📞') ||
+          bodyLower.contains('☎️') ||
+          bodyLower.contains('miss a call') ||
+          bodyLower.contains('ended') && bodyLower.contains('call');
       
       if (isCallNotification) {
-        print('[FCM] 🔔 BUG FIX #1: SKIPPING Flutter notification for call');
-        print('[FCM] type=$notificationType, title=$title, body=$body');
-        print('[FCM] ⏭️ Using NATIVE Android foreground service instead');
-        return; // Don't show Flutter push notification - let native service handle it
+        print('[FCM] 🚫🚫🚫 BUG FIX #3: COMPLETELY BLOCKING all call Firebase notifications');
+        print('[FCM] Blocking type=$notificationType, title=$title, body=$body');
+        print('[FCM] ⏭️ ONLY native Android notification will show - NO Flutter notification');
+        print('[FCM] This ensures ZERO Firebase duplicates for calls');
+        return; // Don't show ANYTHING - native service handles it ALL
       }
 
       // Determine channel and sound based on notification type

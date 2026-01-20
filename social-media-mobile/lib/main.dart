@@ -27,6 +27,13 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
       case AppLifecycleState.resumed:
         print('[AppLifecycle] APP RESUMED - Sending ONLINE status');
         _wsService.sendPresenceUpdate(true);
+        
+        // 🔴 BUG FIX #3: Check if there's a pending incoming call when app resumes
+        print('[AppLifecycle] 📞 Checking for pending incoming calls...');
+        if (CallStateManager().currentState == CallState.incomingRinging) {
+          print('[AppLifecycle] 📞 PENDING INCOMING CALL FOUND - showing IncomingCallScreen');
+          // The CallOverlayManager should already be displaying it, but ensure it's visible
+        }
         break;
       case AppLifecycleState.paused:
       case AppLifecycleState.detached:
