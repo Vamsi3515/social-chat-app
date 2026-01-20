@@ -4,6 +4,8 @@ import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'dart:typed_data';
 import '../../firebase_options.dart';
 import 'api_service.dart';
+import '../state/call_state_manager.dart';
+import 'dart:convert';
 
 /// Handle background messages - MUST be top-level function with @pragma
 /// This is called by native Firebase code
@@ -268,11 +270,15 @@ class FirebaseMessagingService {
     print('[FCM] 👆 ID: ${response.id}');
     print('[FCM] 👆 Action ID: ${response.actionId}');
 
-    // Navigate to PersistentCallOverlay
-    final payload = response.payload;
-    if (payload != null && payload.contains('callIncoming')) {
-        // Trigger PersistentCallOverlay
-        CallStateManager().updateState(CallState.incomingRinging, payload);
+    // Parse payload
+    final payloadString = response.payload;
+    if (payloadString != null) {
+        try {
+            final payload = jsonDecode(payloadString) as Map<String, dynamic>;
+            CallStateManager().setIncomingCall(payload);
+        } catch (e) {
+            print('[FCM] ❌ Error parsing payload: $e');
+        }
     }
   }
 
