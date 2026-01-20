@@ -1,7 +1,12 @@
 package com.example.social_chat_app
 
+import android.app.NotificationChannel
+import android.app.NotificationManager
+import android.app.PendingIntent
+import android.content.Context
 import android.content.Intent
 import android.os.Build
+import androidx.core.app.NotificationCompat
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
@@ -168,14 +173,14 @@ class MainActivity : FlutterActivity() {
         println("$TAG 📱 showBackgroundCallNotification: $callerName")
         
         // Create persistent notification for ongoing call
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         
         // Create notification channel if needed
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-            val channel = android.app.NotificationChannel(
+            val channel = NotificationChannel(
                 "background_call_channel",
                 "Background Calls",
-                android.app.NotificationManager.IMPORTANCE_LOW
+                NotificationManager.IMPORTANCE_LOW
             )
             channel.setSound(null, null)
             channel.enableVibration(false)
@@ -188,20 +193,20 @@ class MainActivity : FlutterActivity() {
             putExtra("callIncoming", true)
             putExtra("channelName", channelName)
         }
-        val pendingIntent = android.app.PendingIntent.getActivity(
+        val pendingIntent = PendingIntent.getActivity(
             this, 0, intent,
-            android.app.PendingIntent.FLAG_UPDATE_CURRENT or android.app.PendingIntent.FLAG_IMMUTABLE
+            PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE
         )
         
         // Build notification
-        val notification = androidx.core.app.NotificationCompat.Builder(this, "background_call_channel")
+        val notification = NotificationCompat.Builder(this, "background_call_channel")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setContentTitle("📱 Background Call Running")
             .setContentText("From $callerName - Tap to return")
             .setContentIntent(pendingIntent)
             .setAutoCancel(false)
             .setOngoing(true) // Persistent - can't swipe away
-            .setPriority(androidx.core.app.NotificationCompat.PRIORITY_LOW)
+            .setPriority(NotificationCompat.PRIORITY_LOW)
             .setVibrate(LongArray(0)) // No vibration for background notification
             .build()
         
@@ -211,7 +216,7 @@ class MainActivity : FlutterActivity() {
 
     private fun hideBackgroundCallNotification() {
         println("$TAG 📵 hideBackgroundCallNotification")
-        val notificationManager = getSystemService(NOTIFICATION_SERVICE) as NotificationManager
+        val notificationManager = getSystemService(Context.NOTIFICATION_SERVICE) as NotificationManager
         notificationManager.cancel(10001)
         println("$TAG ✅ Background call notification hidden")
     }
