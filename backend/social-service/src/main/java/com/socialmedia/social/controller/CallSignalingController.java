@@ -92,15 +92,17 @@ public class CallSignalingController {
                 response
             );
 
-            // Send FCM notification for incoming calls
-            if ("CALL_INVITE".equals(eventType)) {
-                try {
-                    String channelId = (String) payload.getOrDefault("channelId", "default-call");
-                    fcmService.onIncomingCall(recipientUserId, senderUserId, channelId);
-                } catch (Exception e) {
-                    logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
-                }
-            }
+            // 🚫 DO NOT SEND FCM NOTIFICATION FOR CALLS
+            // Native Android foreground service handles ALL call notifications
+            // FCM causes duplicates and should be completely disabled for calls
+            // if ("CALL_INVITE".equals(eventType)) {
+            //     try {
+            //         String channelId = (String) payload.getOrDefault("channelId", "default-call");
+            //         fcmService.onIncomingCall(recipientUserId, senderUserId, channelId);
+            //     } catch (Exception e) {
+            //         logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
+            //     }
+            // }
 
             logInfo("handleCallSignal", 
                 String.format("✓ Forwarded %s from user %d to user %d", eventType, senderUserId, recipientUserId),

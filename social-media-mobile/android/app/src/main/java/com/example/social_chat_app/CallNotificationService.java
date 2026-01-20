@@ -7,10 +7,14 @@ import android.app.PendingIntent;
 import android.app.Service;
 import android.content.Context;
 import android.content.Intent;
+import android.media.AudioAttributes;
+import android.media.AudioManager;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
+import android.os.PowerManager;
+import android.view.WindowManager;
 
 import androidx.core.app.NotificationCompat;
 import androidx.core.content.ContextCompat;
@@ -23,6 +27,7 @@ public class CallNotificationService extends Service {
     private static final String CHANNEL_ID = "call_channel";
     private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
+    private PowerManager.WakeLock wakeLock;
     private static final int BACKGROUND_NOTIFICATION_ID = 10001;
     private static final String TAG = "[CallNotificationService]";
 
@@ -73,6 +78,23 @@ public class CallNotificationService extends Service {
     private void startForegroundNotification(String callerName) {
         System.out.println(TAG + " startForegroundNotification: callerName=" + callerName);
 
+        // 🔴 FIX #3: Acquire wake lock to wake screen even when phone is sleeping
+        try {
+            PowerManager powerManager = (PowerManager) getSystemService(Context.POWER_SERVICE);
+            if (wakeLock == null && powerManager != null) {
+                wakeLock = powerManager.newWakeLock(
+                    PowerManager.SCREEN_BRIGHT_WAKE_LOCK | 
+                    PowerManager.ACQUIRE_CAUSES_WAKEUP |
+                    PowerManager.ON_AFTER_RELEASE,
+                    "CallNotification:WakeLock"
+                );
+                wakeLock.acquire(60000); // 60 seconds
+                System.out.println(TAG + " ✅ Wake lock acquired - screen will wake up");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ⚠️ Wake lock error: " + e.getMessage());
+        }
+
         // Create notification channel for Android 8+
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
             NotificationChannel channel = new NotificationChannel(
@@ -84,12 +106,16 @@ public class CallNotificationService extends Service {
             channel.enableVibration(true);
             channel.setShowBadge(true);
             channel.setBypassDnd(true); // Allow interruption even in Do Not Disturb mode
+            channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC); // Show on lock screen
             
-            // Set call ringtone (not notification sound)
+            // 🔴 FIX #4: Set call ringtone with proper audio stream (STREAM_RING for calls)
             Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-            channel.setSound(ringtoneUri, new android.media.AudioAttributes.Builder()
-                    .setUsage(android.media.AudioAttributes.USAGE_VOICE_COMMUNICATION)
-                    .build());
+            AudioAttributes audioAttributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)  // Ringtone usage
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)  // Sonification type
+                    .setLegacyStreamType(AudioManager.STREAM_RING)  // Ring stream (important!)
+                    .build();
+            channel.setSound(ringtoneUri, audioAttributes);
 
             
             NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
@@ -123,7 +149,7 @@ public class CallNotificationService extends Service {
                 PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Build notification
+        // 🔴 FIX #3: Build notification with lock screen and wake flags
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
                 .setContentTitle("📞 " + callerName)
@@ -131,7 +157,10 @@ public class CallNotificationService extends Service {
                 .setOngoing(true)  // Make non-dismissible
                 .setPriority(NotificationCompat.PRIORITY_MAX)  // Max priority
                 .setCategory(NotificationCompat.CATEGORY_CALL)  // Mark as call
-                .setFullScreenIntent(createFullScreenIntent(), true);  // Wake screen
+                .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)  // Show on lock screen
+                .setFullScreenIntent(createFullScreenIntent(), true)  // Wake screen and show fullscreen
+                .setAutoCancel(false)  // Don't auto dismiss
+                .setOnlyAlertOnce(false);  // Keep alerting (ring continuously)
         
         // Add Answer action button (green)
         builder.addAction(
@@ -270,6 +299,13 @@ public class CallNotificationService extends Service {
     @Override
     public void onDestroy() {
         System.out.println(TAG + " onDestroy called - stopping foreground");
+        
+        // Release wake lock
+        if (wakeLock != null && wakeLock.isHeld()) {
+            wakeLock.release();
+            System.out.println(TAG + " ✅ Wake lock released");
+        }
+        
         stopForeground(true);
         super.onDestroy();
     }
