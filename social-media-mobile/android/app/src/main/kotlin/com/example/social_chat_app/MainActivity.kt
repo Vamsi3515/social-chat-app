@@ -128,6 +128,7 @@ class MainActivity : FlutterActivity() {
             putExtra("callerName", callerName)
             putExtra("channelName", channelName)
             putExtra("isVideo", isVideo)
+            putExtra("playRingtone", false)
         }
 
         try {

@@ -72,6 +72,13 @@
             android:value="2" />
         <!-- Foreground Service for call notifications -->
         <service
+            android:name=".CallFirebaseMessagingService"
+            android:exported="false">
+            <intent-filter>
+                <action android:name="com.google.firebase.MESSAGING_EVENT" />
+            </intent-filter>
+        </service>
+        <service
             android:name=".CallNotificationService"
             android:enabled="true"
             android:exported="false"

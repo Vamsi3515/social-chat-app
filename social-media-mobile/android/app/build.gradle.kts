@@ -52,4 +52,5 @@ flutter {
 dependencies {
     // Core library desugaring support
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs:2.1.4")
+    implementation("com.google.firebase:firebase-messaging:23.1.5")
 }

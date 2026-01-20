@@ -98,12 +98,16 @@ class CallSignalingService {
           
           // 📞 START WHATSAPP-STYLE FOREGROUND NOTIFICATION with Answer/Decline buttons
           if (fromUserId != null) {
-            print('[CallSignalingService] 📞 Starting foreground call notification for caller: $fromUserId');
+            final isVideo = payload['isVideo'] as bool? ?? false;
+            final cachedProfile = UserProfileCache().getCachedOnly(fromUserId);
+            final callerLabel = cachedProfile?.fullName
+                ?? 'Incoming ${isVideo ? 'Video' : 'Audio'} Call';
+            print('[CallSignalingService] 📞 Starting foreground call notification for caller: $fromUserId ($callerLabel)');
             await CallNotificationPlatform.startCallNotification(
               callerId: fromUserId,
-              callerName: 'Incoming Call',
+              callerName: callerLabel,
               channelName: payload['channelName'] as String? ?? '',
-              isVideo: payload['isVideo'] as bool? ?? false,
+              isVideo: isVideo,
             );
           }
           

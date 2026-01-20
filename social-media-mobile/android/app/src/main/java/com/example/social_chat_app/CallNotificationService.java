@@ -9,15 +9,14 @@ import android.content.Context;
 import android.content.Intent;
 import android.media.AudioAttributes;
 import android.media.AudioManager;
+import android.media.Ringtone;
 import android.media.RingtoneManager;
 import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
-import android.view.WindowManager;
 
 import androidx.core.app.NotificationCompat;
-import androidx.core.content.ContextCompat;
 
 /**
  * Foreground Service for WhatsApp-style incoming call notifications
@@ -28,12 +27,14 @@ public class CallNotificationService extends Service {
     private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
     private PowerManager.WakeLock wakeLock;
+    private Ringtone ringtone;
     private static final int BACKGROUND_NOTIFICATION_ID = 10001;
     private static final String TAG = "[CallNotificationService]";
 
     private String callerId = "Unknown";
     private String channelName = "";
     private boolean isVideo = false;
+    private boolean shouldPlayRingtone = true;
 
     @Override
     public int onStartCommand(Intent intent, int flags, int startId) {
@@ -47,6 +48,7 @@ public class CallNotificationService extends Service {
                 String callerName = intent.getStringExtra("callerName");
                 channelName = intent.getStringExtra("channelName");
                 isVideo = intent.getBooleanExtra("isVideo", false);
+                shouldPlayRingtone = intent.getBooleanExtra("playRingtone", true);
 
                 System.out.println(TAG + " START_CALL: callerId=" + callerId + ", name=" + callerName + ", video=" + isVideo);
 
@@ -56,6 +58,7 @@ public class CallNotificationService extends Service {
             } else if ("STOP_CALL".equals(action)) {
                 System.out.println(TAG + " STOP_CALL received - stopping service");
                 removeBackgroundCallNotification();  // 🔴 BUG FIX #2: Remove background notification when call ends
+                stopRingtone();
                 stopForeground(true);
                 stopSelf();
             } else if ("SHOW_BACKGROUND_NOTIFICATION".equals(action)) {
@@ -95,6 +98,14 @@ public class CallNotificationService extends Service {
             System.out.println(TAG + " ⚠️ Wake lock error: " + e.getMessage());
         }
 
+        // Create call notification channel if needed
+        createCallChannelIfNeeded();
+
+        // Play ringtone explicitly for reliable audio feedback
+        if (shouldPlayRingtone) {
+            playRingtone();
+        }
+
         // Create full-screen intent
         Intent fullScreenIntent = new Intent(this, MainActivity.class);
         fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
@@ -109,8 +120,8 @@ public class CallNotificationService extends Service {
         // Build notification
         NotificationCompat.Builder builder = new NotificationCompat.Builder(this, CHANNEL_ID)
             .setSmallIcon(android.R.drawable.ic_dialog_info)
-            .setContentTitle("📞 " + callerName)
-            .setContentText("Incoming Call")
+            .setContentTitle(isVideo ? "Incoming Video Call" : "Incoming Audio Call")
+            .setContentText((callerName != null && !callerName.isEmpty()) ? callerName : "Tap to answer")
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_MAX)
             .setCategory(NotificationCompat.CATEGORY_CALL)
@@ -217,14 +228,59 @@ public class CallNotificationService extends Service {
     @Override
     public void onDestroy() {
         System.out.println(TAG + " onDestroy called - stopping foreground");
-        
+        stopRingtone();
         // Release wake lock
         if (wakeLock != null && wakeLock.isHeld()) {
             wakeLock.release();
             System.out.println(TAG + " ✅ Wake lock released");
         }
-        
         stopForeground(true);
         super.onDestroy();
+    }
+
+    private void createCallChannelIfNeeded() {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+        NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) return;
+
+        NotificationChannel channel = notificationManager.getNotificationChannel(CHANNEL_ID);
+        if (channel != null) return; // already created
+
+        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        AudioAttributes audioAttributes = new AudioAttributes.Builder()
+            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+            .build();
+
+        channel = new NotificationChannel(
+            CHANNEL_ID,
+            "Call Notifications",
+            NotificationManager.IMPORTANCE_HIGH
+        );
+        channel.setDescription("Incoming call notifications");
+        channel.setSound(ringtoneUri, audioAttributes);
+        channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
+        channel.setBypassDnd(true);
+        notificationManager.createNotificationChannel(channel);
+    }
+
+    private void playRingtone() {
+        if (ringtone != null && ringtone.isPlaying()) return;
+        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+        ringtone = RingtoneManager.getRingtone(this, ringtoneUri);
+        if (ringtone != null) {
+            try {
+                ringtone.setStreamType(AudioManager.STREAM_RING);
+            } catch (Exception ignored) {}
+            ringtone.play();
+            System.out.println(TAG + " ✅ Ringtone started");
+        }
+    }
+
+    private void stopRingtone() {
+        if (ringtone != null && ringtone.isPlaying()) {
+            ringtone.stop();
+            System.out.println(TAG + " ✅ Ringtone stopped");
+        }
     }
 }

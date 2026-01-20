@@ -141,6 +141,7 @@ class CallNotificationPlatform {
         'callerName': callerName,
         'channelName': channelName,
         'isVideo': isVideo,
+        'playRingtone': false,
       });
       print('[CallNotificationPlatform] ✅ Call notification started');
     } catch (e) {
