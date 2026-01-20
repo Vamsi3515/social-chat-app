@@ -34,12 +34,13 @@ public class CallActionReceiver extends BroadcastReceiver {
         try {
             System.out.println(TAG + " 📞 Bringing app to foreground and answering call");
             
-            // Launch MainActivity with flags to bring to foreground
+            // Launch MainActivity with AGGRESSIVE flags to bring to foreground
             Intent mainIntent = new Intent(context, MainActivity.class);
             mainIntent.setFlags(
                 Intent.FLAG_ACTIVITY_NEW_TASK | 
                 Intent.FLAG_ACTIVITY_SINGLE_TOP | 
-                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT  // Bring existing task to front
+                Intent.FLAG_ACTIVITY_REORDER_TO_FRONT |  // Bring existing task to front
+                Intent.FLAG_ACTIVITY_CLEAR_TOP           // Clear any activities above it
             );
             mainIntent.putExtra("callIncoming", true);
             mainIntent.putExtra("channelName", channelName);
@@ -48,14 +49,15 @@ public class CallActionReceiver extends BroadcastReceiver {
             context.startActivity(mainIntent);
             System.out.println(TAG + " ✅ startActivity called to bring app to foreground");
             
-            // Give a slight delay to ensure app is visible before invoking accept
+            // Increase delay to ensure app UI is fully visible and ready
             try {
-                Thread.sleep(300);
+                Thread.sleep(500); // Increased from 300ms to 500ms for better visibility
             } catch (InterruptedException e) {
                 Thread.currentThread().interrupt();
             }
             
             // Now invoke the Flutter method to handle the call acceptance
+            // This will trigger the Flutter acceptCall handler
             MainActivity.invokeAcceptCall(callerId, channelName);
             System.out.println(TAG + " ✅ Answer action completed - acceptCall invoked");
         } catch (Exception e) {

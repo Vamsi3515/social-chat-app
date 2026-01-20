@@ -38,6 +38,24 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    override fun onResume() {
+        super.onResume()
+        println("$TAG ✅ onResume called - App is now in foreground")
+    }
+
+    override fun onNewIntent(intent: Intent) {
+        super.onNewIntent(intent)
+        println("$TAG 📞 onNewIntent called - App brought to foreground")
+        setIntent(intent)
+        
+        // If this is an answer call intent, handle it
+        if (intent.getBooleanExtra("acceptCall", false)) {
+            val callerId = intent.getStringExtra("callerId")
+            val channelName = intent.getStringExtra("channelName")
+            println("$TAG 📞 onNewIntent: Handling accept call for $callerId")
+        }
+    }
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 

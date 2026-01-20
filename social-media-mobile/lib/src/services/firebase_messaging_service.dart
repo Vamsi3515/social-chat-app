@@ -306,57 +306,43 @@ class FirebaseMessagingService {
     String? smallIcon,
   ) async {
     try {
+      // ⏭️ SKIP CALL NOTIFICATIONS - Only show native foreground service notification
+      // CALL_INVITE, CALL_ACCEPT, CALL_REJECT, CALL_END should use native Android service only
+      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call' || 
+          data['type'] == 'CALL_ACCEPT' || data['type'] == 'CALL_REJECT' || 
+          data['type'] == 'CALL_END') {
+        print('[FCM] ⏭️ SKIPPING Flutter notification for call type: ${data['type']} (using native foreground service only)');
+        return; // Don't show Flutter push notification
+      }
+
       // Determine channel and sound based on notification type
       String channelId = 'default_channel';
       String channelName = 'Notifications';
       AndroidNotificationDetails androidDetails;
       
-      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
-        channelId = 'call_channel';
-        channelName = 'Incoming Calls';
-        print('[FCM] DEBUG: Creating CALL channel with system default sound');
-        // Use system default ringtone
-        androidDetails = AndroidNotificationDetails(
-          channelId,
-          channelName,
-          channelDescription: 'Incoming call notifications',
-          importance: Importance.max,
-          priority: Priority.max,
-          sound: const RawResourceAndroidNotificationSound('ringtone'),
-          enableVibration: true,
-          vibrationPattern: Int64List.fromList([0, 500, 250, 500, 250, 500]),
-          playSound: true,
-          enableLights: true,
-          visibility: NotificationVisibility.public,
-          fullScreenIntent: true,
-          autoCancel: false,
-        );
-      } else {
-        // Notification sound for other types
-        if (data['type'] == 'MESSAGE' || data['type'] == 'new_message') {
-          channelId = 'chat_channel';
-          channelName = 'Chat Messages';
-        } else if (data['type'] == 'FOLLOW' || data['type'] == 'LIKE' || data['type'] == 'COMMENT') {
-          channelId = 'interaction_channel';
-          channelName = 'Interactions';
-        }
-        
-        androidDetails = AndroidNotificationDetails(
-          channelId,
-          channelName,
-          channelDescription: 'Notifications channel',
-          importance: Importance.high,
-          priority: Priority.high,
-          sound: RawResourceAndroidNotificationSound('notification'),
-          enableVibration: true,
-          playSound: true,
-          enableLights: true,
-          visibility: NotificationVisibility.public,
-        );
+      // Notification sound for other types (messages, follows, likes, comments, replies, etc.)
+      if (data['type'] == 'MESSAGE' || data['type'] == 'new_message') {
+        channelId = 'chat_channel';
+        channelName = 'Chat Messages';
+      } else if (data['type'] == 'FOLLOW' || data['type'] == 'LIKE' || data['type'] == 'COMMENT' || data['type'] == 'REPLY') {
+        channelId = 'interaction_channel';
+        channelName = 'Interactions';
       }
       
+      androidDetails = AndroidNotificationDetails(
+        channelId,
+        channelName,
+        channelDescription: 'Notifications channel',
+        importance: Importance.high,
+        priority: Priority.high,
+        sound: RawResourceAndroidNotificationSound('notification'),
+        enableVibration: true,
+        playSound: true,
+        enableLights: true,
+        visibility: NotificationVisibility.public,
+      );
+      
       print('[FCM] DEBUG: Using channel: $channelId ($channelName)');
-      print('[FCM] DEBUG: Sound type: ${data['type'] == 'CALL_INVITE' ? 'System Ringtone' : 'Notification'}');
 
       const DarwinNotificationDetails iosDetails =
           DarwinNotificationDetails(
@@ -364,7 +350,7 @@ class FirebaseMessagingService {
         presentAlert: true,
         presentBadge: true,
         presentSound: true,
-        interruptionLevel: InterruptionLevel.critical,
+        interruptionLevel: InterruptionLevel.active,
       );
 
       final NotificationDetails notificationDetails = NotificationDetails(
@@ -372,45 +358,8 @@ class FirebaseMessagingService {
         iOS: iosDetails,
       );
 
-      // For calls, use fixed notification ID based on caller so they replace each other
-      int notificationId;
-      if (data['type'] == 'CALL_INVITE' || data['type'] == 'incoming_call') {
-        // Extract caller ID from various possible field names
-        int callerId = 0;
-        String callerName = 'Unknown';
-        
-        // Try multiple field names that might contain the caller ID
-        if (data['fromUserId'] != null) {
-          callerId = int.tryParse(data['fromUserId'].toString()) ?? 0;
-        } else if (data['actorId'] != null) {
-          callerId = int.tryParse(data['actorId'].toString()) ?? 0;
-        } else if (data['actorUserId'] != null) {
-          callerId = int.tryParse(data['actorUserId'].toString()) ?? 0;
-        }
-        
-        // Try multiple field names for caller name
-        callerName = data['actorUsername']?.toString() ?? 
-                     data['senderName']?.toString() ?? 
-                     data['callerName']?.toString() ?? 
-                     'Unknown Caller';
-        
-        notificationId = 10000 + (callerId % 10000); // Ensure unique but safe ID
-        
-        print('[FCM] DEBUG: Call data = $data');
-        print('[FCM] DEBUG: Extracted callerId=$callerId, callerName=$callerName');
-        print('[FCM] DEBUG: Notification ID will be: $notificationId');
-        
-        if (callerId > 0) {
-          _activeCallNotifications[callerId] = {'notificationId': notificationId, 'callerName': callerName};
-          print('[FCM] ✅ Storing call notification - ID: $notificationId, Caller: $callerId ($callerName)');
-        } else {
-          print('[FCM] ⚠️ WARNING: Could not extract valid callerId from data!');
-          notificationId = 9999;
-        }
-      } else {
-        // Other notifications use timestamp (can stack)
-        notificationId = DateTime.now().millisecond;
-      }
+      // Use timestamp-based notification ID for other notifications (can stack)
+      int notificationId = DateTime.now().millisecond;
 
       print('[FCM] DEBUG: About to show notification with ID: $notificationId');
       await _localNotifications.show(

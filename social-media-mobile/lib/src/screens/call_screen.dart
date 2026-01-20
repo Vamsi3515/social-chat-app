@@ -86,8 +86,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     }
     _loadOtherUserProfile();
     
-    // Show persistent "call in progress" notification so user knows call is active
-    print('[CallScreen] 📱 Showing background call notification');
+    // Show background call notification on BOTH sender and receiver sides when call is active
+    print('[CallScreen] 📱 Showing background call notification (active on both sides)');
     CallNotificationPlatform.showBackgroundCallNotification(
       callerName: 'Call in Progress',
       channelName: widget.channelName,
@@ -545,8 +545,8 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
     _callTimer?.stop();
     _callDuration.dispose();
     
-    // Hide background call notification when leaving call screen
-    print('[CallScreen] 📵 Hiding background call notification');
+    // Hide background call notification when either side leaves (removes on both sides)
+    print('[CallScreen] 📵 Hiding background call notification (removed on both sides)');
     CallNotificationPlatform.hideBackgroundCallNotification().ignore();
     
     // Agora is managed by CallStateManager; only cancel local refs/subscriptions here.
