@@ -268,10 +268,12 @@ class CallOverlayManager {
           final remoteUserId = _getRemoteUserId(payload);
           final channelName = payload['channelName'] as String? ?? '';
           final isVideo = payload['isVideo'] as bool? ?? false;
+          final fromNotification = payload['fromNotification'] as bool? ?? false;
           callScreen = CallScreen(
             otherUserId: remoteUserId,
             channelName: channelName,
             isVideo: isVideo,
+            fromNotification: fromNotification,
           );
           break;
         default:

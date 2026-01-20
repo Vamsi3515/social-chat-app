@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:permission_handler/permission_handler.dart';
 import 'package:agora_rtc_engine/agora_rtc_engine.dart';
+import 'dart:io';
 
 import '../services/agora_service.dart';
 import '../services/call_api.dart';
@@ -16,12 +17,14 @@ class CallScreen extends StatefulWidget {
   final String channelName;
   final int otherUserId;
   final bool isVideo;
+  final bool fromNotification; // Track if opened from notification
 
   const CallScreen(
       {super.key,
       required this.channelName,
       required this.otherUserId,
-      this.isVideo = true});
+      this.isVideo = true,
+      this.fromNotification = false}); // Default to false for normal navigation
 
   @override
   State<CallScreen> createState() => _CallScreenState();
@@ -409,6 +412,14 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         print('[CallScreen] ⚠️ Failed to update call log: $e');
       }
     });
+
+    // 🔴 BUG FIX: Close app if call was opened from notification
+    if (widget.fromNotification) {
+      print('[CallScreen] 🔴 Call was from notification - closing app instead of navigating back');
+      await Future.delayed(const Duration(milliseconds: 300));
+      // Close the entire app
+      exit(0);
+    }
   }
 
   // Cleanup when remote signals CALL_END. Do not send signaling back.

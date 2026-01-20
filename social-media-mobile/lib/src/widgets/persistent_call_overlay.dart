@@ -541,10 +541,12 @@ class _PersistentCallOverlayState extends State<PersistentCallOverlay> {
         print('[PersistentCallOverlay] 📱 _buildCallScreenForState - Returning CallScreen (in call)');
         final channelName = payload?['channelName'] as String? ?? '';
         final isVideo = payload?['isVideo'] as bool? ?? false;
+        final fromNotification = payload?['fromNotification'] as bool? ?? false;
         return CallScreen(
           otherUserId: remoteUserId,
           channelName: channelName,
           isVideo: isVideo,
+          fromNotification: fromNotification,
         );
 
       default:

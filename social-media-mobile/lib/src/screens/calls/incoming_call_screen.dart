@@ -407,7 +407,10 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                 try {
                                   print(
                                       '[IncomingCallScreen] ✅ Setting state to inCall FIRST');
-                                  CallStateManager().setInCall(widget.payload);
+                                  // 🔴 BUG FIX: Mark that call was accepted from notification
+                                  final payloadWithFlag = {...?widget.payload};
+                                  payloadWithFlag['fromNotification'] = true;
+                                  CallStateManager().setInCall(payloadWithFlag);
                                   print(
                                       '[IncomingCallScreen] ✅ State is now: ${CallStateManager().currentState}');
                                 } catch (e) {
