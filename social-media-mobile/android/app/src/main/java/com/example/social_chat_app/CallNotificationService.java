@@ -167,7 +167,13 @@ public class CallNotificationService extends Service {
 
         // Start foreground service
         try {
-            startForeground(NOTIFICATION_ID, builder.build());
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                // Use MEDIA_PLAYBACK type as we are playing a ringtone
+                startForeground(NOTIFICATION_ID, builder.build(), 
+                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+            } else {
+                startForeground(NOTIFICATION_ID, builder.build());
+            }
             System.out.println(TAG + " ✅ Foreground service started with full-screen intent");
         } catch (ForegroundServiceStartNotAllowedException ex) {
             System.out.println(TAG + " ⚠️ Foreground start blocked: " + ex.getMessage());

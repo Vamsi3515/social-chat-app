@@ -10,7 +10,9 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <!-- Permissions for foreground service (call notification) -->
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE" />
-    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_PHONE_CALL" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PLAYBACK" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_CAMERA" />
     <!-- Permission to wake screen for incoming calls -->
     <uses-permission android:name="android.permission.WAKE_LOCK" />
     <uses-permission android:name="android.permission.USE_FULL_SCREEN_INTENT" />
@@ -68,8 +70,7 @@
         <meta-data
             android:name="firebase_analytics_collection_deactivated"
             android:value="false" />
-            android:name="flutterEmbedding"
-            android:value="2" />
+
         <!-- Foreground Service for call notifications -->
         <service
             android:name=".CallFirebaseMessagingService"
@@ -82,7 +83,7 @@
             android:name=".CallNotificationService"
             android:enabled="true"
             android:exported="false"
-            android:foregroundServiceType="phoneCall" />
+            android:foregroundServiceType="mediaPlayback|microphone" />
         
         <!-- Broadcast receiver for call notification actions -->
         <receiver
