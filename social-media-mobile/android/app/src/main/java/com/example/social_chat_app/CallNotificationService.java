@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.app.ForegroundServiceStartNotAllowedException;
 
 import androidx.core.app.NotificationCompat;
 
@@ -110,10 +111,41 @@ public class CallNotificationService extends Service {
         Intent fullScreenIntent = new Intent(this, MainActivity.class);
         fullScreenIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
         fullScreenIntent.putExtra("callIncoming", true);
+        fullScreenIntent.putExtra("callerId", callerId);
+        fullScreenIntent.putExtra("callerName", callerName);
+        fullScreenIntent.putExtra("channelName", channelName);
+        fullScreenIntent.putExtra("isVideo", isVideo);
+        
         PendingIntent fullScreenPendingIntent = PendingIntent.getActivity(
             this,
             0,
             fullScreenIntent,
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Create Answer Intent
+        Intent answerIntent = new Intent(this, CallActionReceiver.class);
+        answerIntent.setAction("ANSWER_CALL");
+        answerIntent.putExtra("callerId", callerId);
+        answerIntent.putExtra("channelName", channelName);
+        answerIntent.putExtra("isVideo", isVideo);
+        PendingIntent answerPendingIntent = PendingIntent.getBroadcast(
+            this, 
+            1, 
+            answerIntent, 
+            PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+        );
+
+        // Create Decline Intent
+        Intent declineIntent = new Intent(this, CallActionReceiver.class);
+        declineIntent.setAction("DECLINE_CALL");
+        declineIntent.putExtra("callerId", callerId);
+        declineIntent.putExtra("channelName", channelName);
+        declineIntent.putExtra("isVideo", isVideo);
+        PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
+            this, 
+            2, 
+            declineIntent, 
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
@@ -128,11 +160,24 @@ public class CallNotificationService extends Service {
             .setVisibility(NotificationCompat.VISIBILITY_PUBLIC)
             .setFullScreenIntent(fullScreenPendingIntent, true)
             .setAutoCancel(false)
-            .setOnlyAlertOnce(false);
+            .setOnlyAlertOnce(false)
+            // Add Action Buttons
+            .addAction(android.R.drawable.ic_menu_close_clear_cancel, "Decline", declinePendingIntent)
+            .addAction(android.R.drawable.ic_menu_call, "Answer", answerPendingIntent);
 
         // Start foreground service
-        startForeground(NOTIFICATION_ID, builder.build());
-        System.out.println(TAG + " ✅ Foreground service started with full-screen intent");
+        try {
+            startForeground(NOTIFICATION_ID, builder.build());
+            System.out.println(TAG + " ✅ Foreground service started with full-screen intent");
+        } catch (ForegroundServiceStartNotAllowedException ex) {
+            System.out.println(TAG + " ⚠️ Foreground start blocked: " + ex.getMessage());
+            // Fall back to posting notification and stop service to avoid crash
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                notificationManager.notify(NOTIFICATION_ID, builder.build());
+            }
+            stopSelf();
+        }
     }
 
     /// 🔴 BUG FIX #2: Show background "Call Running" notification

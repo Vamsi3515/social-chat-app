@@ -15,12 +15,13 @@ public class CallActionReceiver extends BroadcastReceiver {
         String action = intent.getAction();
         String channelName = intent.getStringExtra("channelName");
         String callerId = intent.getStringExtra("callerId");
+        boolean isVideo = intent.getBooleanExtra("isVideo", false); // Default to audio if missing
 
-        System.out.println(TAG + " onReceive: action=" + action + ", callerId=" + callerId);
+        System.out.println(TAG + " onReceive: action=" + action + ", callerId=" + callerId + ", isVideo=" + isVideo);
 
         if ("ANSWER_CALL".equals(action)) {
             System.out.println(TAG + " 📞 ANSWER_CALL pressed");
-            handleAnswerCall(context, channelName, callerId);
+            handleAnswerCall(context, channelName, callerId, isVideo);
         } else if ("DECLINE_CALL".equals(action)) {
             System.out.println(TAG + " 📵 DECLINE_CALL pressed");
             handleDeclineCall(context, channelName, callerId);
@@ -30,7 +31,7 @@ public class CallActionReceiver extends BroadcastReceiver {
         stopCallNotificationService(context);
     }
 
-    private void handleAnswerCall(Context context, String channelName, String callerId) {
+    private void handleAnswerCall(Context context, String channelName, String callerId, boolean isVideo) {
         try {
             System.out.println(TAG + " 📞 Bringing app to foreground and answering call");
             
@@ -46,20 +47,10 @@ public class CallActionReceiver extends BroadcastReceiver {
             mainIntent.putExtra("channelName", channelName);
             mainIntent.putExtra("callerId", callerId);
             mainIntent.putExtra("acceptCall", true); // Signal to automatically accept
+            mainIntent.putExtra("isVideo", isVideo); // Pass video state
             context.startActivity(mainIntent);
             System.out.println(TAG + " ✅ startActivity called to bring app to foreground");
             
-            // Increase delay to ensure app UI is fully visible and ready
-            try {
-                Thread.sleep(500); // Increased from 300ms to 500ms for better visibility
-            } catch (InterruptedException e) {
-                Thread.currentThread().interrupt();
-            }
-            
-            // Now invoke the Flutter method to handle the call acceptance
-            // This will trigger the Flutter acceptCall handler
-            MainActivity.invokeAcceptCall(callerId, channelName);
-            System.out.println(TAG + " ✅ Answer action completed - acceptCall invoked");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error handling answer call: " + e.getMessage());
             e.printStackTrace();

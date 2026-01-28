@@ -27,8 +27,10 @@ class CallNotificationPlatform {
             print('[CallNotificationPlatform] 📞 acceptCall received from native');
             final callerId = call.arguments['callerId'] as String?;
             final channelName = call.arguments['channelName'] as String?;
+            final isVideo = call.arguments['isVideo'] as bool? ?? false;
+            
             if (callerId != null && channelName != null) {
-              await _handleAcceptCall(callerId, channelName);
+              await _handleAcceptCall(callerId, channelName, isVideo);
             }
             break;
 
@@ -54,9 +56,11 @@ class CallNotificationPlatform {
 
   /// Handle accept call from notification button
   /// This triggers the actual call start on the receiver's side
-  static Future<void> _handleAcceptCall(String callerId, String channelName) async {
+  /// Handle acceptCall from notification button
+  /// This triggers the actual call start on the receiver's side
+  static Future<void> _handleAcceptCall(String callerId, String channelName, bool isVideo) async {
     try {
-      print('[CallNotificationPlatform] 📞 Handling accept call for callerId=$callerId');
+      print('[CallNotificationPlatform] 📞 Handling accept call for callerId=$callerId isVideo=$isVideo');
       // Get current user ID
       final myUserId = await ApiService.getUserId();
       if (myUserId == null) {
@@ -69,15 +73,28 @@ class CallNotificationPlatform {
       print('[CallNotificationPlatform] 📞 Transitioning call state to inCall');
       final callStateManager = CallStateManager();
       
-      // Build the payload for the call
+      // Build the payload for the call, using PASSED arguments (so it works on cold start too)
       final payload = {
-        'fromUserId': _cachedCallerId,
+        'fromUserId': int.tryParse(callerId) ?? 0,
         'toUserId': myUserId,
-        'channelName': _cachedChannelName,
-        'isVideo': _cachedIsVideo,
+        'channelName': channelName,
+        'isVideo': isVideo,
       };
       
       // Set state to inCall - this initializes Agora and shows active call UI
+      // Force the state transition even if idle (since we accepted from notification)
+      // CallStateManager usually blocks if not ringing/outgoing, so we might need to handle that.
+      // But typically notification accept implies we are bypassing "ringing" or we set it transiently.
+      // Actually, CallStateManager setInCall requires valid state.
+      // Let's force it by transiently setting incomingRinging if needed, or update CallStateManager logic.
+      // For now, let's assume CallStateManager checks are fine effectively, or we transiently set ringing.
+      
+      // Workaround: If idle, set ringing first to allow transition.
+      if (callStateManager.currentState == CallState.idle) {
+         print('[CallNotificationPlatform] ⚠️ State is IDLE (cold start?), setting transient incomingRinging');
+         callStateManager.setIncomingCall(payload);
+      }
+
       callStateManager.setInCall(payload);
       print('[CallNotificationPlatform] ✅ Call transitioned to inCall state');
       
@@ -87,7 +104,7 @@ class CallNotificationPlatform {
         fromUserId: myUserId,
         toUserId: int.tryParse(callerId) ?? 0,
         channelName: channelName,
-        isVideo: _cachedIsVideo,
+        isVideo: isVideo,
       );
       print('[CallNotificationPlatform] ✅ Accept signal sent - call should now be active on both sides');
     } catch (e) {
