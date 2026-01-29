@@ -320,6 +320,8 @@ public class FCMService {
             data.put("actorUsername", callerName);             // Caller name
             data.put("callerName", callerName);                // Another backup
             data.put("channelId", channelId);
+            data.put("channelName", channelId); // ✅ MATCH Android expectation
+            data.put("playRingtone", "true");   // ✅ Force ringtone
             data.put("action", "INCOMING_CALL");
 
             sendNotificationToUser(
