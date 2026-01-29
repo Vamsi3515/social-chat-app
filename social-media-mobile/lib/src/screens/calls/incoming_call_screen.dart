@@ -37,7 +37,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
     )..repeat();
 
     // play ringtone
-    FlutterRingtonePlayer().playRingtone(looping: true, volume: 1.0);
+    // FlutterRingtonePlayer().playRingtone(looping: true, volume: 1.0); // REMOVED: Native service handles ringtone
     ApiService.getUserId().then((id) {
       setState(() => _myUserId = id ?? 0);
     }).catchError((_) {});
@@ -77,7 +77,7 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   @override
   void dispose() {
     _rippleController.dispose();
-    FlutterRingtonePlayer().stop();
+    // FlutterRingtonePlayer().stop();
     super.dispose();
   }
 
