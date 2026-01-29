@@ -24,13 +24,29 @@ import androidx.core.app.NotificationCompat;
  * Keeps call active even if app is backgrounded with persistent ringtone
  */
 public class CallNotificationService extends Service {
-    private static final String CHANNEL_ID = "call_channel";
+    private static final String CHANNEL_ID = "call_channel_critical"; // Changed to force update
     private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
     private PowerManager.WakeLock wakeLock;
     private Ringtone ringtone;
     private static final int BACKGROUND_NOTIFICATION_ID = 10001;
     private static final String TAG = "[CallNotificationService]";
+
+    // ... (fields remain same)
+
+    // ... (onStartCommand, startForegroundNotification, showBackgroundCallNotification methods remain same until createCallChannelIfNeeded)
+    // Note: I will only replace the methods I need to change or the whole class if easier.
+    // Since I need to change CHANNEL_ID at top AND methods at bottom, I'll use multiple chunks or careful selection.
+    // The instructions say "replacing a single contiguous block".
+    // I can't change CHANNEL_ID at top and methods at bottom in one tool call if they are far apart.
+    // Wait, the tool allows "ReplacementChunks" for multi_replace_file_content!
+    // But I am using "replace_file_content" which is single block.
+    // I should use "multi_replace_file_content" if possible? 
+    // Agent instructions say: "3. To edit multiple, non-adjacent lines... make a single call to the multi_replace_file_content tool."
+    // Yes! I will use multi_replace_file_content.
+
+    // I will construct the multi_replace_file_content in the tool call directly.
+    // This text block is just thinking. I don't need to put code here.
 
     private String callerId = "Unknown";
     private String channelName = "";
@@ -300,19 +316,13 @@ public class CallNotificationService extends Service {
         NotificationChannel channel = notificationManager.getNotificationChannel(CHANNEL_ID);
         if (channel != null) return; // already created
 
-        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        AudioAttributes audioAttributes = new AudioAttributes.Builder()
-            .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-            .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-            .build();
-
         channel = new NotificationChannel(
             CHANNEL_ID,
             "Call Notifications",
             NotificationManager.IMPORTANCE_HIGH
         );
         channel.setDescription("Incoming call notifications");
-        channel.setSound(ringtoneUri, audioAttributes);
+        channel.setSound(null, null); // Disable system notification sound to avoid double/wrong sound
         channel.setLockscreenVisibility(Notification.VISIBILITY_PUBLIC);
         channel.setBypassDnd(true);
         notificationManager.createNotificationChannel(channel);
@@ -325,6 +335,9 @@ public class CallNotificationService extends Service {
         if (ringtone != null) {
             try {
                 ringtone.setStreamType(AudioManager.STREAM_RING);
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    ringtone.setLooping(true); // Loop the ringtone
+                }
             } catch (Exception ignored) {}
             ringtone.play();
             System.out.println(TAG + " ✅ Ringtone started");
