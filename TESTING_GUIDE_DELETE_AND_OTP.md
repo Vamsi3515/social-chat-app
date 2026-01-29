@@ -51,7 +51,7 @@
 
 ```bash
 # Test delete account endpoint
-curl -X DELETE http://3.215.183.220:8080/auth/account \
+curl -X DELETE http://98.92.24.110:8080/auth/account \
   -H "Content-Type: application/json" \
   -d '{
     "email": "your-email@example.com",
@@ -87,7 +87,7 @@ Since email is disabled, the OTP will be printed to console logs:
 
 ```powershell
 # From your local machine, SSH and check auth-service logs:
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # View auth-service logs in real-time:
 sudo journalctl -u auth-service -f
@@ -149,7 +149,7 @@ To send real emails instead of console logs:
 
 ```bash
 # SSH to EC2
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Edit auth-service environment file
 sudo nano /opt/auth-service/env.txt
@@ -262,7 +262,7 @@ onPressed: () async {
 **Solution**:
 ```bash
 # Verify latest JAR is deployed
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 ls -lh /opt/auth-service/auth-service.jar
 # Should be dated Jan 9, 2026 or later
 ```

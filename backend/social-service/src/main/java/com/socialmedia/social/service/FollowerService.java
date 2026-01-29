@@ -38,7 +38,10 @@ public class FollowerService {
         
         // Check if target user has a private account
         UserProfile targetProfile = userProfileService.getUserProfileById(followingId);
-        if (targetProfile != null && Boolean.TRUE.equals(targetProfile.getIsPrivate())) {
+        if (targetProfile == null) {
+            throw new IllegalArgumentException("User not found");
+        }
+        if (Boolean.TRUE.equals(targetProfile.getIsPrivate())) {
             throw new IllegalArgumentException("Cannot follow a private account directly. Please send a follow request instead.");
         }
         

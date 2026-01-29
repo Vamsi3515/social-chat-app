@@ -53,7 +53,7 @@ SPRING_MAIL_USERNAME=vamsi3515@gmail.com
 SPRING_MAIL_PASSWORD=zyxw vuts rqpo nmlk
 SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
 SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
-APP_FRONTEND_URL=http://3.215.183.220:8080
+APP_FRONTEND_URL=http://98.92.24.110:8080
 ```
 
 ### Step 3: Upload Updated Config to EC2
@@ -62,10 +62,10 @@ APP_FRONTEND_URL=http://3.215.183.220:8080
 # From your local machine
 scp -i "C:\Users\gidut\Downloads\social-media-key.pem" ^
     backend\auth-service.env ^
-    ec2-user@3.215.183.220:/tmp/auth-service.env
+    ec2-user@98.92.24.110:/tmp/auth-service.env
 
 # SSH to EC2 and update
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Move to correct location
 sudo mv /tmp/auth-service.env /opt/auth-service/.env
@@ -86,7 +86,7 @@ From your mobile app or Postman:
 
 ```bash
 # Test send OTP
-curl -X POST http://3.215.183.220:8080/api/auth/send-otp \
+curl -X POST http://98.92.24.110:8080/api/auth/send-otp \
   -H "Content-Type: application/json" \
   -d '{"email":"test@example.com"}'
 
@@ -151,7 +151,7 @@ SPRING_MAIL_PASSWORD=your-ses-smtp-password
 **Fix**:
 ```bash
 # Test SMTP connection from EC2
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Install telnet
 sudo yum install telnet -y
@@ -180,7 +180,7 @@ sudo journalctl -u auth-service -n 100 | grep -i "email\|mail\|otp"
 ### Check if Email Config is Loaded
 
 ```bash
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Check environment variables
 sudo systemctl show auth-service | grep MAIL
@@ -198,7 +198,7 @@ sudo journalctl -u auth-service -f
 
 In another terminal:
 ```bash
-curl -X POST http://3.215.183.220:8080/api/auth/send-otp \
+curl -X POST http://98.92.24.110:8080/api/auth/send-otp \
   -H "Content-Type: application/json" \
   -d '{"email":"youremail@gmail.com"}'
 ```
@@ -230,7 +230,7 @@ SPRING_MAIL_USERNAME=vamsi3515@gmail.com
 SPRING_MAIL_PASSWORD=abcdefghijklmnop
 SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH=true
 SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE=true
-APP_FRONTEND_URL=http://3.215.183.220:8080
+APP_FRONTEND_URL=http://98.92.24.110:8080
 ```
 
 ### 2. Deploy Commands
@@ -238,10 +238,10 @@ APP_FRONTEND_URL=http://3.215.183.220:8080
 # 1. Update local file with your Gmail credentials (above)
 
 # 2. Upload to EC2
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" backend\auth-service.env ec2-user@3.215.183.220:/tmp/
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" backend\auth-service.env ec2-user@98.92.24.110:/tmp/
 
 # 3. SSH and update
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 sudo mv /tmp/auth-service.env /opt/auth-service/.env
 sudo systemctl restart auth-service
@@ -272,7 +272,7 @@ curl http://localhost:8081/actuator/health
 
 1. ✅ Create Gmail App Password (done above)
 2. ⏳ Update `backend/auth-service.env` with your Gmail & App Password
-3. ⏳ Upload to EC2: `scp auth-service.env ec2-user@3.215.183.220:/tmp/`
+3. ⏳ Upload to EC2: `scp auth-service.env ec2-user@98.92.24.110:/tmp/`
 4. ⏳ Move to `/opt/auth-service/.env` on EC2
 5. ⏳ Restart service: `sudo systemctl restart auth-service`
 6. ✅ Test OTP from mobile app

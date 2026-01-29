@@ -229,7 +229,7 @@ When reporting an issue, include logs in this format:
 ## Configuration Verification
 
 Before testing, verify:
-- ✅ Backend running on `http://3.215.183.220:8082`
+- ✅ Backend running on `http://98.92.24.110:8082`
 - ✅ User account exists and is logged in
 - ✅ Another user account exists to message
 - ✅ WebSocket endpoint accessible: `/ws`

@@ -4,7 +4,7 @@
 Images were not loading with error:
 ```
 HTTP request failed, statusCode: 404
-http://3.215.183.220:8080/api/socialhttps://social-media-gidut-54513.s3...
+http://98.92.24.110:8080/api/socialhttps://social-media-gidut-54513.s3...
 ```
 
 The mobile app was incorrectly prepending `baseUrl/social` to S3 URLs that were already complete.

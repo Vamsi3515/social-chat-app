@@ -71,7 +71,7 @@ flutter logs | grep -E "\[Chat\]|\[ChatWebSocketService\]|\[ChatStore\]"
 
 1. ✅ **App compiles?** → No errors when you run `flutter run`
 2. ✅ **Logged in?** → Shows home screen, not login screen
-3. ✅ **Backend running?** → Can reach `http://3.215.183.220:8082/ws`
+3. ✅ **Backend running?** → Can reach `http://98.92.24.110:8082/ws`
 
 ---
 

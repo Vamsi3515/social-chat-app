@@ -225,7 +225,7 @@ flutter logs | grep -E "\[Chat\]|\[ChatWebSocketService\]|\[ChatStore\]"
 - [ ] Flutter SDK is updated
 - [ ] App compiles with `flutter run`
 - [ ] No build errors appear
-- [ ] Backend is running at `http://3.215.183.220:8082`
+- [ ] Backend is running at `http://98.92.24.110:8082`
 
 ### During Testing
 - [ ] App launches and shows home screen

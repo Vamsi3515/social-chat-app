@@ -47,7 +47,7 @@
 
 ### Send OTP
 ```bash
-POST http://3.215.183.220:8081/otp/send
+POST http://98.92.24.110:8081/otp/send
 Content-Type: application/json
 
 {
@@ -65,7 +65,7 @@ Content-Type: application/json
 
 ### Verify OTP
 ```bash
-POST http://3.215.183.220:8081/otp/verify
+POST http://98.92.24.110:8081/otp/verify
 Content-Type: application/json
 
 {
@@ -171,7 +171,7 @@ CREATE TABLE otp_verifications (
 
 ### Test 1: Send OTP
 ```bash
-curl -X POST http://3.215.183.220:8081/otp/send \
+curl -X POST http://98.92.24.110:8081/otp/send \
   -H "Content-Type: application/json" \
   -d '{"email":"guideup3515@gmail.com"}'
 ```
@@ -180,7 +180,7 @@ Expected: Email arrives with 4-digit code
 
 ### Test 2: Verify OTP
 ```bash
-curl -X POST http://3.215.183.220:8081/otp/verify \
+curl -X POST http://98.92.24.110:8081/otp/verify \
   -H "Content-Type: application/json" \
   -d '{"email":"guideup3515@gmail.com","otp":"1234"}'
 ```
@@ -195,7 +195,7 @@ Update your mobile app to use these endpoints:
 // Send OTP
 Future<void> sendOTP(String email) async {
   final response = await http.post(
-    Uri.parse('http://3.215.183.220:8080/api/auth/otp/send'),
+    Uri.parse('http://98.92.24.110:8080/api/auth/otp/send'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({'email': email}),
   );
@@ -205,7 +205,7 @@ Future<void> sendOTP(String email) async {
 // Verify OTP
 Future<bool> verifyOTP(String email, String otp) async {
   final response = await http.post(
-    Uri.parse('http://3.215.183.220:8080/api/auth/otp/verify'),
+    Uri.parse('http://98.92.24.110:8080/api/auth/otp/verify'),
     headers: {'Content-Type': 'application/json'},
     body: jsonEncode({'email': email, 'otp': otp}),
   );

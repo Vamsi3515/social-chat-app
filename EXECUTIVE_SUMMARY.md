@@ -139,7 +139,7 @@ Connection:      Shows 🟢/🔴, auto-reconnects
 - MySQL (your database)
 
 **Network**:
-- WebSocket: `ws://3.215.183.220:8082/ws`
+- WebSocket: `ws://98.92.24.110:8082/ws`
 - STOMP topics: `/app`, `/queue`, `/topic`, `/user`
 
 ---

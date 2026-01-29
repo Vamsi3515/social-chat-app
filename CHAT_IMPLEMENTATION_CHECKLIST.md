@@ -327,7 +327,7 @@ flutter logs | grep "💬\|📥\|📤\|♻️"
 1. **Check Flutter logs first**: `flutter logs | grep "ERROR"`
 2. **Check backend logs**: Backend should have logs for `/app/chat.send`
 3. **Verify imports**: All imports from `chat_service`, `chat_providers`, `conversation_provider`
-4. **Check WebSocket URL**: Should be `http://3.215.183.220:8082/ws` in api_config.dart
+4. **Check WebSocket URL**: Should be `http://98.92.24.110:8082/ws` in api_config.dart
 5. **Verify message fields**: Backend sending `id, senderId, receiverId, content, createdAt, isRead`
 
 ---

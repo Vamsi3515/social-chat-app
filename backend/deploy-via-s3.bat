@@ -5,7 +5,7 @@ echo ========================================
 
 set JAR_FILE=auth-service\target\auth-service-1.0.0.jar
 set S3_BUCKET=social-media-gidut-54513
-set EC2_HOST=3.215.183.220
+set EC2_HOST=98.92.24.110
 set TIMESTAMP=%DATE:~-4%%DATE:~4,2%%DATE:~7,2%_%TIME:~0,2%%TIME:~3,2%%TIME:~6,2%
 set TIMESTAMP=%TIMESTAMP: =0%
 

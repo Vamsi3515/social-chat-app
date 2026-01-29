@@ -304,12 +304,12 @@ flutter logs | grep -E "\[CHATSTORE\] after insert"
 ## Advanced Debugging
 
 ### If WebSocket Connection Fails
-1. Check backend URL in ApiConfig (should be `http://3.215.183.220:8082/ws`)
+1. Check backend URL in ApiConfig (should be `http://98.92.24.110:8082/ws`)
 2. Check token is valid (not expired)
 3. Check backend server is running
 4. Try connecting manually in terminal:
    ```bash
-   curl -i http://3.215.183.220:8082/ws
+   curl -i http://98.92.24.110:8082/ws
    ```
 
 ### If Message Never Reaches Server

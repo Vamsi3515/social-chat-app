@@ -85,7 +85,7 @@ curl -X POST http://localhost:8081/otp/send \
 
 ### Test 2: From Your Computer (External)
 ```bash
-curl -X POST http://3.215.183.220:8081/otp/send \
+curl -X POST http://98.92.24.110:8081/otp/send \
   -H "Content-Type: application/json" \
   -d '{"email":"guideup3515@gmail.com"}'
 ```
@@ -94,7 +94,7 @@ curl -X POST http://3.215.183.220:8081/otp/send \
 Check your email (guideup3515@gmail.com) for the 4-digit OTP code, then:
 
 ```bash
-curl -X POST http://3.215.183.220:8081/otp/verify \
+curl -X POST http://98.92.24.110:8081/otp/verify \
   -H "Content-Type: application/json" \
   -d '{"email":"guideup3515@gmail.com","otp":"1234"}'
 ```

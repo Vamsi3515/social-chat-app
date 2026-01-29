@@ -26,10 +26,8 @@ import io.swagger.v3.oas.annotations.responses.ApiResponse;
 import io.swagger.v3.oas.annotations.responses.ApiResponses;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
-import lombok.extern.slf4j.Slf4j;
 import java.util.Map;
 
-@Slf4j
 @RestController
 @RequestMapping("/")
 @Tag(name = "Authentication", description = "User authentication and registration endpoints")
@@ -144,12 +142,10 @@ public class AuthController {
     @DeleteMapping("/account")
     public ResponseEntity<?> deleteAccount(@RequestBody Map<String, String> request) {
         try {
-            log.info("Delete account request received");
             String email = request.get("email");
             String password = request.get("password");
             
             if (email == null || password == null) {
-                log.warn("Missing email or password in delete request");
                 return ResponseEntity.badRequest()
                         .body(Map.of("error", "Email and password are required"));
             }
@@ -159,17 +155,13 @@ public class AuthController {
                     .orElseThrow(() -> new RuntimeException("User not found"));
             
             if (!passwordEncoder.matches(password, user.getPassword())) {
-                log.warn("Invalid password for user: {}", email);
                 return ResponseEntity.status(HttpStatus.UNAUTHORIZED)
                         .body(Map.of("error", "Invalid password"));
             }
             
-            log.info("Deleting account for user: {}", email);
             authService.deleteAccount(user.getId());
-            log.info("Account deleted successfully for user: {}", email);
             return ResponseEntity.ok(Map.of("message", "Account deleted successfully"));
         } catch (Exception e) {
-            log.error("Error deleting account", e);
             return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR)
                     .body(Map.of("error", "Failed to delete account: " + e.getMessage()));
         }

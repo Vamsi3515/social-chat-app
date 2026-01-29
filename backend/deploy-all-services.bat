@@ -1,14 +1,14 @@
 @echo off
 REM Deploy all services to single EC2 instance
-REM Instance: i-0139d8ec8d73b924f (3.215.183.220)
+REM Instance: i-0139d8ec8d73b924f (98.92.24.110)
 
 echo =========================================
 echo   Deploying All Services to EC2
-echo   IP: 3.215.183.220
+echo   IP: 98.92.24.110
 echo =========================================
 echo.
 
-set EC2_IP=3.215.183.220
+set EC2_IP=98.92.24.110
 set PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 
@@ -98,9 +98,9 @@ echo Deployment Complete!
 echo =========================================
 echo.
 echo Services are available at:
-echo   - API Gateway: http://3.215.183.220:8080
-echo   - Auth Service: http://3.215.183.220:8081
-echo   - Social Service: http://3.215.183.220:8082
+echo   - API Gateway: http://98.92.24.110:8080
+echo   - Auth Service: http://98.92.24.110:8081
+echo   - Social Service: http://98.92.24.110:8082
 echo.
 echo To check logs:
 echo   ssh -i "%KEY_FILE%" ec2-user@%EC2_IP%

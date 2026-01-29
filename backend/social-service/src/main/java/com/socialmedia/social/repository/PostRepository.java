@@ -23,17 +23,19 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     Page<Post> findByUserIdIn(@Param("userIds") List<Long> userIds, Pageable pageable);
 
     // ✅ ADDED: Get posts visible to a specific user (for explore feed)
-    @Query("SELECT p FROM Post p WHERE p.visibility = 'PUBLIC' ORDER BY p.createdAt DESC")
+    @Query("SELECT p FROM Post p WHERE p.isPublic = true ORDER BY p.createdAt DESC")
     Page<Post> findPublicPosts(Pageable pageable);
 
     // ✅ FIXED: Get home feed posts - all PUBLIC posts + CLOSE_FRIENDS posts from eligible users
-    // When eligibleUserIds is empty, still returns all PUBLIC posts
     @Query("SELECT p FROM Post p WHERE " +
-           "p.visibility = 'PUBLIC' OR " +
-           "(p.visibility = 'CLOSE_FRIENDS' AND p.userId IN :eligibleUserIds) " +
+           "p.visibility = :publicStatus OR " +
+           "(p.visibility = :closeFriendsStatus AND p.userId IN :eligibleUserIds) " +
            "ORDER BY p.createdAt DESC")
-    Page<Post> findHomeFeedPosts(@Param("eligibleUserIds") List<Long> eligibleUserIds, 
-                                   Pageable pageable);
+    Page<Post> findHomeFeedPosts(
+            @Param("eligibleUserIds") List<Long> eligibleUserIds, 
+            @Param("publicStatus") Post.PostVisibility publicStatus,
+            @Param("closeFriendsStatus") Post.PostVisibility closeFriendsStatus,
+            Pageable pageable);
 
     Long countByUserId(Long userId);
 
