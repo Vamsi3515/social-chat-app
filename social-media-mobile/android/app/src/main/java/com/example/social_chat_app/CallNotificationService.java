@@ -27,7 +27,6 @@ public class CallNotificationService extends Service {
     private static final String CHANNEL_ID = "call_channel_critical"; // Changed to force update
     private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
-    private static final int NOTIFICATION_ID = 9999;
     private PowerManager.WakeLock wakeLock;
     // private Ringtone ringtone; // Removed in favor of MediaPlayer
     private static final int BACKGROUND_NOTIFICATION_ID = 10001;
