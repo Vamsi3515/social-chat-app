@@ -1,1 +1,46 @@
-mvn clean install -DskipTests
+I/flutter (13178): [CallOverlayManager] 🎬 payload: {isVideo: false, channelName: chat_2_3, type: CALL_INVITE, toUserId: 3, fromUserId: 2}
+I/flutter (13178): [CallOverlayManager] 🎬 myId: 3
+I/flutter (13178): [CallOverlayManager] ============================================
+I/flutter (13178): [CallOverlayManager] ✅ Showing screen for state: CallState.incomingRinging
+I/flutter (13178): [CallOverlayManager] 📱 Showing call screen for state: CallState.incomingRinging
+I/flutter (13178): [CallSignalingService] ✅ setIncomingCall completed
+I/flutter (13178): [CallSignalingService] ============ CALL_INVITE PROCESSED ============
+I/System.out(13178): [CallNotificationService] onStartCommand: action=START_CALL
+I/System.out(13178): [CallNotificationService] START_CALL: callerId=2, name=vamsi, video=false
+I/System.out(13178): [CallNotificationService] startForegroundNotification: callerName=vamsi
+I/System.out(13178): [CallNotificationService] ✅ Wake lock acquired - screen will wake up
+D/AndroidRuntime(13178): Shutting down VM
+E/AndroidRuntime(13178): FATAL EXCEPTION: main
+E/AndroidRuntime(13178): Process: com.example.social_chat_app, PID: 13178
+E/AndroidRuntime(13178): java.lang.RuntimeException: Unable to start service com.example.social_chat_app.CallNotificationService@5dee49e with Intent { act=START_CALL cmp=com.example.social_chat_app/.CallNotificationService (has extras) }: java.lang.SecurityException: Starting FGS with type phoneCall callerApp=ProcessRecord{57b6250 13178:com.example.social_chat_app/u0a195} targetSDK=36 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_PHONE_CALL] any of the permissions allOf=false [android.permission.MANAGE_OWN_CALLS, android.app.role.DIALER]
+E/AndroidRuntime(13178):        at android.app.ActivityThread.handleServiceArgs(ActivityThread.java:4839)
+E/AndroidRuntime(13178):        at android.app.ActivityThread.-$$Nest$mhandleServiceArgs(Unknown Source:0)
+E/AndroidRuntime(13178):        at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2289)
+E/AndroidRuntime(13178):        at android.os.Handler.dispatchMessage(Handler.java:106)
+E/AndroidRuntime(13178):        at android.os.Looper.loopOnce(Looper.java:205)
+E/AndroidRuntime(13178):        at android.os.Looper.loop(Looper.java:294)
+E/AndroidRuntime(13178):        at android.app.ActivityThread.main(ActivityThread.java:8177)
+E/AndroidRuntime(13178):        at java.lang.reflect.Method.invoke(Native Method)
+E/AndroidRuntime(13178):        at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
+E/AndroidRuntime(13178):        at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
+E/AndroidRuntime(13178): Caused by: java.lang.SecurityException: Starting FGS with type phoneCall callerApp=ProcessRecord{57b6250 13178:com.example.social_chat_app/u0a195} targetSDK=36 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_PHONE_CALL] any of the permissions allOf=false [android.permission.MANAGE_OWN_CALLS, android.app.role.DIALER]
+E/AndroidRuntime(13178):        at android.os.Parcel.createExceptionOrNull(Parcel.java:3057)
+E/AndroidRuntime(13178):        at android.os.Parcel.createException(Parcel.java:3041)
+E/AndroidRuntime(13178):        at android.os.Parcel.readException(Parcel.java:3024)
+E/AndroidRuntime(13178):        at android.os.Parcel.readException(Parcel.java:2966)
+E/AndroidRuntime(13178):        at android.app.IActivityManager$Stub$Proxy.setServiceForeground(IActivityManager.java:6761)
+E/AndroidRuntime(13178):        at android.app.Service.startForeground(Service.java:775)
+E/AndroidRuntime(13178):        at com.example.social_chat_app.CallNotificationService.startForegroundNotification(CallNotificationService.java:170)
+E/AndroidRuntime(13178):        at com.example.social_chat_app.CallNotificationService.onStartCommand(CallNotificationService.java:57)
+E/AndroidRuntime(13178):        at android.app.ActivityThread.handleServiceArgs(ActivityThread.java:4821)
+E/AndroidRuntime(13178):        ... 9 more
+E/AndroidRuntime(13178): Caused by: android.os.RemoteException: Remote stack trace:
+E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.validateForegroundServiceType(ActiveServices.java:2611)
+E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.setServiceForegroundInnerLocked(ActiveServices.java:2322)
+E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.setServiceForegroundLocked(ActiveServices.java:1679)
+E/AndroidRuntime(13178):        at com.android.server.am.ActivityManagerService.setServiceForeground(ActivityManagerService.java:13281)
+E/AndroidRuntime(13178):        at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:3385)
+E/AndroidRuntime(13178):
+I/Process (13178): Sending signal. PID: 13178 SIG: 9
+Lost connection to device.
+PS C:\Users\vjrla\Documents\social-chat\social-chat-app\social-media-mobile> 
