@@ -27,8 +27,9 @@ public class CallNotificationService extends Service {
     private static final String CHANNEL_ID = "call_channel_critical"; // Changed to force update
     private static final String BACKGROUND_CHANNEL_ID = "background_call_channel";
     private static final int NOTIFICATION_ID = 9999;
+    private static final int NOTIFICATION_ID = 9999;
     private PowerManager.WakeLock wakeLock;
-    private Ringtone ringtone;
+    // private Ringtone ringtone; // Removed in favor of MediaPlayer
     private static final int BACKGROUND_NOTIFICATION_ID = 10001;
     private static final String TAG = "[CallNotificationService]";
 
@@ -328,46 +329,52 @@ public class CallNotificationService extends Service {
         notificationManager.createNotificationChannel(channel);
     }
 
+    private android.media.MediaPlayer mediaPlayer;
+
+    // ... (keep existing methods until playRingtone)
+
     private void playRingtone() {
-        if (ringtone != null && ringtone.isPlaying()) return;
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) return;
         
         try {
             Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-            ringtone = RingtoneManager.getRingtone(this, ringtoneUri);
             
-            if (ringtone != null) {
-                // Request Audio Focus
-                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
-                if (audioManager != null) {
-                   audioManager.requestAudioFocus(null, AudioManager.STREAM_RING, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
-                    AudioAttributes attributes = new AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build();
-                    ringtone.setAudioAttributes(attributes);
-                } else {
-                    ringtone.setStreamType(AudioManager.STREAM_RING);
-                }
-
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    ringtone.setLooping(true);
-                }
-                
-                ringtone.play();
-                System.out.println(TAG + " ✅ Ringtone started with AudioFocus");
+            mediaPlayer = new android.media.MediaPlayer();
+            mediaPlayer.setDataSource(this, ringtoneUri);
+            
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                AudioAttributes attributes = new AudioAttributes.Builder()
+                    .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                    .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                    .build();
+                mediaPlayer.setAudioAttributes(attributes);
+            } else {
+                mediaPlayer.setAudioStreamType(AudioManager.STREAM_RING);
             }
+            
+            mediaPlayer.setLooping(true);
+            mediaPlayer.prepare();
+            mediaPlayer.start();
+            
+            System.out.println(TAG + " ✅ MediaPlayer started (Looping=true)");
         } catch (Exception e) {
-            System.out.println(TAG + " ❌ Error playing ringtone: " + e.getMessage());
+            System.out.println(TAG + " ❌ Error starting MediaPlayer: " + e.getMessage());
+            e.printStackTrace();
         }
     }
 
     private void stopRingtone() {
-        if (ringtone != null && ringtone.isPlaying()) {
-            ringtone.stop();
-            System.out.println(TAG + " ✅ Ringtone stopped");
+        try {
+            if (mediaPlayer != null) {
+                if (mediaPlayer.isPlaying()) {
+                    mediaPlayer.stop();
+                }
+                mediaPlayer.release();
+                mediaPlayer = null;
+                System.out.println(TAG + " ✅ MediaPlayer stopped and released");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error stopping MediaPlayer: " + e.getMessage());
         }
     }
 }
