@@ -104,17 +104,32 @@ public class FCMService {
     private boolean sendNotificationToToken(String token, String title, String body, Map<String, String> data) {
         try {
             Map<String, String> notificationData = data != null ? new HashMap<>(data) : new HashMap<>();
+            
+            // 🔥 CRITICAL: Check if this is a CALL notification
+            boolean isCall = notificationData.containsKey("type") && "CALL_INVITE".equalsIgnoreCase(notificationData.get("type"));
 
-            Message message = Message.builder()
+            Message.Builder messageBuilder = Message.builder()
                     .setToken(token)
-                    .setNotification(Notification.builder()
-                            .setTitle(title)
-                            .setBody(body)
-                            .build())
-                    .putAllData(notificationData)
-                    .build();
+                    .putAllData(notificationData);
 
-            String response = FirebaseMessaging.getInstance().send(message);
+            if (isCall) {
+                // 📞 CALL MODE: Data-only, High Priority, No Notification Payload
+                // This ensures onMessageReceived is triggered even if app is closed
+                messageBuilder.setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
+                        .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
+                        .setTtl(0) // Deliver immediately or drop
+                        .build());
+                
+                log.info("[FCM] 📞 Sending LOW-LEVEL High Priority CALL Data Message (No Notification Payload)");
+            } else {
+                // 📩 NORMAL MODE: Standard Notification with UI
+                messageBuilder.setNotification(Notification.builder()
+                        .setTitle(title)
+                        .setBody(body)
+                        .build());
+            }
+
+            String response = FirebaseMessaging.getInstance().send(messageBuilder.build());
             log.info("[FCM] ✅ Notification sent: {}", response);
             return true;
         } catch (Exception e) {

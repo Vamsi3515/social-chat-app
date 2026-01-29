@@ -92,17 +92,18 @@ public class CallSignalingController {
                 response
             );
 
-            // 🚫 DO NOT SEND FCM NOTIFICATION FOR CALLS
-            // Native Android foreground service handles ALL call notifications
-            // FCM causes duplicates and should be completely disabled for calls
-            // if ("CALL_INVITE".equals(eventType)) {
-            //     try {
-            //         String channelId = (String) payload.getOrDefault("channelId", "default-call");
-            //         fcmService.onIncomingCall(recipientUserId, senderUserId, channelId);
-            //     } catch (Exception e) {
-            //         logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
-            //     }
-            // }
+            // ✅ ENABLE FCM FOR CALLS (Data-Only High Priority)
+            // This is required to wake the app from "Killed" state.
+            // FCMService now sends this as a priority=high, content=data-only message.
+            if ("CALL_INVITE".equals(eventType)) {
+                try {
+                    String channelName = (String) payload.getOrDefault("channelName", "default-call");
+                    fcmService.onIncomingCall(recipientUserId, senderUserId, channelName);
+                    logInfo("handleCallSignal", "Triggered FCM for CALL_INVITE to user " + recipientUserId, null);
+                } catch (Exception e) {
+                    logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
+                }
+            }
 
             logInfo("handleCallSignal", 
                 String.format("✓ Forwarded %s from user %d to user %d", eventType, senderUserId, recipientUserId),
