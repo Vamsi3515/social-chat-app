@@ -143,8 +143,8 @@ source backend/migrate_close_friends.sql
 ```bash
 cd backend/social-service
 mvn clean package -DskipTests
-scp -i ../social-media-key.pem target/social-service-1.0.0.jar ec2-user@3.215.183.220:/home/ec2-user/
-ssh -i ../social-media-key.pem ec2-user@3.215.183.220
+scp -i ../social-media-key.pem target/social-service-1.0.0.jar ec2-user@98.92.24.110:/home/ec2-user/
+ssh -i ../social-media-key.pem ec2-user@98.92.24.110
 sudo systemctl restart social-service
 ```
 

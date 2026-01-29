@@ -1,7 +1,7 @@
 @echo off
 REM Deploy social-service to EC2 (Auth Service Instance)
 
-set SOCIAL_IP=3.215.183.220
+set SOCIAL_IP=98.92.24.110
 set SOCIAL_PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 set JAR_FILE=social-service\target\social-service-1.0.0.jar

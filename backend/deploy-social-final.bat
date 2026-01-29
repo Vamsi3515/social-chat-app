@@ -7,7 +7,7 @@ echo Social Service Deployment
 echo =========================================
 echo.
 
-set EC2_IP=3.215.183.220
+set EC2_IP=98.92.24.110
 set PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 

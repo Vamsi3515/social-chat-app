@@ -22,6 +22,7 @@ public class FollowRequestService {
     private final FollowerService followerService;
     private final UserProfileService userProfileService;
     private final NotificationService notificationService;
+    private final FCMService fcmService;
 
     @Transactional
     public void sendFollowRequest(Long requesterId, Long targetId) {
@@ -43,6 +44,9 @@ public class FollowRequestService {
         // Send notification to the target user (owner of private account)
         String body = "sent you a follow request";
         notificationService.createNotification(targetId, "follow_request_received", requesterId, targetId, body);
+        
+        // Send push notification
+        fcmService.onFollowRequestReceived(targetId, requesterId);
     }
 
     @Transactional(readOnly = true)
@@ -87,6 +91,9 @@ public class FollowRequestService {
         // Send notification to the requester (who sent the follow request)
         String body = "accepted your follow request";
         notificationService.createNotification(requesterId, "follow_request_accepted", targetId, requesterId, body);
+        
+        // Send push notification
+        fcmService.onUserFollowed(requesterId, targetId);
     }
 
     @Transactional

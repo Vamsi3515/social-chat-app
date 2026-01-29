@@ -164,9 +164,14 @@ public class PostService {
         List<Long> eligibleUserIdsForCloseFriends = new ArrayList<>();
         eligibleUserIdsForCloseFriends.add(userId); // Always include self
         
+        // Users who have added the current viewer to their Close Friends list
         List<Long> closeFriendOfIds = closeFriendService.getUsersWhoHaveAsCloseFriend(userId);
         eligibleUserIdsForCloseFriends.addAll(closeFriendOfIds);
-        System.out.println("[FEED DEBUG] Users whose CLOSE_FRIENDS posts are visible: " + eligibleUserIdsForCloseFriends);
+        
+        // Also get IDs of people the user follows (for potentially broader feed coverage)
+        List<Long> followingIds = followerService.getFollowingIds(userId);
+        System.out.println("[FEED DEBUG] Users who have viewer as close friend: " + closeFriendOfIds);
+        System.out.println("[FEED DEBUG] Following IDs: " + followingIds);
         
         // Get blocked users to exclude from feed
         List<Long> blockedUserIds = blockService.getBlockedUserIds(userId);
@@ -184,16 +189,27 @@ public class PostService {
         
         // ✅ FIXED: Fetch home feed posts
         // Query returns: ALL PUBLIC posts + CLOSE_FRIENDS posts from eligible users
-        // This works even if eligibleUserIds is empty (will still get PUBLIC posts)
-        Page<Post> posts = postRepository.findHomeFeedPosts(eligibleUserIdsForCloseFriends, pageable);
+        Page<Post> posts = postRepository.findHomeFeedPosts(
+            eligibleUserIdsForCloseFriends, 
+            PostVisibility.PUBLIC, 
+            PostVisibility.CLOSE_FRIENDS, 
+            pageable
+        );
         System.out.println("[FEED DEBUG] Found " + posts.getContent().size() + " posts from database");
         
         // Filter out posts from blocked users and apply visibility rules
         List<Post> visiblePosts = posts.getContent().stream()
-            .filter(post -> !excludedUserIds.contains(post.getUserId())) // Exclude blocked users
-            .filter(post -> isPostVisibleToUser(post, userId)) // Double-check visibility
+            .filter(post -> {
+                boolean isBlocked = excludedUserIds.contains(post.getUserId());
+                boolean isVisible = isPostVisibleToUser(post, userId);
+                if (!isVisible) {
+                    System.out.println("[FEED DEBUG] Filtering out post ID: " + post.getId() + " by author " + post.getUserId() + 
+                                       " - visibility: " + post.getVisibility() + ", isPublic: " + post.getIsPublic());
+                }
+                return !isBlocked && isVisible;
+            })
             .collect(Collectors.toList());
-        System.out.println("[FEED DEBUG] After filtering: " + visiblePosts.size() + " posts");
+        System.out.println("[FEED DEBUG] After filtering: " + visiblePosts.size() + " posts remain out of " + posts.getContent().size());
         
         return new PageImpl<>(
             visiblePosts.stream().map(p -> mapToResponse(p, userId)).collect(Collectors.toList()),

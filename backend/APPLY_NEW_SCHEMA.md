@@ -177,7 +177,7 @@ You have two options:
 
 ```bash
 # Test sample user login
-curl -X POST http://3.215.183.220:8080/api/auth/login \
+curl -X POST http://98.92.24.110:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{
     "username": "john_doe",

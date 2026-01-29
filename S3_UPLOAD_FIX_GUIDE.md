@@ -33,7 +33,7 @@ Your EC2 instance needs AWS credentials to upload files to S3 bucket `social-med
 
 ```bash
 # SSH to EC2
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Configure AWS CLI
 aws configure
@@ -96,7 +96,7 @@ Ask your AWS admin to:
 
 ### Test 1: AWS CLI Access
 ```bash
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Should show your identity
 aws sts get-caller-identity
@@ -112,14 +112,14 @@ aws s3 ls s3://social-media-gidut-54513/
 
 ```bash
 # 1. Login to get JWT token
-curl -X POST http://3.215.183.220:8080/api/auth/login \
+curl -X POST http://98.92.24.110:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"vamsi3515","password":"YOUR_PASSWORD"}'
 
 # Copy the token from response
 
 # 2. Upload test image
-curl -X POST http://3.215.183.220:8080/api/social/files/upload \
+curl -X POST http://98.92.24.110:8080/api/social/files/upload \
   -H "Authorization: Bearer YOUR_TOKEN_HERE" \
   -F "file=@C:\path\to\test-image.jpg" \
   -v
@@ -143,7 +143,7 @@ curl -X POST http://3.215.183.220:8080/api/social/files/upload \
 
 #### Check 1: Credentials Configured Correctly
 ```bash
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Check config
 cat ~/.aws/credentials
@@ -182,7 +182,7 @@ cat /opt/social-service/.env | grep AWS
 ### Check Backend Logs During Upload
 
 ```bash
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # Watch logs while uploading from mobile
 sudo journalctl -u social-service -f
@@ -235,7 +235,7 @@ static Future<String> uploadImage(String filePath) async {
 **Option A - Quick Fix (Do This Now):**
 ```bash
 # 1. SSH to EC2
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # 2. Run aws configure and enter your credentials
 aws configure

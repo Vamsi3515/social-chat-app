@@ -122,7 +122,7 @@ static Future<String> uploadImage(String filePath) async {
 
 ```bash
 # 1. Login first
-curl -X POST http://3.215.183.220:8080/api/auth/login \
+curl -X POST http://98.92.24.110:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"vamsi3515","password":"yourpassword"}' \
   -v
@@ -130,7 +130,7 @@ curl -X POST http://3.215.183.220:8080/api/auth/login \
 # Copy the token from response
 
 # 2. Test file upload
-curl -X POST http://3.215.183.220:8080/api/social/files/upload \
+curl -X POST http://98.92.24.110:8080/api/social/files/upload \
   -H "Authorization: Bearer YOUR_TOKEN_HERE" \
   -F "file=@C:\path\to\test-image.jpg" \
   -v
@@ -231,7 +231,7 @@ print('9. Response body: ${response.body}');
 ### Step 2: Check Backend Logs During Upload Attempt
 
 ```bash
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 sudo journalctl -u social-service -f | grep -i "upload\|JWT\|401"
 ```
 
@@ -241,7 +241,7 @@ Watch logs while attempting upload from mobile app.
 
 1. Open Postman
 2. Use the endpoint from [POSTMAN_API_COLLECTION.md](../POSTMAN_API_COLLECTION.md)
-3. Test: `POST http://3.215.183.220:8080/api/social/files/upload`
+3. Test: `POST http://98.92.24.110:8080/api/social/files/upload`
 4. Add Header: `Authorization: Bearer {your_token}`
 5. Body: form-data, key="file", select file
 6. Send request
@@ -315,7 +315,7 @@ Run this from your terminal to test if backend is working:
 
 ```bash
 # Get token
-TOKEN=$(curl -s -X POST http://3.215.183.220:8080/api/auth/login \
+TOKEN=$(curl -s -X POST http://98.92.24.110:8080/api/auth/login \
   -H "Content-Type: application/json" \
   -d '{"username":"vamsi3515","password":"YOUR_PASSWORD"}' \
   | jq -r '.token')
@@ -323,7 +323,7 @@ TOKEN=$(curl -s -X POST http://3.215.183.220:8080/api/auth/login \
 echo "Token: $TOKEN"
 
 # Upload test file
-curl -X POST http://3.215.183.220:8080/api/social/files/upload \
+curl -X POST http://98.92.24.110:8080/api/social/files/upload \
   -H "Authorization: Bearer $TOKEN" \
   -F "file=@test-image.jpg"
 ```

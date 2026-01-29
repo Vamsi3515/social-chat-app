@@ -249,7 +249,7 @@ INTERNSHIP/Mobile App Development/
 - Make sure you login before sending message
 
 ### Backend Unreachable
-- Verify backend is running: `http://3.215.183.220:8082`
+- Verify backend is running: `http://98.92.24.110:8082`
 - Check network connection
 - Try from a different network if possible
 

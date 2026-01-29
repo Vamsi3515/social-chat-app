@@ -207,7 +207,7 @@ FRONTEND (Flutter)
 │   └── Displays with Message status icons
 │
 ├── ChatService (WebSocket handler)
-│   ├── Connects to ws://3.215.183.220:8082/ws
+│   ├── Connects to ws://98.92.24.110:8082/ws
 │   ├── Sends via /app/chat.send
 │   ├── Receives on /user/{id}/queue/messages
 │   ├── Receives on /user/{id}/queue/notifications

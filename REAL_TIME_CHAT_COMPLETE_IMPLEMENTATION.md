@@ -444,7 +444,7 @@ try {
 For issues or questions:
 1. Check debug logs (extensive logging included)
 2. Verify all integration steps above are complete
-3. Ensure backend is running on `http://3.215.183.220:8082/ws`
+3. Ensure backend is running on `http://98.92.24.110:8082/ws`
 4. Test WebSocket connectivity with included debug commands
 
 ---

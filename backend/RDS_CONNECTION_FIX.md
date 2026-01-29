@@ -58,7 +58,7 @@ Since EC2 is in the same VPC, it can always connect to RDS:
 # Create SSH tunnel from local to RDS via EC2
 ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
     -L 3307:social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com:3306 \
-    ec2-user@3.215.183.220 -N
+    ec2-user@98.92.24.110 -N
 
 # In another terminal, connect to localhost:3307
 mysql -h 127.0.0.1 -P 3307 -u admin -p
@@ -73,10 +73,10 @@ mysql -h 127.0.0.1 -P 3307 -u admin -pSecurePass123! < complete_schema_v2.sql
 # 1. Upload schema file to EC2
 scp -i "C:\Users\gidut\Downloads\social-media-key.pem" \
     complete_schema_v2.sql \
-    ec2-user@3.215.183.220:/tmp/
+    ec2-user@98.92.24.110:/tmp/
 
 # 2. SSH to EC2 and run
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 
 # 3. Apply schema from EC2
 mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com \
@@ -93,7 +93,7 @@ mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com \
 1. Open **MySQL Workbench**
 2. Create new connection:
    - **Connection Method**: Standard TCP/IP over SSH
-   - **SSH Hostname**: 3.215.183.220
+   - **SSH Hostname**: 98.92.24.110
    - **SSH Username**: ec2-user
    - **SSH Key File**: C:\Users\gidut\Downloads\social-media-key.pem
    - **MySQL Hostname**: social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com
@@ -114,7 +114,7 @@ mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com \
 
 # From EC2 (should always work)
 ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
-    ec2-user@3.215.183.220 \
+    ec2-user@98.92.24.110 \
     "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com \
            -u admin -pSecurePass123! \
            -e 'SELECT 1;'"
@@ -125,23 +125,23 @@ ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
 # Step 1: Upload schema
 scp -i "C:\Users\gidut\Downloads\social-media-key.pem" \
     "c:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\complete_schema_v2.sql" \
-    ec2-user@3.215.183.220:/tmp/schema.sql
+    ec2-user@98.92.24.110:/tmp/schema.sql
 
 # Step 2: Apply schema
 ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
-    ec2-user@3.215.183.220 \
+    ec2-user@98.92.24.110 \
     "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com -u admin -pSecurePass123! < /tmp/schema.sql"
 
 # Step 3: Verify
 ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
-    ec2-user@3.215.183.220 \
+    ec2-user@98.92.24.110 \
     "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com -u admin -pSecurePass123! -e 'USE auth_db; SELECT version FROM schema_version;'"
 ```
 
 ### Check Current Database
 ```bash
 ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" \
-    ec2-user@3.215.183.220 \
+    ec2-user@98.92.24.110 \
     "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com -u admin -pSecurePass123! -e 'SHOW DATABASES;'"
 ```
 
@@ -197,9 +197,9 @@ Then redeploy services.
 ```bash
 cd "c:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend"
 
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" complete_schema_v2.sql ec2-user@3.215.183.220:/tmp/
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" complete_schema_v2.sql ec2-user@98.92.24.110:/tmp/
 
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com -u admin -pSecurePass123! < /tmp/complete_schema_v2.sql && echo 'Schema applied successfully!'"
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110 "mysql -h social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com -u admin -pSecurePass123! < /tmp/complete_schema_v2.sql && echo 'Schema applied successfully!'"
 ```
 
 **Long-term Solution**: Update RDS security group to allow your local IP for development.

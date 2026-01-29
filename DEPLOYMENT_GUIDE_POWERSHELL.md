@@ -9,7 +9,7 @@ This guide provides step-by-step instructions for deploying the social-chat-app 
 - **PowerShell** terminal
 - **SSH access** to EC2 instance
 - **PEM key file**: `social-media-key.pem`
-- **EC2 Instance IP**: `3.215.183.220`
+- **EC2 Instance IP**: `98.92.24.110`
 - **EC2 User**: `ec2-user` (Amazon Linux 2023)
 
 ## Project Structure
@@ -76,7 +76,7 @@ mvn clean package -DskipTests
 ```powershell
 scp -i "C:\Users\gidut\Downloads\social-media-key.pem" `
     "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\auth-service\target\auth-service-1.0.0.jar" `
-    ec2-user@3.215.183.220:~
+    ec2-user@98.92.24.110:~
 ```
 
 ### Upload Social Service
@@ -84,7 +84,7 @@ scp -i "C:\Users\gidut\Downloads\social-media-key.pem" `
 ```powershell
 scp -i "C:\Users\gidut\Downloads\social-media-key.pem" `
     "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\social-service\target\social-service-1.0.0.jar" `
-    ec2-user@3.215.183.220:~
+    ec2-user@98.92.24.110:~
 ```
 
 ## 3. Deploy to EC2
@@ -92,7 +92,7 @@ scp -i "C:\Users\gidut\Downloads\social-media-key.pem" `
 ### Connect to EC2
 
 ```powershell
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 ```
 
 ### Deploy Auth Service (Manual Process)
@@ -153,8 +153,8 @@ From your **local PowerShell**:
 # Build and deploy auth-service
 cd "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\auth-service"
 .\build.bat
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\auth-service-1.0.0.jar" ec2-user@3.215.183.220:~
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "pkill -f 'auth-service-1.0.0.jar'; nohup java -jar auth-service-1.0.0.jar --spring.profiles.active=prod > auth-service.log 2>&1 &"
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\auth-service-1.0.0.jar" ec2-user@98.92.24.110:~
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110 "pkill -f 'auth-service-1.0.0.jar'; nohup java -jar auth-service-1.0.0.jar --spring.profiles.active=prod > auth-service.log 2>&1 &"
 ```
 
 ### Deploy Social Service
@@ -165,8 +165,8 @@ From your **local PowerShell**:
 # Build and deploy social-service
 cd "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\social-service"
 .\build.bat
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\social-service-1.0.0.jar" ec2-user@3.215.183.220:/home/ec2-user/social-service.jar
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "sudo systemctl stop social-service && sudo cp /home/ec2-user/social-service.jar /opt/social-service/social-service.jar && sudo systemctl start social-service"
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "target\social-service-1.0.0.jar" ec2-user@98.92.24.110:/home/ec2-user/social-service.jar
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110 "sudo systemctl stop social-service && sudo cp /home/ec2-user/social-service.jar /opt/social-service/social-service.jar && sudo systemctl start social-service"
 ```
 
 ## 5. Verify Deployment
@@ -177,7 +177,7 @@ From **EC2 instance** or **local PowerShell**:
 
 ```powershell
 # Via SSH from local
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "curl -s http://localhost:8082/actuator/health && echo '' && ps aux | grep 'java -jar' | grep -v grep"
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110 "curl -s http://localhost:8082/actuator/health && echo '' && ps aux | grep 'java -jar' | grep -v grep"
 ```
 
 Expected output:
@@ -299,7 +299,7 @@ mvn package -DskipTests
 
 **Test EC2 connectivity:**
 ```powershell
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220 "echo 'Connection successful'"
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110 "echo 'Connection successful'"
 ```
 
 **Verify security group allows:**
@@ -400,11 +400,11 @@ cd "..\social-service"
 .\build.bat
 
 # Upload both services
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\auth-service\target\auth-service-1.0.0.jar" ec2-user@3.215.183.220:~
-scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\social-service\target\social-service-1.0.0.jar" ec2-user@3.215.183.220:~
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\auth-service\target\auth-service-1.0.0.jar" ec2-user@98.92.24.110:~
+scp -i "C:\Users\gidut\Downloads\social-media-key.pem" "C:\Users\gidut\OneDrive\html files\Projects\social-chat-app\backend\social-service\target\social-service-1.0.0.jar" ec2-user@98.92.24.110:~
 
 # Deploy both services
-ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@3.215.183.220
+ssh -i "C:\Users\gidut\Downloads\social-media-key.pem" ec2-user@98.92.24.110
 ```
 
 ### On EC2

@@ -270,7 +270,7 @@ CREATE TABLE blocked_users (
 
 ### Backend
 - ✅ Built with Maven (Java 17)
-- ✅ Uploaded to EC2 (3.215.183.220)
+- ✅ Uploaded to EC2 (98.92.24.110)
 - ✅ Deployed to `/opt/social-service/social-service.jar`
 - ✅ Service restarted successfully
 - ✅ Status: **Active (running)**
@@ -353,7 +353,7 @@ CREATE TABLE blocked_users (
 
 Full Swagger documentation available at:
 ```
-http://3.215.183.220:8080/swagger-ui.html
+http://98.92.24.110:8080/swagger-ui.html
 ```
 
 Look for "Block Management" tag for all block-related endpoints.
