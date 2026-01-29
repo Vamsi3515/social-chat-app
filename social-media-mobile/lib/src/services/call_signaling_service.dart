@@ -273,11 +273,11 @@ class CallSignalingService {
     print('[CallSignalingService] ✅ sendCallInvite COMPLETED');
   }
 
-  void sendCallAccept(
+  Future<void> sendCallAccept(
       {required int fromUserId,
       required int toUserId,
       required String channelName,
-      required bool isVideo}) {
+      required bool isVideo}) async {
     print('[CallSignalingService] 📤 sendCallAccept CALLED');
     print(
         '[CallSignalingService] 📤 fromUserId=$fromUserId toUserId=$toUserId channelName=$channelName isVideo=$isVideo');
@@ -287,26 +287,44 @@ class CallSignalingService {
       'channelName': channelName,
       'isVideo': isVideo
     };
-    print('[CallSignalingService] 📤 calling sendCallSignal CALL_ACCEPT');
+    print('[CallSignalingService] 📤 calling sendCallSignal CALL_ACCEPT (WS)');
     ChatWebSocketService().sendCallSignal('CALL_ACCEPT', payload);
+    
+    // 2. ALSO Try REST API (Fallback/Race)
+    print('[CallSignalingService] 📤 calling CallApi.acceptCallSignal (HTTP)');
+    try {
+      await CallApi.acceptCallSignal(toUserId, channelName, isVideo);
+    } catch (e) {
+      print('[CallSignalingService] ⚠️ REST accept failed: $e');
+    }
+    
     print('[CallSignalingService] ✅ sendCallAccept COMPLETED');
   }
 
-  void sendCallReject(
+  Future<void> sendCallReject(
       {required int fromUserId,
       required int toUserId,
-      required String channelName}) {
+      required String channelName}) async {
     print('[CallSignalingService] 📤 sendCallReject CALLED');
     final payload = {
       'fromUserId': fromUserId,
       'toUserId': toUserId,
       'channelName': channelName
     };
-    print('[CallSignalingService] 📤 calling sendCallSignal CALL_REJECT');
+    
+    // 1. Try WebSocket (Fastest if connected)
+    print('[CallSignalingService] 📤 calling sendCallSignal CALL_REJECT (WS)');
     ChatWebSocketService().sendCallSignal('CALL_REJECT', payload);
     
-    // Update the call status to "rejected" (instead of logging again)
-    // The call was already logged when the invite was sent
+    // 2. ALSO Try REST API (Fallback for killed app/cold start)
+    // This ensures the rejection reaches the server even if WS is connecting
+    print('[CallSignalingService] 📤 calling CallApi.rejectCallSignal (HTTP)');
+    try {
+      await CallApi.rejectCallSignal(fromUserId, channelName);
+    } catch (e) {
+      print('[CallSignalingService] ⚠️ REST reject failed: $e');
+    }
+    
     print('[CallSignalingService] ✅ sendCallReject COMPLETED');
   }
 

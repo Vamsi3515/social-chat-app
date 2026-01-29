@@ -89,4 +89,57 @@ class CallApi {
       print('[CallApi] updateCallStatus exception: $e');
       return false;
     }  }
+
+  // Send reject signal via REST (fallback for when WebSocket is disconnected)
+  static Future<bool> rejectCallSignal(int callerId, String channelName) async {
+    final uri = Uri.parse('${ApiConfig.callLogEndpoint}/reject');
+    try {
+      final token = await ApiService.getToken();
+      final headers = {'Content-Type': 'application/json'};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final payload = {
+        'callerId': callerId,
+        'channelName': channelName,
+      };
+
+      final res = await http.post(uri, body: json.encode(payload), headers: headers);
+      if (res.statusCode == 200) {
+        print('[CallApi] rejectCallSignal succeeded');
+        return true;
+      }
+      print('[CallApi] rejectCallSignal failed: ${res.statusCode} ${res.body}');
+      return false;
+    } catch (e) {
+      print('[CallApi] rejectCallSignal exception: $e');
+      return false;
+    }
+  }
+
+  // Send accept signal via REST (fallback)
+  static Future<bool> acceptCallSignal(int callerId, String channelName, bool isVideo) async {
+    final uri = Uri.parse('${ApiConfig.callLogEndpoint}/accept');
+    try {
+      final token = await ApiService.getToken();
+      final headers = {'Content-Type': 'application/json'};
+      if (token != null) headers['Authorization'] = 'Bearer $token';
+
+      final payload = {
+        'callerId': callerId,
+        'channelName': channelName,
+        'isVideo': isVideo,
+      };
+
+      final res = await http.post(uri, body: json.encode(payload), headers: headers);
+      if (res.statusCode == 200) {
+        print('[CallApi] acceptCallSignal succeeded');
+        return true;
+      }
+      print('[CallApi] acceptCallSignal failed: ${res.statusCode} ${res.body}');
+      return false;
+    } catch (e) {
+      print('[CallApi] acceptCallSignal exception: $e');
+      return false;
+    }
+  }
 }

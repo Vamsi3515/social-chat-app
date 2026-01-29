@@ -3,6 +3,7 @@ package com.socialmedia.social.controller;
 import com.socialmedia.social.entity.CallLog;
 import com.socialmedia.social.repository.CallLogRepository;
 import com.socialmedia.social.service.AgoraTokenService;
+import org.springframework.messaging.simp.SimpMessagingTemplate;
 import io.swagger.v3.oas.annotations.Operation;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
@@ -15,10 +16,12 @@ public class CallsController {
 
     private AgoraTokenService tokenService;
     private CallLogRepository callLogRepository;
-
-    public CallsController(AgoraTokenService tokenService, CallLogRepository callLogRepository) {
+    private SimpMessagingTemplate messagingTemplate;
+    
+    public CallsController(AgoraTokenService tokenService, CallLogRepository callLogRepository, SimpMessagingTemplate messagingTemplate) {
         this.tokenService = tokenService;
         this.callLogRepository = callLogRepository;
+        this.messagingTemplate = messagingTemplate;
     }
 
     @GetMapping("/token")
@@ -59,6 +62,66 @@ public class CallsController {
         
         CallLog saved = callLogRepository.save(call);
         return ResponseEntity.ok(saved);
+    }
+
+    @PostMapping("/reject")
+    @Operation(summary = "Reject a call via REST (for use when app is killed/background). Requires authentication.")
+    public ResponseEntity<?> rejectCall(@RequestAttribute("userId") Long userId, @RequestBody Map<String, Object> payload) {
+        if (userId == null) return ResponseEntity.status(401).build();
+
+        // Expects: callerId (who called me), channelName
+        Object callerIdObj = payload.get("callerId");
+        if (callerIdObj == null) return ResponseEntity.badRequest().body("Missing callerId");
+        
+        Long callerId = ((Number) callerIdObj).longValue();
+        String channelName = (String) payload.get("channelName");
+
+        // Construct rejection signal
+        Map<String, Object> signal = new java.util.HashMap<>();
+        signal.put("type", "CALL_REJECT");
+        Map<String, Object> signalPayload = new java.util.HashMap<>();
+        signalPayload.put("fromUserId", userId); // I am rejecting
+        signalPayload.put("toUserId", callerId); // Rejecting you
+        signalPayload.put("channelName", channelName);
+        signalPayload.put("type", "CALL_REJECT");
+        signal.put("payload", signalPayload);
+
+        // Send to Caller via WebSocket
+        String destination = "/topic/calls." + callerId;
+        messagingTemplate.convertAndSend(destination, signal);
+        
+        System.out.println("[CallsController] 📵 REST Reject: User " + userId + " rejected call from " + callerId);
+        
+        return ResponseEntity.ok().build();
+    }
+
+    @PostMapping("/accept")
+    @Operation(summary = "Accept a call via REST (signals caller immediately).")
+    public ResponseEntity<?> acceptCall(@RequestAttribute("userId") Long userId, @RequestBody Map<String, Object> payload) {
+        if (userId == null) return ResponseEntity.status(401).build();
+
+        Object callerIdObj = payload.get("callerId");
+        if (callerIdObj == null) return ResponseEntity.badRequest().body("Missing callerId");
+        Long callerId = ((Number) callerIdObj).longValue();
+        String channelName = (String) payload.get("channelName");
+        boolean isVideo = (Boolean) payload.getOrDefault("isVideo", false);
+
+        Map<String, Object> signal = new java.util.HashMap<>();
+        signal.put("type", "CALL_ACCEPT");
+        Map<String, Object> signalPayload = new java.util.HashMap<>();
+        signalPayload.put("fromUserId", userId);
+        signalPayload.put("toUserId", callerId);
+        signalPayload.put("channelName", channelName);
+        signalPayload.put("isVideo", isVideo);
+        signalPayload.put("type", "CALL_ACCEPT");
+        signal.put("payload", signalPayload);
+
+        // Send to Caller
+        String destination = "/topic/calls." + callerId;
+        messagingTemplate.convertAndSend(destination, signal);
+        
+        System.out.println("[CallsController] 📞 REST Accept: User " + userId + " accepted call from " + callerId);
+        return ResponseEntity.ok().build();
     }
 
     @PutMapping("/{callId}/status")
