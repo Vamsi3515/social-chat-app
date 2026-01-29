@@ -330,17 +330,37 @@ public class CallNotificationService extends Service {
 
     private void playRingtone() {
         if (ringtone != null && ringtone.isPlaying()) return;
-        Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
-        ringtone = RingtoneManager.getRingtone(this, ringtoneUri);
-        if (ringtone != null) {
-            try {
-                ringtone.setStreamType(AudioManager.STREAM_RING);
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
-                    ringtone.setLooping(true); // Loop the ringtone
+        
+        try {
+            Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            ringtone = RingtoneManager.getRingtone(this, ringtoneUri);
+            
+            if (ringtone != null) {
+                // Request Audio Focus
+                AudioManager audioManager = (AudioManager) getSystemService(Context.AUDIO_SERVICE);
+                if (audioManager != null) {
+                   audioManager.requestAudioFocus(null, AudioManager.STREAM_RING, AudioManager.AUDIOFOCUS_GAIN_TRANSIENT);
                 }
-            } catch (Exception ignored) {}
-            ringtone.play();
-            System.out.println(TAG + " ✅ Ringtone started");
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.LOLLIPOP) {
+                    AudioAttributes attributes = new AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_NOTIFICATION_RINGTONE)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build();
+                    ringtone.setAudioAttributes(attributes);
+                } else {
+                    ringtone.setStreamType(AudioManager.STREAM_RING);
+                }
+
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.P) {
+                    ringtone.setLooping(true);
+                }
+                
+                ringtone.play();
+                System.out.println(TAG + " ✅ Ringtone started with AudioFocus");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Error playing ringtone: " + e.getMessage());
         }
     }
 

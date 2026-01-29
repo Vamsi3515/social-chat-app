@@ -70,10 +70,10 @@ public class CallActionReceiver extends BroadcastReceiver {
 
     private void stopCallNotificationService(Context context) {
         try {
+            // Directly STOP the service to kill notification and ringtone immediately
             Intent stopIntent = new Intent(context, CallNotificationService.class);
-            stopIntent.setAction("STOP_CALL");
             context.stopService(stopIntent);
-            System.out.println(TAG + " ✅ Service stop intent sent");
+            System.out.println(TAG + " ✅ Service stopped directly via stopService()");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error stopping service: " + e.getMessage());
         }
