@@ -123,15 +123,27 @@ class CallNotificationPlatform {
         return;
       }
       
-      // Send reject message through websocket
-      CallSignalingService().sendCallReject(
+      // Send reject message through websocket AND REST (await ensures it completes)
+      // We await this so the network request is fired before we minimize
+      print('[CallNotificationPlatform] ⏳ Sending rejection signal...');
+      await CallSignalingService().sendCallReject(
         fromUserId: myUserId,
         toUserId: int.tryParse(callerId) ?? 0,
         channelName: channelName,
       );
+      print('[CallNotificationPlatform] ✅ Rejection signal sent (or fire-and-forget started)');
+
       // Reset call state after rejection
       await CallStateManager().handleCallRejected(int.tryParse(callerId) ?? 0, 'Declined from notification');
       print('[CallNotificationPlatform] ✅ Decline sent');
+      
+      // Stop the notification (Native usually does this, but good to ensure)
+      await stopCallNotification();
+      
+      // Finally, minimize the app since the user interacted with a notification action
+      // and we forced the app to foreground to handle it.
+      await minimizeApp();
+      
     } catch (e) {
       print('[CallNotificationPlatform] ❌ Error declining call: $e');
     }
@@ -204,6 +216,17 @@ class CallNotificationPlatform {
       print('[CallNotificationPlatform] ✅ Background call notification hidden');
     } catch (e) {
       print('[CallNotificationPlatform] ❌ Error hiding background call notification: $e');
+    }
+  }
+
+  /// Minimize the app programmatically (move to back)
+  static Future<void> minimizeApp() async {
+    try {
+      print('[CallNotificationPlatform] 📉 Minimizing app...');
+      await platform.invokeMethod('minimizeApp');
+      print('[CallNotificationPlatform] ✅ App minimized');
+    } catch (e) {
+      print('[CallNotificationPlatform] ❌ Error minimizing app: $e');
     }
   }
 }

@@ -106,8 +106,7 @@ class MainActivity : FlutterActivity() {
 
             if (methodChannel != null) {
                 invokeDeclineCall(callerId, channelName)
-                // Minimize app since user declined
-                moveTaskToBack(true)
+                // Minimize app is now handled by Flutter after processing
             } else {
                 println("$TAG ⚠️ methodChannel null, caching declineCall action")
                 pendingCallAction = mapOf(
@@ -156,6 +155,11 @@ class MainActivity : FlutterActivity() {
                             hideBackgroundCallNotification()
                             result.success(null)
                         }
+                        "minimizeApp" -> {
+                            println("$TAG 📉 minimizeApp called from Flutter")
+                            moveTaskToBack(true)
+                            result.success(null)
+                        }
                         else -> result.notImplemented()
                     }
                 } catch (e: Exception) {
@@ -172,7 +176,6 @@ class MainActivity : FlutterActivity() {
                 invokeAcceptCall(action["callerId"]!!, action["channelName"]!!, isVideo)
             } else if (action["action"] == "declineCall") {
                 invokeDeclineCall(action["callerId"]!!, action["channelName"]!!)
-                moveTaskToBack(true)
             }
             pendingCallAction = null
         }
