@@ -21,11 +21,21 @@ public class FirebaseConfig {
         try {
             // Try to load Firebase service account key
             String keyPath = System.getenv("FIREBASE_KEY_PATH");
+            GoogleCredentials credentials = null;
             
             if (keyPath != null && !keyPath.isEmpty()) {
                 FileInputStream serviceAccount = new FileInputStream(keyPath);
-                GoogleCredentials credentials = GoogleCredentials.fromStream(serviceAccount);
-                
+                credentials = GoogleCredentials.fromStream(serviceAccount);
+            } else {
+                // Fallback: Try loading from classpath
+                java.io.InputStream serviceAccount = getClass().getClassLoader().getResourceAsStream("serviceAccountKey.json");
+                if (serviceAccount != null) {
+                    credentials = GoogleCredentials.fromStream(serviceAccount);
+                    log.info("[Firebase] 📂 Loaded serviceAccountKey.json from resources");
+                }
+            }
+
+            if (credentials != null) {
                 FirebaseOptions options = FirebaseOptions.builder()
                         .setCredentials(credentials)
                         .build();
@@ -37,12 +47,11 @@ public class FirebaseConfig {
                     log.info("[Firebase] ℹ️ Firebase Admin SDK already initialized");
                 }
             } else {
-                log.warn("[Firebase] ⚠️ FIREBASE_KEY_PATH environment variable not set. Firebase push notifications disabled.");
-                log.warn("[Firebase] Set FIREBASE_KEY_PATH to your serviceAccountKey.json path to enable push notifications.");
+                log.warn("[Firebase] ⚠️ FIREBASE_KEY_PATH not set and serviceAccountKey.json not found in resources.");
+                log.warn("[Firebase] Push notifications will NOT work.");
             }
         } catch (IOException e) {
             log.error("[Firebase] ❌ Error initializing Firebase Admin SDK: {}", e.getMessage());
-            log.error("[Firebase] Push notifications will not work. Ensure FIREBASE_KEY_PATH is set correctly.");
         }
     }
 }
