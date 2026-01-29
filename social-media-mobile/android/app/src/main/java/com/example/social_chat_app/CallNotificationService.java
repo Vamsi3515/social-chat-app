@@ -15,6 +15,7 @@ import android.net.Uri;
 import android.os.Build;
 import android.os.IBinder;
 import android.os.PowerManager;
+import android.content.pm.ServiceInfo;
 import android.app.ForegroundServiceStartNotAllowedException;
 
 import androidx.core.app.NotificationCompat;
@@ -189,7 +190,7 @@ public class CallNotificationService extends Service {
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 // Use MEDIA_PLAYBACK type as we are playing a ringtone
                 startForeground(NOTIFICATION_ID, builder.build(), 
-                    android.content.pm.ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
+                    ServiceInfo.FOREGROUND_SERVICE_TYPE_MEDIA_PLAYBACK);
             } else {
                 startForeground(NOTIFICATION_ID, builder.build());
             }
