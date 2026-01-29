@@ -162,6 +162,21 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       _cmListener = () {
         if (!mounted) return; // Guard against setState after dispose
 
+        // Close key: If state becomes IDLE, close the screen (unless minimized functionality dictates otherwise)
+        if (cm.currentState == CallState.idle) {
+          print('[CallScreen] 🛑 State is IDLE - closing screen');
+          if (mounted) {
+             // Check if we should exit app (if opened from notification) or just pop
+             if (widget.fromNotification) {
+               print('[CallScreen] 🛑 Opened from notification - exiting app');
+               exit(0);
+             } else if (Navigator.canPop(context)) {
+               Navigator.pop(context);
+             }
+          }
+          return;
+        }
+
         final nowCmService = cm.agoraService;
         if (_agoraService == null && nowCmService != null) {
           _agoraService = nowCmService;
@@ -198,7 +213,15 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
         }
 
         if (cm.currentState == CallState.ended) {
-          setState(() => _joined = false);
+          print('[CallScreen] 🛑 State is ENDED - closing screen');
+          if (mounted) {
+             if (widget.fromNotification) {
+               exit(0); 
+             } else if (Navigator.canPop(context)) {
+               Navigator.pop(context);
+             }
+          }
+          // Legacy: setState(() => _joined = false); 
         }
       };
       cm.addListener(_cmListener!);
