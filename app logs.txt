@@ -1,14 +1,7 @@
-2026-01-29T13:15:37.489+05:30  INFO 18308 --- [social-service] [           main] o.h.e.t.j.p.i.JtaPlatformInitiator       : HHH000489: No JTA platform available (set 'hibernate.transaction.jta.platform' to enable JTA platform integration)
-2026-01-29T13:15:37.608+05:30  INFO 18308 --- [social-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
-2026-01-29T13:15:37.628+05:30 ERROR 18308 --- [social-service] [           main] c.s.social.config.FirebaseConfig         : [Firebase] Γ¥î Error initializing Firebase Admin SDK: C:\firebase\serviceAccountKey.json  (The system cannot find the path specified)
-2026-01-29T13:15:38.043+05:30  INFO 18308 --- [social-service] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
-2026-01-29T13:15:41.063+05:30  WARN 18308 --- [social-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
-2026-01-29T13:15:41.110+05:30  WARN 18308 --- [social-service] [           main] .s.s.UserDetailsServiceAutoConfiguration :
-
-Using generated security password: dc33e372-a85e-43c8-b9e4-9dcccba28e17
-
-This generated password is for development use only. Your security configuration must be updated before running your application in production.
-
-2026-01-29T13:15:41.278+05:30 DEBUG 18308 --- [social-service] [           main] o.s.w.s.s.s.WebSocketHandlerMapping      : Patterns [/ws/**] in 'stompWebSocketHandlerMapping'
-2026-01-29T13:15:41.419+05:30 DEBUG 18308 --- [social-service] [           main] s.w.s.m.m.a.RequestMappingHandlerMapping : 82 mappings in 'requestMappingHandlerMapping'
-2026-01-29T13:15:41.458+05:30 DEBUG 18308 --- [social-service] [           main] o.s.w.s.handler.
+2026-01-29T13:40:35.480+05:30  INFO 12008 --- [social-service] [           main] j.LocalContainerEntityManagerFactoryBean : Initialized JPA EntityManagerFactory for persistence unit 'default'
+2026-01-29T13:40:35.497+05:30  WARN 12008 --- [social-service] [           main] c.s.social.config.FirebaseConfig         : [Firebase] ΓÜá∩╕Å Failed to load from ENV path: C:\firebase\serviceAccountKey.json  (The system cannot find the path specified). Trying resources...
+2026-01-29T13:40:35.557+05:30  INFO 12008 --- [social-service] [           main] c.s.social.config.FirebaseConfig         : [Firebase] ≡ƒôé Loaded serviceAccountKey.json from resources
+2026-01-29T13:40:35.579+05:30  INFO 12008 --- [social-service] [           main] c.s.social.config.FirebaseConfig         : [Firebase] Γ£à Firebase Admin SDK initialized successfully
+2026-01-29T13:40:35.964+05:30  INFO 12008 --- [social-service] [           main] o.s.d.j.r.query.QueryEnhancerFactory     : Hibernate is in classpath; If applicable, HQL parser will be used.
+2026-01-29T13:40:38.531+05:30  WARN 12008 --- [social-service] [           main] JpaBaseConfiguration$JpaWebConfiguration : spring.jpa.open-in-view is enabled by default. Therefore, database queries may be performed during view rendering. Explicitly configure spring.jpa.open-in-view to disable this warning
+2026-01-29T13:40:38.573+05:30  WARN 12008 --- [social-service] [           main] .s.s.UserDetailsServiceAutoConfiguration :
