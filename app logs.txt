@@ -1,46 +1,184 @@
-I/flutter (13178): [CallOverlayManager] 🎬 payload: {isVideo: false, channelName: chat_2_3, type: CALL_INVITE, toUserId: 3, fromUserId: 2}
-I/flutter (13178): [CallOverlayManager] 🎬 myId: 3
-I/flutter (13178): [CallOverlayManager] ============================================
-I/flutter (13178): [CallOverlayManager] ✅ Showing screen for state: CallState.incomingRinging
-I/flutter (13178): [CallOverlayManager] 📱 Showing call screen for state: CallState.incomingRinging
-I/flutter (13178): [CallSignalingService] ✅ setIncomingCall completed
-I/flutter (13178): [CallSignalingService] ============ CALL_INVITE PROCESSED ============
-I/System.out(13178): [CallNotificationService] onStartCommand: action=START_CALL
-I/System.out(13178): [CallNotificationService] START_CALL: callerId=2, name=vamsi, video=false
-I/System.out(13178): [CallNotificationService] startForegroundNotification: callerName=vamsi
-I/System.out(13178): [CallNotificationService] ✅ Wake lock acquired - screen will wake up
-D/AndroidRuntime(13178): Shutting down VM
-E/AndroidRuntime(13178): FATAL EXCEPTION: main
-E/AndroidRuntime(13178): Process: com.example.social_chat_app, PID: 13178
-E/AndroidRuntime(13178): java.lang.RuntimeException: Unable to start service com.example.social_chat_app.CallNotificationService@5dee49e with Intent { act=START_CALL cmp=com.example.social_chat_app/.CallNotificationService (has extras) }: java.lang.SecurityException: Starting FGS with type phoneCall callerApp=ProcessRecord{57b6250 13178:com.example.social_chat_app/u0a195} targetSDK=36 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_PHONE_CALL] any of the permissions allOf=false [android.permission.MANAGE_OWN_CALLS, android.app.role.DIALER]
-E/AndroidRuntime(13178):        at android.app.ActivityThread.handleServiceArgs(ActivityThread.java:4839)
-E/AndroidRuntime(13178):        at android.app.ActivityThread.-$$Nest$mhandleServiceArgs(Unknown Source:0)
-E/AndroidRuntime(13178):        at android.app.ActivityThread$H.handleMessage(ActivityThread.java:2289)
-E/AndroidRuntime(13178):        at android.os.Handler.dispatchMessage(Handler.java:106)
-E/AndroidRuntime(13178):        at android.os.Looper.loopOnce(Looper.java:205)
-E/AndroidRuntime(13178):        at android.os.Looper.loop(Looper.java:294)
-E/AndroidRuntime(13178):        at android.app.ActivityThread.main(ActivityThread.java:8177)
-E/AndroidRuntime(13178):        at java.lang.reflect.Method.invoke(Native Method)
-E/AndroidRuntime(13178):        at com.android.internal.os.RuntimeInit$MethodAndArgsCaller.run(RuntimeInit.java:552)
-E/AndroidRuntime(13178):        at com.android.internal.os.ZygoteInit.main(ZygoteInit.java:971)
-E/AndroidRuntime(13178): Caused by: java.lang.SecurityException: Starting FGS with type phoneCall callerApp=ProcessRecord{57b6250 13178:com.example.social_chat_app/u0a195} targetSDK=36 requires permissions: all of the permissions allOf=true [android.permission.FOREGROUND_SERVICE_PHONE_CALL] any of the permissions allOf=false [android.permission.MANAGE_OWN_CALLS, android.app.role.DIALER]
-E/AndroidRuntime(13178):        at android.os.Parcel.createExceptionOrNull(Parcel.java:3057)
-E/AndroidRuntime(13178):        at android.os.Parcel.createException(Parcel.java:3041)
-E/AndroidRuntime(13178):        at android.os.Parcel.readException(Parcel.java:3024)
-E/AndroidRuntime(13178):        at android.os.Parcel.readException(Parcel.java:2966)
-E/AndroidRuntime(13178):        at android.app.IActivityManager$Stub$Proxy.setServiceForeground(IActivityManager.java:6761)
-E/AndroidRuntime(13178):        at android.app.Service.startForeground(Service.java:775)
-E/AndroidRuntime(13178):        at com.example.social_chat_app.CallNotificationService.startForegroundNotification(CallNotificationService.java:170)
-E/AndroidRuntime(13178):        at com.example.social_chat_app.CallNotificationService.onStartCommand(CallNotificationService.java:57)
-E/AndroidRuntime(13178):        at android.app.ActivityThread.handleServiceArgs(ActivityThread.java:4821)
-E/AndroidRuntime(13178):        ... 9 more
-E/AndroidRuntime(13178): Caused by: android.os.RemoteException: Remote stack trace:
-E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.validateForegroundServiceType(ActiveServices.java:2611)
-E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.setServiceForegroundInnerLocked(ActiveServices.java:2322)
-E/AndroidRuntime(13178):        at com.android.server.am.ActiveServices.setServiceForegroundLocked(ActiveServices.java:1679)
-E/AndroidRuntime(13178):        at com.android.server.am.ActivityManagerService.setServiceForeground(ActivityManagerService.java:13281)
-E/AndroidRuntime(13178):        at android.app.IActivityManager$Stub.onTransact(IActivityManager.java:3385)
-E/AndroidRuntime(13178):
-I/Process (13178): Sending signal. PID: 13178 SIG: 9
-Lost connection to device.
-PS C:\Users\vjrla\Documents\social-chat\social-chat-app\social-media-mobile> 
+ : Mapped to com.socialmedia.social.controller.UserProfileController#getUserProfile(Long, Long)
+
+===== GET PROFILE =====
+Requested userId: 2
+2026-01-29T12:52:38.030+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:38.031+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [UserProfileResponse(userId=2, username=vamsi, fullName=vamsi, email=saivamsikrishna3515@gmail.com, b (truncated)...]
+2026-01-29T12:52:38.032+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:52:38.033+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.web.servlet.DispatcherServlet        : GET "/profiles/user/2", parameters={}
+2026-01-29T12:52:38.033+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.UserProfileController#getUserProfile(Long, Long)
+Profile found/created:
+  userId: 2
+  username: vamsi
+  email: saivamsikrishna3515@gmail.com
+  fullName: vamsi
+  createdAt: 2026-01-20T19:56:46
+
+===== GET PROFILE =====
+Requested userId: 2
+Profile found/created:
+  userId: 2
+  username: vamsi
+  email: saivamsikrishna3515@gmail.com
+  fullName: vamsi
+  createdAt: 2026-01-20T19:56:46
+2026-01-29T12:52:38.046+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:38.046+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [UserProfileResponse(userId=2, username=vamsi, fullName=vamsi, email=saivamsikrishna3515@gmail.com, b (truncated)...]
+2026-01-29T12:52:38.049+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:52:38.052+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-6] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:38.054+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-6] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [UserProfileResponse(userId=2, username=vamsi, fullName=vamsi, email=saivamsikrishna3515@gmail.com, b (truncated)...]
+2026-01-29T12:52:38.055+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-6] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:52:38.059+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:38.059+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [UserProfileResponse(userId=2, username=vamsi, fullName=vamsi, email=saivamsikrishna3515@gmail.com, b (truncated)...]
+2026-01-29T12:52:38.061+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:52:40.339+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_INVITE","payload":{"fromUserId":3,"toUserId":2,"channelName"...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:52:40.340+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] handleCallSignal | Event: CALL_INVITE | From: 3 | To: 2
+[CallSignalingController] Payload: {fromUserId=3, toUserId=2, channelName=chat_3_2, isVideo=false}
+[CallSignalingController] handleCallSignal | Forwarding to /topic/calls.2
+[CallSignalingController] Payload: {payload={isVideo=false, channelName=chat_3_2, type=CALL_INVITE, toUserId=2, fromUserId=3}, type=CALL_INVITE}
+2026-01-29T12:52:40.344+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] org.springframework.web.SimpLogging      : Processing MESSAGE destination=/topic/calls.2 session=null payload={"payload":{"isVideo":false,"channelName":"chat_3_2","type":"CALL_INVITE","toUse...(truncated)
+2026-01-29T12:52:40.369+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : HTTP GET http://localhost:8081/users/3/username
+2026-01-29T12:52:40.372+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Accept=[text/plain, application/json, application/*+json, */*]
+2026-01-29T12:52:40.401+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Response 200 OK
+2026-01-29T12:52:40.403+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Reading to [java.lang.String] as "text/plain;charset=UTF-8"
+2026-01-29T12:52:40.405+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Getting FCM token for user 2
+2026-01-29T12:52:40.405+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Auth-service URL: http://localhost:8081/users/2/fcm-token
+2026-01-29T12:52:40.406+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : HTTP GET http://localhost:8081/users/2/fcm-token
+2026-01-29T12:52:40.406+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Accept=[text/plain, application/json, application/*+json, */*]
+[JWT FILTER] Request path: /profiles/user/2
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+[JWT FILTER] Request path: /calls
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:52:40.427+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.web.servlet.DispatcherServlet        : GET "/profiles/user/2", parameters={}
+2026-01-29T12:52:40.428+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.UserProfileController#getUserProfile(Long, Long)
+2026-01-29T12:52:40.429+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] o.s.web.servlet.DispatcherServlet        : POST "/calls", parameters={}
+2026-01-29T12:52:40.429+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#logCall(Long, Map)
+
+===== GET PROFILE =====
+Requested userId: 2
+2026-01-29T12:52:40.432+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Response 200 OK
+2026-01-29T12:52:40.432+05:30 DEBUG 1056 --- [social-service] [boundChannel-19] o.s.web.client.RestTemplate              : Reading to [java.lang.String] as "text/plain;charset=UTF-8"
+Profile found/created:
+  userId: 2
+  username: vamsi
+  email: saivamsikrishna3515@gmail.com
+  fullName: vamsi
+  createdAt: 2026-01-20T19:56:46
+2026-01-29T12:52:40.432+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token retrieved: d87WqekWSvacopWGHHFG...
+2026-01-29T12:52:40.434+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token is null? false
+2026-01-29T12:52:40.434+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token is empty? false
+2026-01-29T12:52:40.434+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token length: 142
+2026-01-29T12:52:40.439+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] m.m.a.RequestResponseBodyMethodProcessor : Read "application/json;charset=UTF-8" to [{fromUserId=3, toUserId=2, channelName=chat_3_2, isVideo=false}]
+2026-01-29T12:52:40.441+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM] ≡ƒô₧ Sending LOW-LEVEL High Priority CALL Data Message (No Notification Payload)
+2026-01-29T12:52:40.451+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:40.452+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [UserProfileResponse(userId=2, username=vamsi, fullName=vamsi, email=saivamsikrishna3515@gmail.com, b (truncated)...]
+2026-01-29T12:52:40.454+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:52:40.464+05:30 ERROR 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM] Γ¥î Error sending notification: FirebaseApp with name [DEFAULT] doesn't exist.
+2026-01-29T12:52:40.464+05:30  INFO 1056 --- [social-service] [boundChannel-19] c.socialmedia.social.service.FCMService  : [FCM] ≡ƒô₧ Call notification sent to user 2 from caller 3
+[CallSignalingController] handleCallSignal | Triggered FCM for CALL_INVITE to user 2
+[CallSignalingController] handleCallSignal | ? Forwarded CALL_INVITE from user 3 to user 2
+2026-01-29T12:52:40.527+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:52:40.527+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [com.socialmedia.social.entity.CallLog@71932717]
+2026-01-29T12:52:40.528+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-2] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:53:15.690+05:30  INFO 1056 --- [social-service] [essageBroker-10] o.s.w.s.c.WebSocketMessageBrokerStats    : WebSocketSession[1 current WS(1)-HttpStream(0)-HttpPoll(0), 1 total, 0 closed abnormally (0 connect failure, 0 send limit, 0 transport error)], stompSubProtocol[processed CONNECT(1)-CONNECTED(1)-DISCONNECT(0)], stompBrokerRelay[null], inboundChannel[pool size = 24, active threads = 0, queued tasks = 0, completed tasks = 45], outboundChannel[pool size = 2, active threads = 0, queued tasks = 0, completed tasks = 2], sockJsScheduler[pool size = 12, active threads = 1, queued tasks = 3, completed tasks = 12]
+2026-01-29T12:53:21.159+05:30 DEBUG 1056 --- [social-service] [boundChannel-22] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_REJECT","payload":{"fromUserId":3,"toUserId":2,"channelName"...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:53:21.160+05:30 DEBUG 1056 --- [social-service] [boundChannel-22] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] handleCallSignal | Event: CALL_REJECT | From: 3 | To: 2
+[CallSignalingController] Payload: {fromUserId=3, toUserId=2, channelName=chat_3_2}
+[CallSignalingController] handleCallSignal | Forwarding to /topic/calls.2
+[CallSignalingController] Payload: {payload={channelName=chat_3_2, type=CALL_REJECT, toUserId=2, fromUserId=3}, type=CALL_REJECT}
+2026-01-29T12:53:21.162+05:30 DEBUG 1056 --- [social-service] [boundChannel-22] org.springframework.web.SimpLogging      : Processing MESSAGE destination=/topic/calls.2 session=null payload={"payload":{"channelName":"chat_3_2","type":"CALL_REJECT","toUserId":2,"fromUser...(truncated)
+[CallSignalingController] handleCallSignal | ? Forwarded CALL_REJECT from user 3 to user 2
+[JWT FILTER] Request path: /calls/history
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:53:21.271+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.web.servlet.DispatcherServlet        : GET "/calls/history", parameters={}
+2026-01-29T12:53:21.271+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#getCallHistory(Long)
+2026-01-29T12:53:21.292+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:53:21.292+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [[com.socialmedia.social.entity.CallLog@34cc5387, com.socialmedia.social.entity.CallLog@3ee54628, com (truncated)...]
+2026-01-29T12:53:21.299+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-3] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+[JWT FILTER] Request path: /calls/120/status
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:53:21.774+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.web.servlet.DispatcherServlet        : PUT "/calls/120/status", parameters={}
+2026-01-29T12:53:21.774+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#updateCallStatus(Long, Long, Map)
+2026-01-29T12:53:21.775+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] m.m.a.RequestResponseBodyMethodProcessor : Read "application/json;charset=UTF-8" to [{status=rejected, duration=0}]
+2026-01-29T12:53:21.808+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:53:21.808+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [com.socialmedia.social.entity.CallLog@e1e3b30]
+2026-01-29T12:53:21.810+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-5] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:53:21.832+05:30 DEBUG 1056 --- [social-service] [nboundChannel-2] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_HISTORY_UPDATED","payload":{"type":"CALL_STATUS_CHANGED","ca...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:53:21.832+05:30 DEBUG 1056 --- [social-service] [nboundChannel-2] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] ? handleCallSignal | ERROR: Recipient userId not found in message
+2026-01-29T12:53:46.819+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_INVITE","payload":{"fromUserId":3,"toUserId":2,"channelName"...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:53:46.820+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] handleCallSignal | Event: CALL_INVITE | From: 3 | To: 2
+[CallSignalingController] Payload: {fromUserId=3, toUserId=2, channelName=chat_3_2, isVideo=false}
+[CallSignalingController] handleCallSignal | Forwarding to /topic/calls.2
+[CallSignalingController] Payload: {payload={isVideo=false, channelName=chat_3_2, type=CALL_INVITE, toUserId=2, fromUserId=3}, type=CALL_INVITE}
+2026-01-29T12:53:46.821+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] org.springframework.web.SimpLogging      : Processing MESSAGE destination=/topic/calls.2 session=null payload={"payload":{"isVideo":false,"channelName":"chat_3_2","type":"CALL_INVITE","toUse...(truncated)
+2026-01-29T12:53:46.822+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : HTTP GET http://localhost:8081/users/3/username
+2026-01-29T12:53:46.823+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Accept=[text/plain, application/json, application/*+json, */*]
+2026-01-29T12:53:46.838+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Response 200 OK
+2026-01-29T12:53:46.838+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Reading to [java.lang.String] as "text/plain;charset=UTF-8"
+2026-01-29T12:53:46.839+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Getting FCM token for user 2
+2026-01-29T12:53:46.839+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Auth-service URL: http://localhost:8081/users/2/fcm-token
+2026-01-29T12:53:46.840+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : HTTP GET http://localhost:8081/users/2/fcm-token
+2026-01-29T12:53:46.840+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Accept=[text/plain, application/json, application/*+json, */*]
+2026-01-29T12:53:46.852+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Response 200 OK
+2026-01-29T12:53:46.853+05:30 DEBUG 1056 --- [social-service] [boundChannel-25] o.s.web.client.RestTemplate              : Reading to [java.lang.String] as "text/plain;charset=UTF-8"
+2026-01-29T12:53:46.853+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token retrieved: d87WqekWSvacopWGHHFG...
+2026-01-29T12:53:46.853+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token is null? false
+2026-01-29T12:53:46.853+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token is empty? false
+2026-01-29T12:53:46.853+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM DEBUG] Token length: 142
+2026-01-29T12:53:46.855+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM] ≡ƒô₧ Sending LOW-LEVEL High Priority CALL Data Message (No Notification Payload)
+2026-01-29T12:53:46.855+05:30 ERROR 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM] Γ¥î Error sending notification: FirebaseApp with name [DEFAULT] doesn't exist.
+2026-01-29T12:53:46.855+05:30  INFO 1056 --- [social-service] [boundChannel-25] c.socialmedia.social.service.FCMService  : [FCM] ≡ƒô₧ Call notification sent to user 2 from caller 3
+[CallSignalingController] handleCallSignal | Triggered FCM for CALL_INVITE to user 2
+[CallSignalingController] handleCallSignal | ? Forwarded CALL_INVITE from user 3 to user 2
+[JWT FILTER] Request path: /calls
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:53:46.877+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.web.servlet.DispatcherServlet        : POST "/calls", parameters={}
+2026-01-29T12:53:46.878+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#logCall(Long, Map)
+2026-01-29T12:53:46.879+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] m.m.a.RequestResponseBodyMethodProcessor : Read "application/json;charset=UTF-8" to [{fromUserId=3, toUserId=2, channelName=chat_3_2, isVideo=false}]
+2026-01-29T12:53:46.886+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:53:46.886+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [com.socialmedia.social.entity.CallLog@1ec21ea4]
+2026-01-29T12:53:46.888+05:30 DEBUG 1056 --- [social-service] [io-8082-exec-10] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:53:49.702+05:30 DEBUG 1056 --- [social-service] [boundChannel-28] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_REJECT","payload":{"fromUserId":3,"toUserId":2,"channelName"...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:53:49.702+05:30 DEBUG 1056 --- [social-service] [boundChannel-28] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] handleCallSignal | Event: CALL_REJECT | From: 3 | To: 2
+[CallSignalingController] Payload: {fromUserId=3, toUserId=2, channelName=chat_3_2}
+[CallSignalingController] handleCallSignal | Forwarding to /topic/calls.2
+[CallSignalingController] Payload: {payload={channelName=chat_3_2, type=CALL_REJECT, toUserId=2, fromUserId=3}, type=CALL_REJECT}
+2026-01-29T12:53:49.704+05:30 DEBUG 1056 --- [social-service] [boundChannel-28] org.springframework.web.SimpLogging      : Processing MESSAGE destination=/topic/calls.2 session=null payload={"payload":{"channelName":"chat_3_2","type":"CALL_REJECT","toUserId":2,"fromUser...(truncated)
+[CallSignalingController] handleCallSignal | ? Forwarded CALL_REJECT from user 3 to user 2
+[JWT FILTER] Request path: /calls/history
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:53:49.771+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-9] o.s.web.servlet.DispatcherServlet        : GET "/calls/history", parameters={}
+2026-01-29T12:53:49.771+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-9] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#getCallHistory(Long)
+2026-01-29T12:53:49.782+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-9] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:53:49.782+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-9] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [[com.socialmedia.social.entity.CallLog@27b34676, com.socialmedia.social.entity.CallLog@4fcffff9, com (truncated)...]
+2026-01-29T12:53:49.784+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-9] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+[JWT FILTER] Request path: /calls/121/status
+[JWT FILTER] JWT token present: true
+[JWT FILTER] Token valid, userId: 3
+[JWT FILTER] Authentication set for userId: 3
+2026-01-29T12:53:50.218+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.web.servlet.DispatcherServlet        : PUT "/calls/121/status", parameters={}
+2026-01-29T12:53:50.218+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] s.w.s.m.m.a.RequestMappingHandlerMapping : Mapped to com.socialmedia.social.controller.CallsController#updateCallStatus(Long, Long, Map)
+2026-01-29T12:53:50.220+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] m.m.a.RequestResponseBodyMethodProcessor : Read "application/json;charset=UTF-8" to [{status=rejected, duration=0}]
+2026-01-29T12:53:50.234+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Using 'application/json', given [*/*] and supported [application/json, application/*+json]
+2026-01-29T12:53:50.234+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.w.s.m.m.a.HttpEntityMethodProcessor  : Writing [com.socialmedia.social.entity.CallLog@715912ca]
+2026-01-29T12:53:50.235+05:30 DEBUG 1056 --- [social-service] [nio-8082-exec-8] o.s.web.servlet.DispatcherServlet        : Completed 200 OK
+2026-01-29T12:53:50.263+05:30 DEBUG 1056 --- [social-service] [boundChannel-31] .WebSocketAnnotationMethodMessageHandler : Searching methods to handle SEND /app/call.signal session=5wcfkp1b application/json payload={"signalType":"CALL_HISTORY_UPDATED","payload":{"type":"CALL_STATUS_CHANGED","ca...(truncated), lookupDestination='/call.signal'
+2026-01-29T12:53:50.263+05:30 DEBUG 1056 --- [social-service] [boundChannel-31] .WebSocketAnnotationMethodMessageHandler : Invoking CallSignalingController#handleCallSignal[2 args]
+[CallSignalingController] ? handleCallSignal | ERROR: Recipient userId not found in message
