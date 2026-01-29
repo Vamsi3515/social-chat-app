@@ -106,7 +106,8 @@ public class MessageService {
             
             // Send FCM notification for new message
             try {
-                fcmService.onNewMessage(request.getReceiverId(), senderId, request.getContent());
+                // Fix: Correct argument order is (senderId, recipientId, content)
+                fcmService.onNewMessage(senderId, request.getReceiverId(), request.getContent());
             } catch (Exception e) {
                 System.out.println("[MessageService] ⚠️ FCM error for new message: " + e.getMessage());
             }

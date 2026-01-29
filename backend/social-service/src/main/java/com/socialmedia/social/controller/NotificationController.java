@@ -3,6 +3,7 @@ package com.socialmedia.social.controller;
 import com.socialmedia.social.dto.NotificationResponse;
 import com.socialmedia.social.dto.MentionNotificationRequest;
 import com.socialmedia.social.service.NotificationService;
+import com.socialmedia.social.service.FCMService;
 import io.swagger.v3.oas.annotations.Operation;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
@@ -25,6 +26,7 @@ public class NotificationController {
     }
 
     private final NotificationService notificationService;
+    private final FCMService fcmService;
 
     @GetMapping
     @Operation(summary = "Get notifications for authenticated user")
@@ -55,6 +57,13 @@ public class NotificationController {
                 request.getPostId(),
                 message
             );
+        }
+        
+        // Send FCM push notifications for mentions
+        try {
+            fcmService.onUserMentioned(request.getMentionedUserIds(), actorId, request.getPostId(), request.getPostContent());
+        } catch (Exception e) {
+            System.out.println("[NotificationController] ⚠️ Failed to send FCM for mentions: " + e.getMessage());
         }
         return ResponseEntity.ok().build();
     }

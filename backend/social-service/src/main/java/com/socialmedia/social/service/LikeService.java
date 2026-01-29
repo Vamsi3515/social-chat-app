@@ -21,6 +21,7 @@ public class LikeService {
     private final PostRepository postRepository;
     private final CommentRepository commentRepository;
     private final NotificationService notificationService;
+    private final FCMService fcmService;
 
     @Transactional
     public void likePost(Long postId, Long userId) {
@@ -60,6 +61,13 @@ public class LikeService {
         if (!post.getUserId().equals(userId)) {
             String body = "liked your post";
             notificationService.createNotification(post.getUserId(), "LIKE", userId, postId, body);
+            
+            // Send FCM push notification
+            try {
+                fcmService.onPostLiked(post.getUserId(), userId, postId);
+            } catch (Exception e) {
+                System.out.println("[LIKE SERVICE] ⚠️ Failed to send FCM for like: " + e.getMessage());
+            }
         }
         System.out.println("[LIKE SERVICE] likePost completed successfully");
     }

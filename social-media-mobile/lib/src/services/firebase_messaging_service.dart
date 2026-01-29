@@ -6,6 +6,13 @@ import '../../firebase_options.dart';
 import 'api_service.dart';
 import '../state/call_state_manager.dart';
 import 'dart:convert';
+import 'package:flutter/material.dart';
+import '../../models/message.dart';
+import '../../models/post.dart';
+import '../screens/chats/chat_screen.dart';
+import '../screens/post_detail/post_detail_screen.dart';
+import '../screens/profile/user_profile_screen.dart';
+import '../navigation/root_navigator_key.dart';
 
 /// Handle background messages - MUST be top-level function with @pragma
 /// This is called by native Firebase code
@@ -273,23 +280,88 @@ class FirebaseMessagingService {
     // Parse payload
     final payloadString = response.payload;
     if (payloadString != null) {
-        try {
-            final payload = jsonDecode(payloadString) as Map<String, dynamic>;
-            CallStateManager().setIncomingCall(payload);
-        } catch (e) {
-            print('[FCM] ❌ Error parsing payload: $e');
+      try {
+        final payload = jsonDecode(payloadString) as Map<String, dynamic>;
+        
+        // Handle Call Notification Taps (Native Overlay usually handles this, but just in case)
+        if (payload['type'] == 'incoming_call' || payload['type'] == 'CALL_INVITE') {
+             CallStateManager().setIncomingCall(payload);
+             return;
         }
+        
+        // Handle Navigation for other types
+        _navigateBasedOnPayload(payload);
+        
+      } catch (e) {
+        print('[FCM] ❌ Error parsing payload: $e');
+      }
     }
   }
 
   /// Handle message when app is opened from notification
+  /// Handle message when app is opened from notification
   static void _handleMessageOpenedApp(RemoteMessage message) {
     print('[FCM] 🔗 Handling message opened app: ${message.data}');
-    // Add navigation logic here based on notification type
-    // For example:
-    // final type = message.data['type'];
-    // if (type == 'chat') navigateToChatScreen(message.data['userId']);
-    // else if (type == 'like') navigateToPostScreen(message.data['postId']);
+    _navigateBasedOnPayload(message.data);
+  }
+
+  /// Shared navigation logic for notification taps (foreground & background)
+  static Future<void> _navigateBasedOnPayload(Map<String, dynamic> data) async {
+    final context = rootNavigatorKey.currentContext;
+    if (context == null) {
+      print('[FCM] ❌ No context available for navigation');
+      return;
+    }
+
+    try {
+      final type = data['type']?.toString();
+      final senderIdStr = data['senderId']?.toString() ?? data['userId']?.toString();
+      final postIdStr = data['postId']?.toString();
+      
+      print('[FCM] 🧭 Processing navigation for type: $type');
+
+      if (type == 'chat' || type == 'MESSAGE' || type == 'new_message') {
+        final senderId = int.tryParse(senderIdStr ?? '0') ?? 0;
+        if (senderId > 0) {
+          print('[FCM] 🧭 Navigating to chat with user $senderId');
+          // Fetch basic profile to build conversation
+          final profile = await ApiService.getUserProfile(senderId);
+          
+          final conversation = Conversation(
+            userId: senderId,
+            username: profile['username'] ?? 'Unknown',
+            fullName: profile['fullName'] ?? profile['username'] ?? 'Unknown',
+            profilePictureUrl: profile['profilePictureUrl'],
+            unreadCount: 0,
+            isOnline: false, 
+          );
+          
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => ChatDetailScreen(conversation: conversation))
+          );
+        }
+      } else if (type == 'like' || type == 'comment' || type == 'mention' || type == 'reply' || 
+                 type == 'LIKE' || type == 'COMMENT' || type == 'REPLY') {
+        final postId = int.tryParse(postIdStr ?? '0') ?? 0;
+        if (postId > 0) {
+          print('[FCM] 🧭 Navigating to post $postId');
+          final post = await ApiService.getPost(postId);
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => PostDetailScreen(post: post))
+          );
+        }
+      } else if (type == 'follow' || type == 'follow_request' || type == 'FOLLOW') {
+        final userId = int.tryParse(senderIdStr ?? '0') ?? 0;
+        if (userId > 0) {
+          print('[FCM] 🧭 Navigating to profile $userId');
+          Navigator.of(context).push(
+            MaterialPageRoute(builder: (_) => UserProfileScreen(userId: userId))
+          );
+        }
+      }
+    } catch (e) {
+      print('[FCM] ❌ Error navigating from notification: $e');
+    }
   }
 
   /// Handle background message
@@ -429,7 +501,7 @@ class FirebaseMessagingService {
         title,
         body,
         notificationDetails,
-        payload: data.toString(),
+        payload: jsonEncode(data),
       );
 
       print('[FCM] ✅ Local notification shown with sound on channel: $channelId');

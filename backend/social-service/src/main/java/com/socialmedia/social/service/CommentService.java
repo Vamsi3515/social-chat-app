@@ -29,6 +29,7 @@ public class CommentService {
     private final LikeRepository likeRepository;
     private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
+    private final FCMService fcmService;
     
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -57,6 +58,13 @@ public class CommentService {
         if (!postAuthorId.equals(userId)) {
             String body = request.getParentCommentId() != null ? "replied to a comment on your post" : "commented on your post";
             notificationService.createNotification(postAuthorId, "COMMENT", userId, post.getId(), body);
+            
+            // Send FCM push notification
+            try {
+                fcmService.onPostCommented(postAuthorId, userId, post.getId(), request.getContent());
+            } catch (Exception e) {
+                System.out.println("[COMMENT SERVICE] ⚠️ Failed to send FCM for comment: " + e.getMessage());
+            }
         }
         
         return mapToResponse(savedComment, userId);
