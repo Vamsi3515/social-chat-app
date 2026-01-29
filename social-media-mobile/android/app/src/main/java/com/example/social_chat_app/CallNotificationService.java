@@ -156,13 +156,16 @@ public class CallNotificationService extends Service {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Create Decline Intent
-        Intent declineIntent = new Intent(this, CallActionReceiver.class);
-        declineIntent.setAction("DECLINE_CALL");
+        // Create Decline Intent - DIRECTLY OPEN ACTIVITY (Avoid Notification Trampoline)
+        Intent declineIntent = new Intent(this, MainActivity.class);
+        declineIntent.setAction("DECLINE_CALL_ACTION");
+        declineIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         declineIntent.putExtra("callerId", callerId);
         declineIntent.putExtra("channelName", channelName);
         declineIntent.putExtra("isVideo", isVideo);
-        PendingIntent declinePendingIntent = PendingIntent.getBroadcast(
+        declineIntent.putExtra("declineCall", true); // Signal MainActivity to decline
+        
+        PendingIntent declinePendingIntent = PendingIntent.getActivity(
             this, 
             2, 
             declineIntent, 
