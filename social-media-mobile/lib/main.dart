@@ -111,6 +111,7 @@ Future<void> main() async {
   try {
     print('[MAIN] 🔄 Initializing native method handlers...');
     CallNotificationPlatform.initializeMethodHandlers();
+    CallNotificationPlatform.signalFlutterReady(); // Signal native that we are ready
     print('[MAIN] ✅ Native method handlers initialized - Answer/Decline buttons ready');
   } catch (e) {
     print('[MAIN] ⚠️ Could not initialize native method handlers: $e');

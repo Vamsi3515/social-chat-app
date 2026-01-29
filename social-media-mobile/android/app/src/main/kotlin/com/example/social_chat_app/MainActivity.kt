@@ -19,6 +19,7 @@ class MainActivity : FlutterActivity() {
     
     // Cache for pending actions if Flutter isn't ready yet
     private var pendingCallAction: Map<String, String>? = null
+    private var isFlutterReady = false // Track if Dart side has registered handlers
 
     companion object {
         @JvmStatic
@@ -84,12 +85,12 @@ class MainActivity : FlutterActivity() {
             
              stopCallNotification()
 
-            if (methodChannel != null) {
+            if (isFlutterReady && methodChannel != null) {
                 // Flutter is ready, invoke directly
                 invokeAcceptCall(callerId, channelName, isVideo)
             } else {
                 // Flutter not ready, cache it
-                println("$TAG ⚠️ methodChannel null, caching acceptCall action")
+                println("$TAG ⚠️ Flutter not ready (isFlutterReady=$isFlutterReady), caching acceptCall action")
                 pendingCallAction = mapOf(
                     "action" to "acceptCall",
                     "callerId" to callerId,
@@ -104,11 +105,11 @@ class MainActivity : FlutterActivity() {
 
             stopCallNotification()
 
-            if (methodChannel != null) {
+            if (isFlutterReady && methodChannel != null) {
                 invokeDeclineCall(callerId, channelName)
-                // Minimize app is now handled by Flutter after processing
+                // Minimize app check is handled by Flutter
             } else {
-                println("$TAG ⚠️ methodChannel null, caching declineCall action")
+                println("$TAG ⚠️ Flutter not ready (isFlutterReady=$isFlutterReady), caching declineCall action")
                 pendingCallAction = mapOf(
                     "action" to "declineCall",
                     "callerId" to callerId,
@@ -127,6 +128,23 @@ class MainActivity : FlutterActivity() {
                 try {
                 // ... (omitted handlers for brevity, they are same as before) ...
                     when (call.method) {
+                        "flutterReady" -> {
+                            println("$TAG 🚀 flutterReady received from Dart")
+                            isFlutterReady = true
+                            
+                            // Execute cached actions now that Flutter is waiting
+                            pendingCallAction?.let { action ->
+                                println("$TAG 🔄 Executing pending action via flutterReady: ${action["action"]}")
+                                if (action["action"] == "acceptCall") {
+                                    val isVideo = action["isVideo"]?.toBoolean() ?: false
+                                    invokeAcceptCall(action["callerId"]!!, action["channelName"]!!, isVideo)
+                                } else if (action["action"] == "declineCall") {
+                                    invokeDeclineCall(action["callerId"]!!, action["channelName"]!!)
+                                }
+                                pendingCallAction = null
+                            }
+                            result.success(null)
+                        }
                         "startCallNotification" -> {
                             val callerId = call.argument<String>("callerId")
                             val callerName = call.argument<String>("callerName")

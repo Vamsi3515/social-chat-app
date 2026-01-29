@@ -229,4 +229,15 @@ class CallNotificationPlatform {
       print('[CallNotificationPlatform] ❌ Error minimizing app: $e');
     }
   }
+
+  /// Notify Native that Flutter is ready to receive messages
+  static Future<void> signalFlutterReady() async {
+    try {
+      print('[CallNotificationPlatform] 🚀 Signaling Flutter is ready...');
+      await platform.invokeMethod('flutterReady');
+      print('[CallNotificationPlatform] ✅ Signal sent');
+    } catch (e) {
+      print('[CallNotificationPlatform] ⚠️ Error signaling flutter ready: $e');
+    }
+  }
 }
