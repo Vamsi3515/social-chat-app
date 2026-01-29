@@ -59,9 +59,22 @@ public class CallActionReceiver extends BroadcastReceiver {
 
     private void handleDeclineCall(Context context, String channelName, String callerId) {
         try {
-            System.out.println(TAG + " Calling MainActivity.invokeDeclineCall");
-            MainActivity.invokeDeclineCall(callerId, channelName);
-            System.out.println(TAG + " ✅ declineCall invoked");
+            System.out.println(TAG + " 📵 DECLINE_CALL pressed - Starting MainActivity to handle event");
+            
+            // We MUST start the activity because the app might be killed, 
+            // and we need the Flutter Engine (and Auth Token) to send the Reject signal.
+            Intent mainIntent = new Intent(context, MainActivity.class);
+            mainIntent.setFlags(
+                Intent.FLAG_ACTIVITY_NEW_TASK | 
+                Intent.FLAG_ACTIVITY_SINGLE_TOP | 
+                Intent.FLAG_ACTIVITY_CLEAR_TOP
+            );
+            mainIntent.putExtra("declineCall", true);
+            mainIntent.putExtra("channelName", channelName);
+            mainIntent.putExtra("callerId", callerId);
+            context.startActivity(mainIntent);
+            
+            System.out.println(TAG + " ✅ startActivity called for Decline");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error handling decline call: " + e.getMessage());
             e.printStackTrace();

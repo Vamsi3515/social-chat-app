@@ -82,7 +82,6 @@ class MainActivity : FlutterActivity() {
             val isVideo = intent.getBooleanExtra("isVideo", false)
             println("$TAG 📞 handleIntent: Found acceptCall extra. callerId=$callerId isVideo=$isVideo")
             
-            // Stop the ringing/notification immediately as we are handling it
              stopCallNotification()
 
             if (methodChannel != null) {
@@ -98,6 +97,25 @@ class MainActivity : FlutterActivity() {
                     "isVideo" to isVideo.toString()
                 )
             }
+        } else if (intent.getBooleanExtra("declineCall", false)) {
+            val callerId = intent.getStringExtra("callerId") ?: "0"
+            val channelName = intent.getStringExtra("channelName") ?: ""
+            println("$TAG 📵 handleIntent: Found declineCall extra. callerId=$callerId")
+
+            stopCallNotification()
+
+            if (methodChannel != null) {
+                invokeDeclineCall(callerId, channelName)
+                // Minimize app since user declined
+                moveTaskToBack(true)
+            } else {
+                println("$TAG ⚠️ methodChannel null, caching declineCall action")
+                pendingCallAction = mapOf(
+                    "action" to "declineCall",
+                    "callerId" to callerId,
+                    "channelName" to channelName
+                )
+            }
         }
     }
 
@@ -111,7 +129,6 @@ class MainActivity : FlutterActivity() {
                 // ... (omitted handlers for brevity, they are same as before) ...
                     when (call.method) {
                         "startCallNotification" -> {
-                            // ... existing logic ...
                             val callerId = call.argument<String>("callerId")
                             val callerName = call.argument<String>("callerName")
                             val channelName = call.argument<String>("channelName")
@@ -153,6 +170,9 @@ class MainActivity : FlutterActivity() {
             if (action["action"] == "acceptCall") {
                 val isVideo = action["isVideo"]?.toBoolean() ?: false
                 invokeAcceptCall(action["callerId"]!!, action["channelName"]!!, isVideo)
+            } else if (action["action"] == "declineCall") {
+                invokeDeclineCall(action["callerId"]!!, action["channelName"]!!)
+                moveTaskToBack(true)
             }
             pendingCallAction = null
         }
