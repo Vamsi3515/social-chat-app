@@ -172,7 +172,7 @@ class MainActivity : FlutterActivity() {
             putExtra("callerName", callerName)
             putExtra("channelName", channelName)
             putExtra("isVideo", isVideo)
-            putExtra("playRingtone", false)
+            putExtra("playRingtone", true) // Enabled to ensure sound plays in background
         }
 
         try {

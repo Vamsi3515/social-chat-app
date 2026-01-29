@@ -333,10 +333,28 @@ public class CallNotificationService extends Service {
     // ... (keep existing methods until playRingtone)
 
     private void playRingtone() {
-        if (mediaPlayer != null && mediaPlayer.isPlaying()) return;
+        if (mediaPlayer != null && mediaPlayer.isPlaying()) {
+            System.out.println(TAG + " ℹ️ MediaPlayer already playing");
+            return;
+        }
         
         try {
             Uri ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_RINGTONE);
+            if (ringtoneUri == null) {
+                System.out.println(TAG + " ⚠️ Default RINGTONE uri is null, trying NOTIFICATION");
+                ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION);
+            }
+            if (ringtoneUri == null) {
+                System.out.println(TAG + " ⚠️ Default NOTIFICATION uri is null, trying ALARM");
+                ringtoneUri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_ALARM);
+            }
+            
+            if (ringtoneUri == null) {
+                System.out.println(TAG + " ❌ All ringtone URIs are null, cannot play sound");
+                return;
+            }
+
+            System.out.println(TAG + " 🎵 Preparing to play ringtone from URI: " + ringtoneUri.toString());
             
             mediaPlayer = new android.media.MediaPlayer();
             mediaPlayer.setDataSource(this, ringtoneUri);
@@ -352,10 +370,10 @@ public class CallNotificationService extends Service {
             }
             
             mediaPlayer.setLooping(true);
-            mediaPlayer.prepare();
+            mediaPlayer.prepare(); // Synchronous prepare (OK for local file)
             mediaPlayer.start();
             
-            System.out.println(TAG + " ✅ MediaPlayer started (Looping=true)");
+            System.out.println(TAG + " ✅ MediaPlayer started successfully (Looping=true)");
         } catch (Exception e) {
             System.out.println(TAG + " ❌ Error starting MediaPlayer: " + e.getMessage());
             e.printStackTrace();

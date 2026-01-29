@@ -48,6 +48,7 @@ public class CallFirebaseMessagingService extends FirebaseMessagingService {
         intent.putExtra("callerName", payload.get("callerName"));
         intent.putExtra("channelName", payload.get("channelName"));
         intent.putExtra("isVideo", Boolean.parseBoolean(payload.getOrDefault("isVideo", "false")));
+        intent.putExtra("playRingtone", true);
         ContextCompat.startForegroundService(this, intent);
         System.out.println(TAG + " ✅ START_CALL requested via foreground service");
     }
