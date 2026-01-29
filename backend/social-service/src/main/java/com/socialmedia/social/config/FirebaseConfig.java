@@ -24,9 +24,16 @@ public class FirebaseConfig {
             GoogleCredentials credentials = null;
             
             if (keyPath != null && !keyPath.isEmpty()) {
-                FileInputStream serviceAccount = new FileInputStream(keyPath);
-                credentials = GoogleCredentials.fromStream(serviceAccount);
-            } else {
+                try {
+                    FileInputStream serviceAccount = new FileInputStream(keyPath);
+                    credentials = GoogleCredentials.fromStream(serviceAccount);
+                    log.info("[Firebase] 📂 Loaded serviceAccountKey from ENV path: {}", keyPath);
+                } catch (IOException e) {
+                    log.warn("[Firebase] ⚠️ Failed to load from ENV path: {}. Trying resources...", e.getMessage());
+                }
+            }
+            
+            if (credentials == null) {
                 // Fallback: Try loading from classpath
                 java.io.InputStream serviceAccount = getClass().getClassLoader().getResourceAsStream("serviceAccountKey.json");
                 if (serviceAccount != null) {
