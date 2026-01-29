@@ -82,6 +82,9 @@ class MainActivity : FlutterActivity() {
             val isVideo = intent.getBooleanExtra("isVideo", false)
             println("$TAG 📞 handleIntent: Found acceptCall extra. callerId=$callerId isVideo=$isVideo")
             
+            // Stop the ringing/notification immediately as we are handling it
+             stopCallNotification()
+
             if (methodChannel != null) {
                 // Flutter is ready, invoke directly
                 invokeAcceptCall(callerId, channelName, isVideo)

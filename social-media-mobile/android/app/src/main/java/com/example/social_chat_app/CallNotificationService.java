@@ -123,13 +123,16 @@ public class CallNotificationService extends Service {
             PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
         );
 
-        // Create Answer Intent
-        Intent answerIntent = new Intent(this, CallActionReceiver.class);
-        answerIntent.setAction("ANSWER_CALL");
+        // Create Answer Intent - DIRECTLY OPEN ACTIVITY
+        Intent answerIntent = new Intent(this, MainActivity.class);
+        answerIntent.setAction("ANSWER_CALL_ACTION");
+        answerIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP | Intent.FLAG_ACTIVITY_SINGLE_TOP);
         answerIntent.putExtra("callerId", callerId);
         answerIntent.putExtra("channelName", channelName);
         answerIntent.putExtra("isVideo", isVideo);
-        PendingIntent answerPendingIntent = PendingIntent.getBroadcast(
+        answerIntent.putExtra("acceptCall", true); // Signal MainActivity to accept
+        
+        PendingIntent answerPendingIntent = PendingIntent.getActivity(
             this, 
             1, 
             answerIntent, 
