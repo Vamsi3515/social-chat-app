@@ -82,9 +82,23 @@ class CallSignalingService {
           print('[CallSignalingService] 📨 currentState=${cm.currentState}');
           
           // Ignore CALL_INVITE if we're NOT idle (any active call state)
+          // 🛡️ AUTO-REJECT check: If busy, send rejection automatically
           if (cm.currentState != CallState.idle) {
-            print('[CallSignalingService] ❌ Ignoring CALL_INVITE - NOT in idle state (current=${cm.currentState})');
-            print('[CallSignalingService] ============ CALL_INVITE IGNORED ============');
+            print('[CallSignalingService] ⚠️ User is BUSY (state=${cm.currentState}). Auto-rejecting incoming call from $fromUserId');
+            
+            // Send rejection signal with "busy" reason
+            try {
+              ChatWebSocketService().sendCallSignal('CALL_REJECT', {
+                'fromUserId': myUserId ?? 0,
+                'toUserId': fromUserId,
+                'channelName': payload['channelName'],
+                'reason': 'busy' // Custom payload for busy state
+              });
+            } catch (e) {
+              print('[CallSignalingService] ❌ Failed to send auto-reject: $e');
+            }
+            
+            print('[CallSignalingService] ============ CALL_INVITE AUTO-REJECTED (BUSY) ============');
             return;
           }
           

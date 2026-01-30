@@ -1,4 +1,6 @@
 import 'package:flutter/material.dart';
+import 'dart:async'; // Add async for delayed future
+import 'package:flutter_ringtone_player/flutter_ringtone_player.dart';
 import '../../state/call_state_manager.dart';
 import '../../services/call_signaling_service.dart';
 import '../../services/api_service.dart';
@@ -19,11 +21,76 @@ class CallingLoaderScreen extends StatefulWidget {
 class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   UserProfile? _otherUserProfile;
   bool _isEndingCall = false; // Prevent multiple clicks
+  String _statusText = ''; // Dynamic status text
+  StreamSubscription? _rejectSub;
+  StreamSubscription? _acceptSub;
 
   @override
   void initState() {
     super.initState();
+    _statusText = widget.payload['isVideo'] == true ? 'Calling (video)...' : 'Calling (audio)...';
     _loadUserProfile();
+    _startRinging();
+    _listenForCallEvents();
+  }
+
+  void _startRinging() {
+    print('[CallingLoaderScreen] 🎵 Starting ringback tone...');
+    FlutterRingtonePlayer().play(
+      android: AndroidSounds.ringtone,
+      ios: IosSounds.glass,
+      looping: true, // Ring until answered or rejected
+      volume: 0.5, // Not too loud for ear ear
+    );
+  }
+
+  void _listenForCallEvents() {
+    // Listen for reject to handle "busy" reason
+    _rejectSub = CallSignalingService().onReject.listen((payload) async {
+       print('[CallingLoaderScreen] 📵 Received REJECT signal: $payload');
+       final reason = payload['reason'];
+       
+       if (reason == 'busy') {
+         print('[CallingLoaderScreen] ⚠️ User is BUSY');
+         // Stop Ringing
+         FlutterRingtonePlayer().stop();
+         
+         if (mounted) {
+           setState(() {
+             _statusText = 'User is busy';
+           });
+         }
+         
+         // Play Busy Tone
+         print('[CallingLoaderScreen] 🎵 Playing BUSY tone');
+         // We'll mimic a busy tone by playing a short notification sound repeatedly or just once distinct sound
+         // Unfortunately system "busy" tone isn't standard in flutter_ringtone_player
+         // We'll use a short beep
+         for (int i=0; i<3; i++) {
+            if (!mounted) break;
+            FlutterRingtonePlayer().play(
+              android: AndroidSounds.notification,
+              ios: IosSounds.tiptoes,
+              looping: false,
+            );
+            await Future.delayed(const Duration(milliseconds: 800));
+         }
+         
+         // Close screen after showing busy state
+         if (mounted) {
+           CallStateManager().reset();
+         }
+       } else {
+         // Normal rejection, stop sounds immediately
+         FlutterRingtonePlayer().stop();
+       }
+    });
+    
+    // Listen for accept to stop ringing
+    _acceptSub = CallSignalingService().onAccept.listen((_) {
+       print('[CallingLoaderScreen] ✅ Call ACCEPTED - stopping ringback');
+       FlutterRingtonePlayer().stop();
+    });
   }
 
   Future<void> _loadUserProfile() async {
@@ -55,6 +122,10 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
 
   @override
   void dispose() {
+    print('[CallingLoaderScreen] 🧹 Dispose - stopping sounds');
+    FlutterRingtonePlayer().stop();
+    _rejectSub?.cancel();
+    _acceptSub?.cancel();
     super.dispose();
   }
 
@@ -161,20 +232,21 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                 child: Row(
                   mainAxisSize: MainAxisSize.min,
                   children: [
-                    SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                    if (_statusText.contains('Calling')) // Only show spinner if calling
+                      SizedBox(
+                        width: 16,
+                        height: 16,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 2,
+                          valueColor: AlwaysStoppedAnimation<Color>(theme.colorScheme.primary),
+                        ),
                       ),
-                    ),
-                    const SizedBox(width: 8),
+                    if (_statusText.contains('Calling')) const SizedBox(width: 8),
                     Text(
-                      isVideo ? 'Calling (video)...' : 'Calling (audio)...',
+                      _statusText,
                       style: TextStyle(
                         fontSize: 14,
-                        color: theme.colorScheme.primary,
+                        color: _statusText.contains('busy') ? Colors.red : theme.colorScheme.primary,
                         fontWeight: FontWeight.w500,
                       ),
                     ),
@@ -196,6 +268,9 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                     }
                     _isEndingCall = true;
                     
+                    // Stop sounds immediately on manual end
+                    FlutterRingtonePlayer().stop();
+
                     final channel = widget.payload['channelName'] as String? ?? '';
                     final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
                     final toUserId = widget.payload['toUserId'] as int? ?? 0;
@@ -297,11 +372,12 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
                     decoration: BoxDecoration(
                       color: Colors.black.withOpacity(0.5),
                       shape: BoxShape.circle,
+                      // shape: BoxShape.circle, // Duplicate line removed (commented out) 
                     ),
                     child: const Icon(
                       Icons.keyboard_arrow_down,
-                      color: Colors.white,
-                      size: 28,
+                       color: Colors.white,
+                       size: 28,
                     ),
                   ),
                 ),
