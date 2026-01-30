@@ -47,9 +47,10 @@ public class PresenceController {
                 presenceService.markOnlineFromController(userId);
                 System.out.println("[PresenceController] ✅ User " + userId + " added to presenceMap");
             } else if (isOnline != null && !isOnline) {
-                // DON'T remove from presenceMap! Just broadcast the status update.
-                // The presenceMap should only be cleared when WebSocket disconnects.
-                System.out.println("[PresenceController] ⚠️ User " + userId + " sent isOnline=false, but NOT removing from presenceMap (WS still connected)");
+                // ✅ UPDATE: User requested to go offline (e.g. Logout)
+                // We SHOULD remove them from presenceMap to ensure they don't appear online.
+                presenceService.markOfflineFromController(userId);
+                System.out.println("[PresenceController] ✅ User " + userId + " removed from presenceMap (Manual Offline/Logout)");
             }
             
             // Create presence notification

@@ -205,7 +205,20 @@ public class AuthService {
 
     @Transactional
     public void logout(Long userId) {
+        // 1. Delete Refresh Token from Redis
         redisTemplate.delete("refresh_token:" + userId);
+        
+        // 2. Clear FCM Token from Database to stop notifications to this device for this user
+        try {
+            User user = userRepository.findById(userId).orElse(null);
+            if (user != null) {
+                user.setFcmToken(null);
+                userRepository.save(user);
+                logger.info("Cleared FCM token for user ID: {} on logout", userId);
+            }
+        } catch (Exception e) {
+            logger.error("Failed to clear FCM token during logout for user {}: {}", userId, e.getMessage());
+        }
     }
 
     public AuthResponse refreshToken(String refreshToken) {
