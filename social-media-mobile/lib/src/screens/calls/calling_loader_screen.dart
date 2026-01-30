@@ -70,7 +70,7 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
             if (!mounted) break;
             FlutterRingtonePlayer().play(
               android: AndroidSounds.notification,
-              ios: IosSounds.tiptoes,
+              ios: IosSounds.glass,
               looping: false,
             );
             await Future.delayed(const Duration(milliseconds: 800));
