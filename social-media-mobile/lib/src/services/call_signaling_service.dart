@@ -46,6 +46,17 @@ class CallSignalingService {
       // Wrap async operations in fire-and-forget
       Future.microtask(() async {
         try {
+          // 🛡️ CRITICAL FIX: Ensure we have userId checks to prevent echo processing
+          if (_cachedUserId == null || _cachedUserId == 0) {
+            print('[CallSignalingService] ⚠️ _cachedUserId is null/0, fetching from ApiService...');
+            try {
+              _cachedUserId = await ApiService.getUserId();
+              print('[CallSignalingService] ✅ Fetched & cached userId=$_cachedUserId');
+            } catch (e) {
+               print('[CallSignalingService] ❌ Failed to fetch userId: $e');
+            }
+          }
+
           final type = notif['type'] as String? ?? '';
           final payload = (notif['payload'] is Map<String, dynamic>)
               ? notif['payload'] as Map<String, dynamic>
