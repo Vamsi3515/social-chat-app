@@ -571,7 +571,7 @@ class FirebaseMessagingService {
       
       await _localNotifications.show(
         notificationId,
-        '📵 Missed Call',
+        'Missed Call',
         'Missed call from $callerName',
         notificationDetails,
       );
@@ -676,7 +676,7 @@ class FirebaseMessagingService {
       
       await _localNotifications.show(
         notificationId,
-        '📵 Missed Call',
+        'Missed Call',
         'Missed call from $callerName',
         notificationDetails,
       );

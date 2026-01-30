@@ -161,7 +161,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     recipientId,
-                    "📬 New Message",
+                    "New Message",
                     senderName + ": " + preview,
                     data
             );
@@ -202,7 +202,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     postOwnerId,
-                    "❤️ Post Liked",
+                    "Post Liked",
                     likerName + " liked your post",
                     data
             );
@@ -233,7 +233,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     postOwnerId,
-                    "💬 New Comment",
+                    "New Comment",
                     commenterName + ": " + preview,
                     data
             );
@@ -265,7 +265,7 @@ public class FCMService {
             for (Long userId : mentionedUserIds) {
                 sendNotificationToUser(
                         userId,
-                        "@ You were mentioned",
+                        "You were mentioned",
                         mentionerName + " mentioned you",
                         data
                 );
@@ -292,7 +292,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     followedUserId,
-                    "👤 New Follower",
+                    "New Follower",
                     followerName + " started following you",
                     data
             );
@@ -327,7 +327,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     recipientUserId,
-                    "📞 Incoming Call",
+                    "Incoming Call",
                     callerName + " is calling...",
                     data
             );
@@ -353,7 +353,7 @@ public class FCMService {
 
             sendNotificationToUser(
                     receiverUserId,
-                    "👥 Follow Request",
+                    "Follow Request",
                     requesterName + " sent you a follow request",
                     data
             );

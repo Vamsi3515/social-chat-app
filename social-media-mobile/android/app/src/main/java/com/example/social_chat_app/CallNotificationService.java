@@ -247,7 +247,7 @@ public class CallNotificationService extends Service {
         // Build background "Call in Progress" notification
         NotificationCompat.Builder bgBuilder = new NotificationCompat.Builder(this, BACKGROUND_CHANNEL_ID)
                 .setSmallIcon(android.R.drawable.ic_dialog_info)
-                .setContentTitle("📱 Call in Progress")
+                .setContentTitle("Call in Progress")
                 .setContentText("Tap to return to call")
                 .setContentIntent(callPendingIntent)
                 .setAutoCancel(false)
