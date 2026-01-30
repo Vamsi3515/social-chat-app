@@ -634,8 +634,24 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
                       style: const TextStyle(color: Colors.red)))
               : _joined
                   ? _buildInCallScreen(context, userName, userInitials, theme)
-                  : _buildIncomingCallScreen(
-                      context, userName, userInitials, theme),
+                  : Center(
+                      child: Column(
+                        mainAxisAlignment: MainAxisAlignment.center,
+                        children: [
+                          CircularProgressIndicator(
+                              color: theme.colorScheme.primary),
+                          const SizedBox(height: 20),
+                          Text(
+                            'Connecting...',
+                            style: TextStyle(
+                              color: theme.colorScheme.onBackground,
+                              fontSize: 18,
+                              fontWeight: FontWeight.w500,
+                            ),
+                          ),
+                        ],
+                      ),
+                    ),
         ),
       ),
     );
