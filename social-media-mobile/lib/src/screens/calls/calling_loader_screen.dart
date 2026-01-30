@@ -35,13 +35,23 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   }
 
   void _startRinging() {
-    print('[CallingLoaderScreen] 🎵 Starting ringback tone...');
-    FlutterRingtonePlayer().play(
-      android: AndroidSounds.ringtone,
-      ios: IosSounds.glass,
-      looping: true, // Ring until answered or rejected
-      volume: 0.5, // Not too loud for ear ear
-    );
+    print('[CallingLoaderScreen] 🎵 Starting ringback tone (ASSET)...');
+    try {
+      FlutterRingtonePlayer().play(
+        fromAsset: 'assets/sounds/ringing.mp3',
+        ios: IosSounds.glass, // Fallback for iOS if asset fails
+        looping: true, 
+        volume: 0.5,
+      );
+    } catch (e) {
+      print('[CallingLoaderScreen] ⚠️ Failed to play asset ringtone: $e');
+      // Fallback
+      FlutterRingtonePlayer().play(
+        android: AndroidSounds.ringtone,
+        ios: IosSounds.glass,
+        looping: true,
+      );
+    }
   }
 
   void _listenForCallEvents() {
@@ -66,15 +76,21 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
          // We'll mimic a busy tone by playing a short notification sound repeatedly or just once distinct sound
          // Unfortunately system "busy" tone isn't standard in flutter_ringtone_player
          // We'll use a short beep
-         for (int i=0; i<3; i++) {
-            if (!mounted) break;
-            FlutterRingtonePlayer().play(
-              android: AndroidSounds.notification,
-              ios: IosSounds.glass,
-              looping: false,
-            );
-            await Future.delayed(const Duration(milliseconds: 800));
+         // Play Busy Tone (ASSET)
+         print('[CallingLoaderScreen] 🎵 Playing BUSY tone (ASSET)...');
+         try {
+             FlutterRingtonePlayer().play(
+                fromAsset: 'assets/sounds/busy.mp3',
+                ios: IosSounds.glass, // Fallback
+                looping: false,
+                volume: 0.8,
+             );
+         } catch (e) {
+             print('[CallingLoaderScreen] ⚠️ Failed to play busy asset: $e');
          }
+         
+         // Wait for 3 seconds to let tone play
+         await Future.delayed(const Duration(seconds: 3));
          
          // Close screen after showing busy state
          if (mounted) {

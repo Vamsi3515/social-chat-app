@@ -52,3 +52,4 @@ flutter:
   assets:
     - assets/images/logo.png
     - assets/images/logo.ico
+    - assets/sounds/
