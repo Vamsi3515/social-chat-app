@@ -9,7 +9,7 @@ import 'package:path/path.dart';
 /// During runtime: Write-behind only (after realtime logic completes).
 class DatabaseHelper {
   static const String dbName = 'social_chat.db';
-  static const int dbVersion = 1;
+  static const int dbVersion = 2;
 
   static final DatabaseHelper _instance = DatabaseHelper._internal();
 
@@ -103,6 +103,20 @@ class DatabaseHelper {
     ''');
     print('[DB] ✅ conversations table created');
 
+    // Call History table - stores call logs
+    await db.execute('''
+      CREATE TABLE IF NOT EXISTS call_history (
+        id INTEGER PRIMARY KEY,
+        initiator_id INTEGER NOT NULL,
+        receiver_id INTEGER NOT NULL,
+        type TEXT NOT NULL,
+        status TEXT NOT NULL,
+        duration INTEGER NOT NULL,
+        created_at INTEGER NOT NULL
+      )
+    ''');
+    print('[DB] ✅ call_history table created');
+
     // Create indexes for faster queries
     await db.execute(
         'CREATE INDEX IF NOT EXISTS idx_messages_chat_id ON messages(chat_id)');
@@ -117,7 +131,22 @@ class DatabaseHelper {
   /// Handle database upgrades for future schema changes
   Future<void> _onUpgrade(Database db, int oldVersion, int newVersion) async {
     print('[DB] Upgrading database from v$oldVersion to v$newVersion');
-    // Add future migrations here if needed
+    
+    if (oldVersion < 2) {
+      // Create call_history table for existing users
+      await db.execute('''
+        CREATE TABLE IF NOT EXISTS call_history (
+          id INTEGER PRIMARY KEY,
+          initiator_id INTEGER NOT NULL,
+          receiver_id INTEGER NOT NULL,
+          type TEXT NOT NULL,
+          status TEXT NOT NULL,
+          duration INTEGER NOT NULL,
+          created_at INTEGER NOT NULL
+        )
+      ''');
+      print('[DB] ✅ call_history table created (upgrade v2)');
+    }
   }
 
   /// Close database connection

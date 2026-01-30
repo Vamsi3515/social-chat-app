@@ -31,6 +31,9 @@ class CallSignalingService {
   Stream<Map<String, dynamic>> get onAccept => _acceptController.stream;
   Stream<Map<String, dynamic>> get onReject => _rejectController.stream;
   Stream<Map<String, dynamic>> get onEnd => _endController.stream;
+  
+  final StreamController<void> _historyUpdatedController = StreamController.broadcast();
+  Stream<void> get onCallHistoryUpdated => _historyUpdatedController.stream;
 
   CallSignalingService._internal() {
     print('\n\n===== [CallSignalingService] ===== CONSTRUCTOR CALLED =====');
@@ -206,6 +209,9 @@ class CallSignalingService {
             if (type == 'CALL_END') _endController.add(payload);
           } catch (_) {}
           print('[CallSignalingService] 📵 ============ END HANDLER COMPLETE ============');
+        } else if (type == 'CALL_HISTORY_UPDATED') {
+          print('[CallSignalingService] 🔄 CALL_HISTORY_UPDATED RECEIVED - notifying listeners');
+          _historyUpdatedController.add(null);
         } else {
           print(
               '[CallSignalingService] ⚠️ UNKNOWN type=$type (not CALL_INVITE/ACCEPT/REJECT/END)');

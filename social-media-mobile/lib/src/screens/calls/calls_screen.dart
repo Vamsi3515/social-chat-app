@@ -23,11 +23,15 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   int? _myUserId;
   bool _loading = false;
   Timer? _autoRefreshTimer;
+  StreamSubscription? _historySub;
 
   @override
   void initState() {
     super.initState();
-    _futureCalls = CallApi.fetchCallHistory();
+    // 1. Initial load from Local DB (Fast)
+    _futureCalls = CallApi.getLocalCallHistory();
+    _refresh(); // 2. Background sync from Network
+
     ApiService.getUserId().then((id) {
       setState(() {
         _myUserId = id;
@@ -35,32 +39,19 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     });
     // Listen for call state changes to refresh when call ends
     CallStateManager().addListener(_onCallStateChanged);
-    // Start auto-refresh timer to keep call history fresh
-    // ❌ DISABLED: This was causing excessive fetching every 5 seconds
-    // _startAutoRefresh();
+    
     // Listen for incoming call updates via WebSocket
     _listenForCallUpdates();
-  }
-
-  /// Start periodic auto-refresh of call history (every 5 seconds)
-  /// ❌ DISABLED: Causing performance issues with constant fetching
-  void _startAutoRefresh() {
-    // Disabled - was fetching every 5 seconds
-    // _autoRefreshTimer = Timer.periodic(const Duration(seconds: 5), (timer) {
-    //   if (mounted) {
-    //     print('[CallsScreen] 🔄 Auto-refreshing call history');
-    //     setState(() {
-    //       _futureCalls = CallApi.fetchCallHistory();
-    //     });
-    //   }
-    // });
   }
 
   /// Listen for call updates via WebSocket/notifications
   void _listenForCallUpdates() {
     try {
-      // Subscribe to call-related notifications
-      // When calls are accepted, declined, or ended, refresh the list
+      // Subscribe to call history updates (sent by other user or server)
+      _historySub = CallSignalingService().onCallHistoryUpdated.listen((_) {
+        print('[CallsScreen] 🔄 Received CALL_HISTORY_UPDATED signal - refreshing...');
+        if (mounted) _refresh();
+      });
     } catch (e) {
       print('[CallsScreen] Warning: Could not set up call update listener: $e');
     }
@@ -70,8 +61,9 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     final state = CallStateManager().currentState;
     // When call ends, refresh the call history
     if (state == CallState.ended && mounted) {
-      Future.delayed(const Duration(milliseconds: 500), () {
+      Future.delayed(const Duration(milliseconds: 1000), () {
         if (mounted) {
+          print('[CallsScreen] 🔄 fast-forward refresh after call ended');
           _refresh();
         }
       });
@@ -81,6 +73,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   @override
   void dispose() {
     CallStateManager().removeListener(_onCallStateChanged);
+    _historySub?.cancel();
     _autoRefreshTimer?.cancel();
     super.dispose();
   }
@@ -110,20 +103,30 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                 child: FutureBuilder<List<CallHistory>>(
                   future: _futureCalls,
                   builder: (context, snapshot) {
-                    if (snapshot.connectionState == ConnectionState.waiting || _loading) {
-                      return const Center(child: CircularProgressIndicator());
+                    if (snapshot.connectionState == ConnectionState.waiting && !snapshot.hasData) {
+                       // Only show loader if we have NO data (first load empty DB)
+                       return const Center(child: CircularProgressIndicator());
                     } else if (snapshot.hasError) {
                       return Center(child: Text('Failed to load call history'));
-                    } else if (!snapshot.hasData || snapshot.data!.isEmpty) {
-                      return const Center(child: Text('No calls yet'));
+                    } 
+                    
+                    final rawCalls = snapshot.data ?? [];
+                    if (rawCalls.isEmpty && snapshot.connectionState == ConnectionState.done) {
+                       return const Center(child: Text('No calls yet'));
                     }
+
                     // --- FILTERING & DEDUPLICATION LOGIC ---
-                    final rawCalls = snapshot.data!;
+                    
                     if (_myUserId == null) {
-                      return const Center(child: Text('Loading user...'));
+                       // Show cached data while loading user id if possible, else loader
+                       if (rawCalls.isEmpty) return const Center(child: Text('Loading user...'));
                     }
-                    // Remove self-calls (initiator == receiver == me)
-                    final filtered = rawCalls.where((c) => !(c.initiatorId == _myUserId && c.receiverId == _myUserId)).toList();
+                    
+                    // Filter: Remove self-calls if myUserId is known
+                    final filtered = _myUserId == null 
+                        ? rawCalls 
+                        : rawCalls.where((c) => !(c.initiatorId == _myUserId && c.receiverId == _myUserId)).toList();
+
                     // Deduplicate by call id (keep only the latest per id)
                     final Map<int, CallHistory> uniqueCalls = {};
                     for (final call in filtered) {
@@ -132,6 +135,11 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
                     final calls = uniqueCalls.values.toList()
                       ..sort((a, b) => b.createdAt.compareTo(a.createdAt));
                     // --- END FILTERING & DEDUPLICATION ---
+                    
+                    if (calls.isEmpty && snapshot.connectionState == ConnectionState.done) {
+                        return const Center(child: Text('No calls yet'));
+                    }
+
                     return ListView.separated(
                       padding: const EdgeInsets.symmetric(vertical: 8),
                       itemCount: calls.length,

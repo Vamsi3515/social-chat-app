@@ -4,6 +4,7 @@ import 'package:http/http.dart' as http;
 import '../config/api_config.dart';
 import 'api_service.dart';
 import '../models/call_history.dart';
+import '../database/call_local_repository.dart';
 
 
 class CallApi {
@@ -46,6 +47,14 @@ class CallApi {
   }
 
   // Fetch call history for the authenticated user
+  static final CallLocalRepository _localRepo = CallLocalRepository();
+
+  // Fetch local call history (SQLite)
+  static Future<List<CallHistory>> getLocalCallHistory() async {
+    return _localRepo.getAllCalls();
+  }
+
+  // Fetch call history from backend AND update local DB
   static Future<List<CallHistory>> fetchCallHistory() async {
     final uri = Uri.parse('${ApiConfig.callLogEndpoint}/history');
     try {
@@ -59,13 +68,18 @@ class CallApi {
       print('[CallApi] fetchCallHistory: response status=${res.statusCode}, body=${res.body}');
       if (res.statusCode == 200) {
         final List<dynamic> data = json.decode(res.body);
-        return data.map((e) => CallHistory.fromJson(e as Map<String, dynamic>)).toList();
+        final calls = data.map((e) => CallHistory.fromJson(e as Map<String, dynamic>)).toList();
+        
+        // Save to local DB (Write-behind)
+        await _localRepo.saveCalls(calls);
+        
+        return calls;
       }
       print('[CallApi] fetchCallHistory failed: ${res.statusCode} ${res.body}');
     } catch (e) {
       print('[CallApi] fetchCallHistory exception: $e');
     }
-    return [];
+    return getLocalCallHistory();
   }
 
   // Update call status (rejected, ended, etc)
