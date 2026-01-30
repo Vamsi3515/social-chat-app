@@ -59,6 +59,16 @@ public class UserController {
                     .orElseThrow(() -> new RuntimeException("User not found"));
 
             if (fcmToken != null && !fcmToken.isEmpty()) {
+                // ✅ CRITICAL FIX: Ensure 1-to-1 mapping (One Device -> One User)
+                // If this token belongs to ANOTHER user (e.g. previous login), clear it from them.
+                userRepository.findByFcmToken(fcmToken).ifPresent(otherUser -> {
+                    if (!otherUser.getId().equals(userId)) {
+                        System.out.println("[AuthService] ⚠️ Found FCM token on another user (" + otherUser.getId() + "). Stealing token for user " + userId);
+                        otherUser.setFcmToken(null);
+                        userRepository.save(otherUser);
+                    }
+                });
+
                 if (!fcmToken.equals(user.getFcmToken())) {
                     user.setFcmToken(fcmToken);
                     userRepository.save(user);
