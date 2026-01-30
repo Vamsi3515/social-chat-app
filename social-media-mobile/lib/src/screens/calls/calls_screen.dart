@@ -24,6 +24,7 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
   bool _loading = false;
   Timer? _autoRefreshTimer;
   StreamSubscription? _historySub;
+  StreamSubscription? _callEndedSub;
 
   @override
   void initState() {
@@ -37,11 +38,19 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
         _myUserId = id;
       });
     });
-    // Listen for call state changes to refresh when call ends
-    CallStateManager().addListener(_onCallStateChanged);
-    
     // Listen for incoming call updates via WebSocket
     _listenForCallUpdates();
+    
+    // Listen for call ended event (Reliable)
+    _callEndedSub = CallStateManager().onCallEnded.listen((_) {
+      print('[CallsScreen] 🔄 Call ended signal received - triggering refresh sequence');
+      // Refresh immediately
+      _refresh();
+      // And again after delay (for server propagation)
+      Future.delayed(const Duration(milliseconds: 1500), () {
+        if (mounted) _refresh();
+      });
+    });
   }
 
   /// Listen for call updates via WebSocket/notifications
@@ -57,22 +66,9 @@ class _CallsScreenState extends State<CallsScreen> with AutomaticKeepAliveClient
     }
   }
 
-  void _onCallStateChanged() {
-    final state = CallStateManager().currentState;
-    // When call ends, refresh the call history
-    if (state == CallState.ended && mounted) {
-      Future.delayed(const Duration(milliseconds: 1000), () {
-        if (mounted) {
-          print('[CallsScreen] 🔄 fast-forward refresh after call ended');
-          _refresh();
-        }
-      });
-    }
-  }
-
   @override
   void dispose() {
-    CallStateManager().removeListener(_onCallStateChanged);
+    _callEndedSub?.cancel();
     _historySub?.cancel();
     _autoRefreshTimer?.cancel();
     super.dispose();

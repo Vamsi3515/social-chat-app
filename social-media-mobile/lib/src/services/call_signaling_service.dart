@@ -209,6 +209,12 @@ class CallSignalingService {
             if (type == 'CALL_END') _endController.add(payload);
           } catch (_) {}
           print('[CallSignalingService] 📵 ============ END HANDLER COMPLETE ============');
+          
+          // Trigger history refresh for everyone involved in a call end
+          if (type == 'CALL_END' || type == 'CALL_REJECT') {
+             print('[CallSignalingService] 🔄 Triggering local history refresh signal');
+             _historyUpdatedController.add(null);
+          }
         } else if (type == 'CALL_HISTORY_UPDATED') {
           print('[CallSignalingService] 🔄 CALL_HISTORY_UPDATED RECEIVED - notifying listeners');
           _historyUpdatedController.add(null);

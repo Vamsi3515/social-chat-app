@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'package:flutter/foundation.dart';
 import 'package:permission_handler/permission_handler.dart';
 
@@ -138,10 +139,17 @@ class CallStateManager extends ChangeNotifier {
     await reset();
   }
 
+  final StreamController<void> _callEndedController = StreamController.broadcast();
+  Stream<void> get onCallEnded => _callEndedController.stream;
+
   Future<void> reset() async {
     print('[CallStateManager] 🔄 ============ RESET() CALLED ============');
     print('[CallStateManager] 🔄 Previous state: $currentState');
     print('[CallStateManager] 🔄 Setting state to IDLE and cleaning up...');
+    
+    // Check if we are transitioning FROM a non-idle state (actually ending a call)
+    final bool wasActive = currentState != CallState.idle;
+    
     currentState = CallState.idle;
     activeCallPayload = null;
     isMinimized = false; // Reset minimization
@@ -156,6 +164,12 @@ class CallStateManager extends ChangeNotifier {
     _cleanupAgora();
     print('[CallStateManager] 🔄 Calling notifyListeners() after reset');
     notifyListeners();
+    
+    if (wasActive) {
+      print('[CallStateManager] 🔄 Triggering onCallEnded stream');
+      _callEndedController.add(null);
+    }
+    
     print('[CallStateManager] 🔄 ============ RESET COMPLETE ============');
   }
 
