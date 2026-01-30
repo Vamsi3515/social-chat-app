@@ -98,8 +98,9 @@ public class CallSignalingController {
             if ("CALL_INVITE".equals(eventType)) {
                 try {
                     String channelName = (String) payload.getOrDefault("channelName", "default-call");
-                    fcmService.onIncomingCall(recipientUserId, senderUserId, channelName);
-                    logInfo("handleCallSignal", "Triggered FCM for CALL_INVITE to user " + recipientUserId, null);
+                    boolean isVideo = Boolean.parseBoolean(String.valueOf(payload.getOrDefault("isVideo", false)));
+                    fcmService.onIncomingCall(recipientUserId, senderUserId, channelName, isVideo);
+                    logInfo("handleCallSignal", "Triggered FCM for CALL_INVITE to user " + recipientUserId + " (video=" + isVideo + ")", null);
                 } catch (Exception e) {
                     logError("handleCallSignal", "FCM error for incoming call: " + e.getMessage());
                 }

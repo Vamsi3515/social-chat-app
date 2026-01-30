@@ -52,6 +52,14 @@ class FirebaseMessagingService {
   // Track active call notifications by caller ID
   static Map<int, Map<String, dynamic>> _activeCallNotifications = {}; // callerId -> {notificationId, callerName}
 
+  // ✅ NEW: Track active chat ID to suppress notifications when user is in the chat
+  static int? _currentActiveChatId;
+
+  static void setContextActiveChatId(int? chatId) {
+    _currentActiveChatId = chatId;
+    print('[FCM] 🗣️ Context Active Chat set to: $_currentActiveChatId');
+  }
+
   /// Initialize Firebase and FCM
   static Future<void> initializeFirebase() async {
     print('[FCM] 🚀🚀🚀 initializeFirebase() CALLED 🚀🚀🚀');
@@ -447,6 +455,18 @@ class FirebaseMessagingService {
         print('[FCM] ⏭️ ONLY native Android notification will show - NO Flutter notification');
         print('[FCM] This ensures ZERO Firebase duplicates for calls');
         return; // Don't show ANYTHING - native service handles it ALL
+      }
+
+      // ✅ NEW: Suppress CHAT notifications if user is already in that chat
+      // This prevents "corruptly delivering" (double notifications or unnecessary alerts) when active
+      if (_currentActiveChatId != null && 
+         (data['type'] == 'chat' || data['type'] == 'MESSAGE' || data['type'] == 'new_message')) {
+            final senderId = int.tryParse(data['senderId']?.toString() ?? '0');
+            if (senderId != 0 && senderId == _currentActiveChatId) {
+                print('[FCM] 🔕 Suppressing CHAT notification from active chat user: $senderId');
+                // We still let the data process if needed but we DO NOT show the local notification
+                return;
+            }
       }
 
       // Determine channel and sound based on notification type

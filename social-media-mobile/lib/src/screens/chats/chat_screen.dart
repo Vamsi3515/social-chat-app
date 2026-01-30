@@ -22,6 +22,7 @@ import '../post_detail/post_detail_screen.dart';
 import '../../state/call_state_manager.dart';
 import '../../services/call_signaling_service.dart';
 import '../../services/api_service.dart';
+import '../../services/firebase_messaging_service.dart';
 
 class ChatDetailScreen extends StatefulWidget {
   final Conversation conversation;
@@ -93,6 +94,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         // Mark this conversation as active so incoming messages are auto-read
           try {
           chatStore.setActiveChat(widget.conversation.userId);
+          FirebaseMessagingService.setContextActiveChatId(widget.conversation.userId); // ✅ NEW
           print('[ChatDetailScreen] setActiveChat=${chatStore.activeChatUserId} currentUser=$_currentUserId other=${widget.conversation.userId} activeSince=${chatStore.activeSinceFor(widget.conversation.userId)}');
           
           // ✅ EXPLICIT: Send read receipts for all unread messages NOW that chat is active
@@ -176,10 +178,12 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         // App is going to background - clear active chat so no auto read receipts
         print('[ChatDetailScreen] 📱 App going to background - clearing active chat');
         chatStore.clearActiveChat();
+        FirebaseMessagingService.setContextActiveChatId(null); // ✅ NEW
       } else if (state == AppLifecycleState.resumed) {
         // App is coming back to foreground - restore active chat
         print('[ChatDetailScreen] 📱 App resumed - restoring active chat=${widget.conversation.userId}');
         chatStore.setActiveChat(widget.conversation.userId);
+        FirebaseMessagingService.setContextActiveChatId(widget.conversation.userId); // ✅ NEW
         
         // Send read receipts for any messages that came in while backgrounded
         final messages = chatStore.messagesForUser(widget.conversation.userId);
@@ -584,12 +588,14 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     // ✅ Clear active chat marker using stored reference (context may be invalid in dispose)
     if (_chatStoreRef != null) {
       _chatStoreRef!.clearActiveChat();
+      FirebaseMessagingService.setContextActiveChatId(null); // ✅ NEW
       print('[ChatDetailScreen] ✅ clearActiveChat (dispose) - using stored reference');
     } else {
       // Fallback to Provider (may fail)
       try {
         final chatStore = Provider.of<ChatStore>(context, listen: false);
         chatStore.clearActiveChat();
+        FirebaseMessagingService.setContextActiveChatId(null); // ✅ NEW
         print('[ChatDetailScreen] clearActiveChat (dispose) - using Provider');
       } catch (e) {
         print('[ChatDetailScreen] ❌ clearActiveChat failed in dispose: $e');
@@ -611,6 +617,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
         if (didPop) {
           // ✅ Clear active chat when system back button/gesture is used
           _chatStoreRef?.clearActiveChat();
+          FirebaseMessagingService.setContextActiveChatId(null); // ✅ NEW
           print('[ChatDetailScreen] ✅ clearActiveChat (system back/pop)');
         }
       },
@@ -623,6 +630,7 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
           onPressed: () {
             // ✅ Clear active chat BEFORE navigating back
             _chatStoreRef?.clearActiveChat();
+            FirebaseMessagingService.setContextActiveChatId(null); // ✅ NEW
             print('[ChatDetailScreen] ✅ clearActiveChat (back button pressed)');
             Navigator.of(context).pop();
           },

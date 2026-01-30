@@ -307,7 +307,7 @@ public class FCMService {
      * TRIGGER: Incoming call
      * Call this in CallSignalingController.initiateCall()
      */
-    public void onIncomingCall(Long recipientUserId, Long callerUserId, String channelId) {
+    public void onIncomingCall(Long recipientUserId, Long callerUserId, String channelId, boolean isVideo) {
         try {
             String callerName = getUserUsername(callerUserId);
             if (callerName == null) return;
@@ -321,6 +321,7 @@ public class FCMService {
             data.put("callerName", callerName);                // Another backup
             data.put("channelId", channelId);
             data.put("channelName", channelId); // ✅ MATCH Android expectation
+            data.put("isVideo", String.valueOf(isVideo)); // ✅ Pass isVideo flag
             data.put("playRingtone", "true");   // ✅ Force ringtone
             data.put("action", "INCOMING_CALL");
 
@@ -330,8 +331,8 @@ public class FCMService {
                     callerName + " is calling...",
                     data
             );
-
-            log.info("[FCM] 📞 Call notification sent to user {} from caller {}", recipientUserId, callerUserId);
+            
+            log.info("[FCM] 📞 Call notification sent to user {} from caller {} (video={})", recipientUserId, callerUserId, isVideo);
         } catch (Exception e) {
             log.error("[FCM] Error in onIncomingCall: {}", e.getMessage());
         }
