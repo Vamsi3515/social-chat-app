@@ -162,17 +162,17 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
       _cmListener = () {
         if (!mounted) return; // Guard against setState after dispose
 
-        // Close key: If state becomes IDLE, close the screen (unless minimized functionality dictates otherwise)
-        if (cm.currentState == CallState.idle) {
-          print('[CallScreen] 🛑 State is IDLE - closing screen');
-          if (mounted) {
-             // Check if we should exit app (if opened from notification) or just pop
-             if (widget.fromNotification) {
-               print('[CallScreen] 🛑 Opened from notification - exiting app');
-               exit(0);
-             } else if (Navigator.canPop(context)) {
-               Navigator.pop(context);
-             }
+        // Monitor state changes specifically for local UI updates (like connection status)
+        // Navigation is mainly handled by CallOverlayManager now.
+        
+        // However, if opened from notification (not via OverlayManager), we might need to handle exit?
+        // CallOverlayManager manages the route if it pushed it.
+        // If widget.fromNotification is true, CallScreen might be the root or pushed differently.
+        
+        if (cm.currentState == CallState.idle || cm.currentState == CallState.ended) {
+          if (widget.fromNotification) {
+             print('[CallScreen] 🛑 Opened from notification & Call Ended - exiting app');
+             if (mounted) exit(0);
           }
           return;
         }
@@ -210,18 +210,6 @@ class _CallScreenState extends State<CallScreen> with SingleTickerProviderStateM
           _callStartTime = CallStateManager().callStartTime;
           _callTimer = Stopwatch()..start();
           _startTimerTicker();
-        }
-
-        if (cm.currentState == CallState.ended) {
-          print('[CallScreen] 🛑 State is ENDED - closing screen');
-          if (mounted) {
-             if (widget.fromNotification) {
-               exit(0); 
-             } else if (Navigator.canPop(context)) {
-               Navigator.pop(context);
-             }
-          }
-          // Legacy: setState(() => _joined = false); 
         }
       };
       cm.addListener(_cmListener!);

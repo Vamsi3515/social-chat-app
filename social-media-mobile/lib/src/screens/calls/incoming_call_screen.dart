@@ -315,10 +315,10 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
                                       '[IncomingCallScreen] ⚠️ Error resetting call state: $e');
                                 }
 
-                                // Pop the screen
-                                if (context.mounted) {
-                                  Navigator.of(context).pop();
-                                }
+                                // Pop the screen - REMOVED: Managed by CallOverlayManager
+                                // if (context.mounted) {
+                                //   Navigator.of(context).pop();
+                                // }
                               },
                               child: Container(
                                 width: 70,
