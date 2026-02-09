@@ -24,6 +24,7 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   String _statusText = ''; // Dynamic status text
   StreamSubscription? _rejectSub;
   StreamSubscription? _acceptSub;
+  Timer? _callTimeout;
 
   @override
   void initState() {
@@ -32,6 +33,54 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
     _loadUserProfile();
     _startRinging();
     _listenForCallEvents();
+    
+    // ✅ Start 30s timeout
+    print('[CallingLoaderScreen] ⏱️ Starting 30s call timeout');
+    _callTimeout = Timer(const Duration(seconds: 30), _handleCallTimeout);
+  }
+
+  void _handleCallTimeout() async {
+    if (!mounted || _isEndingCall) return;
+    print('[CallingLoaderScreen] ⏰ Call TIMED OUT after 30s');
+    
+    setState(() {
+      _statusText = 'No Answer';
+    });
+    
+    FlutterRingtonePlayer().stop();
+    _isEndingCall = true; // Prevent double-handling
+    
+    // Send Cancel/End signal
+    final channel = widget.payload['channelName'] as String? ?? '';
+    final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
+    final toUserId = widget.payload['toUserId'] as int? ?? 0;
+
+    try {
+        // Use sendCallReject with 'timeout' reason, or a dedicated CANCEL type if supported.
+        // Usually, sender cancelling is effectively a "End" or "Reject" from sender side.
+        // We'll use 'missed' or 'timeout' as reason so receiver knows.
+        print('[CallingLoaderScreen] ⏰ Sending TIMEOUT signal...');
+        CallSignalingService().sendCallReject(
+            fromUserId: fromUserId, 
+            toUserId: toUserId, 
+            channelName: channel,
+            // You might want to pass 'timeout' inside payload if your backend/receiver supports it,
+            // but `sendCallReject` signature might be fixed. 
+            // The standard flow is just "Rejecting" the call self-side which notifies other.
+        );
+        
+        // Also send explicit 'CALL_END' if needed, but 'reject' usually cleans up.
+        // Let's stick to the existing "End Button" logic which calls sendCallReject.
+    } catch (e) {
+        print('[CallingLoaderScreen] ⚠️ Failed to send timeout signal: $e');
+    }
+    
+    // Show 'No Answer' for a moment then close
+    await Future.delayed(const Duration(seconds: 2));
+    
+    if (mounted) {
+      CallStateManager().reset();
+    }
   }
 
   void _startRinging() {
@@ -58,6 +107,7 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
     // Listen for reject to handle "busy" reason
     _rejectSub = CallSignalingService().onReject.listen((payload) async {
        print('[CallingLoaderScreen] 📵 Received REJECT signal: $payload');
+       _callTimeout?.cancel(); // ✅ Cancel timeout on response
        final reason = payload['reason'];
        
        if (reason == 'busy') {
@@ -99,12 +149,14 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
        } else {
          // Normal rejection, stop sounds immediately
          FlutterRingtonePlayer().stop();
+         if (mounted) CallStateManager().reset(); // Ensure closure on reject
        }
     });
     
     // Listen for accept to stop ringing
     _acceptSub = CallSignalingService().onAccept.listen((_) {
        print('[CallingLoaderScreen] ✅ Call ACCEPTED - stopping ringback');
+       _callTimeout?.cancel(); // ✅ Cancel timeout on accept
        FlutterRingtonePlayer().stop();
     });
   }
@@ -139,6 +191,7 @@ class _CallingLoaderScreenState extends State<CallingLoaderScreen> {
   @override
   void dispose() {
     print('[CallingLoaderScreen] 🧹 Dispose - stopping sounds');
+    _callTimeout?.cancel(); // ✅ Safety cancel
     FlutterRingtonePlayer().stop();
     _rejectSub?.cancel();
     _acceptSub?.cancel();

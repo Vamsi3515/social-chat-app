@@ -11,6 +11,7 @@ import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
 import '../../state/chat_store.dart';
 import '../forgot_password/forgot_password_screen.dart';
+import '../../services/firebase_messaging_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
