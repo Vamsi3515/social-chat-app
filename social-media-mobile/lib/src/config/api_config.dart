@@ -7,7 +7,7 @@ class ApiConfig {
   // Base server URL for media/images (without /api suffix)
   // static const String serverUrl = 'http://3.235.175.120:8080';
   
-  // Local Development
+  // Local Development - Commented out
   static const String baseUrl = 'http://192.168.31.253:8080/api';
   static const String wsUrl = 'http://192.168.31.253:8082/ws';
   static const String serverUrl = 'http://192.168.31.253:8080';
