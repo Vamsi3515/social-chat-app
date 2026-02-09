@@ -26,13 +26,14 @@ public interface PostRepository extends JpaRepository<Post, Long> {
     @Query("SELECT p FROM Post p WHERE p.isPublic = true ORDER BY p.createdAt DESC")
     Page<Post> findPublicPosts(Pageable pageable);
 
-    // ✅ FIXED: Get home feed posts - all PUBLIC posts + CLOSE_FRIENDS posts from eligible users
+    // ✅ FIXED: Get home feed posts - PUBLIC posts from FOLLOWED users + CLOSE_FRIENDS posts from eligible users
     @Query("SELECT p FROM Post p WHERE " +
-           "p.visibility = :publicStatus OR " +
-           "(p.visibility = :closeFriendsStatus AND p.userId IN :eligibleUserIds) " +
+           "(p.visibility = :publicStatus AND p.userId IN :publicPostUserIds) OR " +
+           "(p.visibility = :closeFriendsStatus AND p.userId IN :closeFriendsUserIds) " +
            "ORDER BY p.createdAt DESC")
     Page<Post> findHomeFeedPosts(
-            @Param("eligibleUserIds") List<Long> eligibleUserIds, 
+            @Param("publicPostUserIds") List<Long> publicPostUserIds,
+            @Param("closeFriendsUserIds") List<Long> closeFriendsUserIds, 
             @Param("publicStatus") Post.PostVisibility publicStatus,
             @Param("closeFriendsStatus") Post.PostVisibility closeFriendsStatus,
             Pageable pageable);

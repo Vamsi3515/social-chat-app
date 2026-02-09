@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:go_router/go_router.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import '../../config/api_config.dart';
 import 'edit_profile_screen.dart';
 import '../../services/api_service.dart';
 import '../../services/post_service.dart';
@@ -325,7 +326,7 @@ class _ProfileScreenState extends ConsumerState<ProfileScreen> with AutomaticKee
                                           backgroundImage: NetworkImage(
                                             _profilePicUrl!.startsWith('http')
                                                 ? _profilePicUrl!
-                                                : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                                                : '${ApiConfig.serverUrl}/api/social$_profilePicUrl',
                                           ),
                                         )
                                       : CircleAvatar(

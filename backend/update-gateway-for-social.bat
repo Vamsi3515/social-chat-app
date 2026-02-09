@@ -1,7 +1,7 @@
 @echo off
 REM Update API Gateway to route to Social Service
 
-set GATEWAY_IP=44.220.52.141
+set GATEWAY_IP=3.235.175.120
 set AUTH_PRIVATE_IP=172.31.74.81
 set SOCIAL_PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:fluttertoast/fluttertoast.dart';
 import 'package:video_player/video_player.dart';
 
+import '../../config/api_config.dart';
 import '../../components/media_picker.dart';
 import '../../components/media_preview_carousel.dart';
 import '../../models/selected_media.dart';
@@ -361,7 +362,7 @@ class _CreatePostScreenState extends ConsumerState<CreatePostScreen>
                             backgroundImage: NetworkImage(
                               _profilePicUrl!.startsWith('http')
                                   ? _profilePicUrl!
-                                  : 'http://192.168.31.74:8080/api/social$_profilePicUrl',
+                                  : '${ApiConfig.serverUrl}/api/social$_profilePicUrl',
                             ),
                           )
                         : CircleAvatar(

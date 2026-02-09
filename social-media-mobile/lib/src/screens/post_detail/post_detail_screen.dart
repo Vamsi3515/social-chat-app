@@ -3,6 +3,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'dart:typed_data';
+import '../../config/api_config.dart';
 import '../../models/post.dart';
 import '../../components/post_actions_widget.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
@@ -84,7 +85,7 @@ class _PostDetailScreenState extends ConsumerState<PostDetailScreen> {
                             backgroundImage: NetworkImage(
                               widget.post.profilePicUrl!.startsWith('http')
                                   ? widget.post.profilePicUrl!
-                                  : 'http://192.168.31.74:8080/api/social${widget.post.profilePicUrl}',
+                                  : '${ApiConfig.serverUrl}/api/social${widget.post.profilePicUrl}',
                             ),
                           )
                         : CircleAvatar(

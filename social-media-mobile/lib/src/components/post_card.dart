@@ -5,6 +5,7 @@ import 'package:share_plus/share_plus.dart';
 import 'package:video_thumbnail/video_thumbnail.dart';
 import 'dart:io';
 import 'dart:typed_data';
+import '../config/api_config.dart';
 import '../models/post.dart';
 import '../models/user_profile.dart';
 import '../services/api_service.dart';
@@ -421,7 +422,7 @@ class _PostHeaderState extends ConsumerState<_PostHeader> {
                     backgroundImage: NetworkImage(
                       post.profilePicUrl!.startsWith('http')
                           ? post.profilePicUrl!
-                          : 'http://192.168.31.74:8080/api/social${post.profilePicUrl}',
+                          : '${ApiConfig.serverUrl}/api/social${post.profilePicUrl}',
                     ),
                   )
                 : CircleAvatar(

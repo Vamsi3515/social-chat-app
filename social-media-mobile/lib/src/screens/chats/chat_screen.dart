@@ -7,6 +7,7 @@ import 'package:flutter/material.dart';
 import 'package:image_picker/image_picker.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:provider/provider.dart';
+import '../../config/api_config.dart';
 import '../../models/message.dart';
 import '../../models/chat.dart';
 import '../../services/api_service.dart';
@@ -16,6 +17,7 @@ import '../../services/message_queue_service.dart';
 import '../../state/chat_store.dart';
 import '../fullscreen_media/fullscreen_image_viewer.dart';
 import '../fullscreen_media/fullscreen_video_player.dart';
+import '../user_profile_screen.dart';  // ✅ Import profile screen
 import 'chat_image_editor.dart';
 import '../post_detail/post_detail_screen.dart';
 // Removed trimmer flow for now; send picked video directly.
@@ -635,77 +637,88 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
             Navigator.of(context).pop();
           },
         ),
-        title: Row(
-          children: [
-            if (conv.profilePictureUrl != null &&
-                conv.profilePictureUrl!.isNotEmpty)
-              CircleAvatar(
-                radius: 18,
-                backgroundImage: NetworkImage(
-                  conv.profilePictureUrl!.startsWith('http')
-                      ? conv.profilePictureUrl!
-                      : 'http://192.168.31.74:8080/api/social${conv.profilePictureUrl}',
-                ),
-              )
-            else
-              CircleAvatar(
-                radius: 18,
-                backgroundColor: theme.colorScheme.primary,
-                child: Text(
-                  conv.fullName.isNotEmpty
-                      ? conv.fullName[0].toUpperCase()
-                      : 'U',
-                  style: const TextStyle(
-                      color: Colors.white, fontWeight: FontWeight.w700),
-                ),
+        title: GestureDetector(
+          onTap: () {
+            // ✅ Navigate to user profile when tapping avatar/name
+            Navigator.push(
+              context,
+              MaterialPageRoute(
+                builder: (context) => UserProfileScreen(userId: conv.userId),
               ),
-            const SizedBox(width: 12),
-            Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  conv.fullName,
-                  style: TextStyle(
-                    color: theme.textTheme.bodyMedium?.color,
-                    fontWeight: FontWeight.w700,
+            );
+          },
+          child: Row(
+            children: [
+              if (conv.profilePictureUrl != null &&
+                  conv.profilePictureUrl!.isNotEmpty)
+                CircleAvatar(
+                  radius: 18,
+                  backgroundImage: NetworkImage(
+                    conv.profilePictureUrl!.startsWith('http')
+                        ? conv.profilePictureUrl!
+                        : '${ApiConfig.serverUrl}/api/social${conv.profilePictureUrl}',
+                  ),
+                )
+              else
+                CircleAvatar(
+                  radius: 18,
+                  backgroundColor: theme.colorScheme.primary,
+                  child: Text(
+                    conv.fullName.isNotEmpty
+                        ? conv.fullName[0].toUpperCase()
+                        : 'U',
+                    style: const TextStyle(
+                        color: Colors.white, fontWeight: FontWeight.w700),
                   ),
                 ),
-                Consumer<ChatStore>(
-                  builder: (context, chatStore, child) {
-                    final isOnline = chatStore.isUserOnline(conv.userId);
-                    final isTyping = chatStore.isUserTyping(conv.userId);
-                    
-                    print('[ChatScreen] 📊 ConvItem REBUILD: user=${conv.userId} isTyping=$isTyping isOnline=$isOnline');
-                    
-                    // Show typing status first, then online/offline
-                    String statusText;
-                    Color statusColor;
-                    
-                    if (isTyping) {
-                      statusText = 'typing...';
-                      statusColor = Colors.green;
-                      print('[ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."');
-                    } else if (_targetShowActivityStatus) {
-                      statusText = isOnline ? 'Online' : 'Offline';
-                      statusColor = isOnline ? Colors.green : Colors.grey;
-                    } else {
-                      statusText = 'Active now';
-                      statusColor = Colors.green;
-                    }
-                    
-                    return Text(
-                      statusText,
-                      style: TextStyle(
-                        color: statusColor,
-                        fontSize: 12,
-                        fontStyle: isTyping ? FontStyle.italic : FontStyle.normal,
-                      ),
-                    );
-                  },
-                ),
-              ],
-            ),
-          ],
+              const SizedBox(width: 12),
+              Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    conv.fullName,
+                    style: TextStyle(
+                      color: theme.textTheme.bodyMedium?.color,
+                      fontWeight: FontWeight.w700,
+                    ),
+                  ),
+                  Consumer<ChatStore>(
+                    builder: (context, chatStore, child) {
+                      final isOnline = chatStore.isUserOnline(conv.userId);
+                      final isTyping = chatStore.isUserTyping(conv.userId);
+                      
+                      print('[ChatScreen] 📊 ConvItem REBUILD: user=${conv.userId} isTyping=$isTyping isOnline=$isOnline');
+                      
+                      // Show typing status first, then online/offline
+                      String statusText;
+                      Color statusColor;
+                      
+                      if (isTyping) {
+                        statusText = 'typing...';
+                        statusColor = Colors.green;
+                        print('[ChatScreen]    ✅ TYPING DETECTED - displaying "typing..."');
+                      } else if (_targetShowActivityStatus) {
+                        statusText = isOnline ? 'Online' : 'Offline';
+                        statusColor = isOnline ? Colors.green : Colors.grey;
+                      } else {
+                        statusText = 'Active now';
+                        statusColor = Colors.green;
+                      }
+                      
+                      return Text(
+                        statusText,
+                        style: TextStyle(
+                          color: statusColor,
+                          fontSize: 12,
+                          fontStyle: isTyping ? FontStyle.italic : FontStyle.normal,
+                        ),
+                      );
+                    },
+                  ),
+                ],
+              ),
+            ],
+          ),
         ),
         actions: [
           IconButton(

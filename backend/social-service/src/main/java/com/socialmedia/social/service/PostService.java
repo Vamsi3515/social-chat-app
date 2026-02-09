@@ -144,8 +144,6 @@ public class PostService {
 
     @Transactional(readOnly = true)
     public Page<PostResponse> getPublicPosts(Long userId, Pageable pageable) {
-        // ✅ FIXED: Use database-level filtering for PUBLIC posts only
-        // This prevents CLOSE_FRIENDS posts from leaking into public feeds
         Page<Post> posts = postRepository.findPublicPosts(pageable);
 
         return new PageImpl<>(
@@ -168,10 +166,15 @@ public class PostService {
         List<Long> closeFriendOfIds = closeFriendService.getUsersWhoHaveAsCloseFriend(userId);
         eligibleUserIdsForCloseFriends.addAll(closeFriendOfIds);
         
-        // Also get IDs of people the user follows (for potentially broader feed coverage)
+        // Get IDs of people the user follows (for PUBLIC post filtering)
         List<Long> followingIds = followerService.getFollowingIds(userId);
+        // ✅ FIXED: Include self in following list to show own PUBLIC posts
+        List<Long> publicPostEligibleUserIds = new ArrayList<>(followingIds);
+        publicPostEligibleUserIds.add(userId);
+        
         System.out.println("[FEED DEBUG] Users who have viewer as close friend: " + closeFriendOfIds);
         System.out.println("[FEED DEBUG] Following IDs: " + followingIds);
+        System.out.println("[FEED DEBUG] Public post eligible users: " + publicPostEligibleUserIds);
         
         // Get blocked users to exclude from feed
         List<Long> blockedUserIds = blockService.getBlockedUserIds(userId);
@@ -181,15 +184,20 @@ public class PostService {
         excludedUserIds.addAll(blockerUserIds);
         System.out.println("[FEED DEBUG] Excluded users (blocked): " + excludedUserIds);
         
-        // Filter eligible users to exclude blocked users
+        // Filter both eligible lists to exclude blocked users
         eligibleUserIdsForCloseFriends = eligibleUserIdsForCloseFriends.stream()
             .filter(id -> !excludedUserIds.contains(id))
             .collect(Collectors.toList());
+        publicPostEligibleUserIds = publicPostEligibleUserIds.stream()
+            .filter(id -> !excludedUserIds.contains(id))
+            .collect(Collectors.toList());
         System.out.println("[FEED DEBUG] Final eligible users for CLOSE_FRIENDS: " + eligibleUserIdsForCloseFriends);
+        System.out.println("[FEED DEBUG] Final eligible users for PUBLIC posts: " + publicPostEligibleUserIds);
         
         // ✅ FIXED: Fetch home feed posts
-        // Query returns: ALL PUBLIC posts + CLOSE_FRIENDS posts from eligible users
+        // Query returns: PUBLIC posts from FOLLOWED users + CLOSE_FRIENDS posts from eligible users
         Page<Post> posts = postRepository.findHomeFeedPosts(
+            publicPostEligibleUserIds,
             eligibleUserIdsForCloseFriends, 
             PostVisibility.PUBLIC, 
             PostVisibility.CLOSE_FRIENDS, 
