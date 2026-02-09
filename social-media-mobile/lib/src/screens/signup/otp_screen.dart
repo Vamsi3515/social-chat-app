@@ -3,8 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import '../../components/app_logo.dart';
 import '../../components/primary_button.dart';
 import '../../services/api_service.dart';
+import '../../services/call_signaling_service.dart';
 import '../../state/app_state_manager.dart';
 import '../../theme/colors.dart';
+import '../../services/firebase_messaging_service.dart';
 
 class OtpScreen extends ConsumerStatefulWidget {
   final String email;
@@ -118,6 +120,14 @@ class _OtpScreenState extends ConsumerState<OtpScreen>
               content: Text('Account created and verified successfully!'),
             ),
           );
+
+          // ✅ Force FCM token sync for new user (Fix for call reception)
+          try {
+            await FirebaseMessagingService.syncTokenAfterLogin();
+            await CallSignalingService().refreshUserSession(); // ✅ Update cached user ID
+          } catch (e) {
+            print('[OTP] ⚠️ Token sync failed (non-critical): $e');
+          }
 
           // Navigate to authenticated state and home page
           if (mounted) {

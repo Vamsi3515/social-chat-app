@@ -11,6 +11,7 @@ import '../../services/post_service.dart';
 import '../../state/app_state_manager.dart';
 import '../../state/chat_store.dart';
 import '../forgot_password/forgot_password_screen.dart';
+import '../../services/firebase_messaging_service.dart';
 
 class LoginScreen extends ConsumerStatefulWidget {
   const LoginScreen({super.key});
@@ -96,15 +97,23 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         print('[LOGIN] ⚠️ WebSocket connection failed: $e');
       }
 
-      // Re-initialize CallSignalingService to ensure handler is registered with new WebSocket connection
+      // Re-initialize CallSignalingService to ensure handler is registering with new WebSocket connection
       try {
         print('[LOGIN] 🔄 Re-initializing CallSignalingService');
         // Access the singleton instance which will register handler with current WebSocket
         // ignore: unused_local_variable
         final cs = CallSignalingService();
+        await cs.refreshUserSession(); // ✅ Ensure we have the correct user ID
         print('[LOGIN] ✅ CallSignalingService ready for incoming calls');
       } catch (e) {
         print('[LOGIN] ⚠️ CallSignalingService init failed: $e');
+      }
+
+      // ✅ Force FCM token sync for new user
+      try {
+        await FirebaseMessagingService.syncTokenAfterLogin();
+      } catch (e) {
+        print('[LOGIN] ⚠️ Token sync failed (non-critical): $e');
       }
 
       snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));

@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+import 'dart:async';
 import '../../services/call_signaling_service.dart';
 import '../../state/call_state_manager.dart';
 import '../../screens/call_screen.dart';
@@ -28,6 +29,9 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   bool _isAccepting = false; // Prevent multiple Accept clicks
   bool _isRejecting = false; // Prevent multiple Reject clicks
 
+  Timer? _pickupTimeout;
+  StreamSubscription? _cancelSub;
+
   @override
   void initState() {
     super.initState();
@@ -43,6 +47,73 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
     }).catchError((_) {});
 
     _loadCallerProfile();
+    _listenForCancel();
+    
+    // ✅ Start 30s timeout for incoming call (auto-decline if missed)
+    print('[IncomingCallScreen] ⏱️ Starting 30s pickup timeout');
+    _pickupTimeout = Timer(const Duration(seconds: 30), _handlePickupTimeout);
+  }
+
+  void _listenForCancel() {
+    // Listen for sender cancelling the call
+    _cancelSub = CallSignalingService().onReject.listen((payload) {
+       // 'Reject' from other side means Cancel if we are in Incoming state
+       print('[IncomingCallScreen] 📵 Received REJECT/CANCEL signal from sender');
+       _pickupTimeout?.cancel();
+       if (mounted) {
+         CallStateManager().reset();
+       }
+    });
+  }
+
+  void _handlePickupTimeout() async {
+    if (!mounted || _isRejecting || _isAccepting) return;
+    print('[IncomingCallScreen] ⏰ Incoming call TIMED OUT after 30s');
+    
+    _isRejecting = true; // Prevent user interaction
+    FlutterRingtonePlayer().stop();
+    await CallNotificationPlatform.stopCallNotification();
+
+    final fromUserId = widget.payload['fromUserId'] as int? ?? 0;
+    final channel = widget.payload['channelName'] as String? ?? '';
+    final myId = _myUserId != 0 ? _myUserId : await ApiService.getUserId();
+
+    // Send Reject (Missed) signal
+    try {
+        print('[IncomingCallScreen] ⏰ Sending TIMEOUT (Reject) signal...');
+        CallSignalingService().sendCallReject(
+            fromUserId: myId ?? 0,
+            toUserId: fromUserId,
+            channelName: channel
+        );
+        
+        // Update history to Missed/Rejected
+        // (Similar to decline logic, but maybe status 'missed' if supported)
+        _updateCallHistoryStatus(fromUserId, myId, channel, 'missed');
+        
+    } catch (e) {
+        print('[IncomingCallScreen] ⚠️ Failed to handle timeout: $e');
+    }
+    
+    if (mounted) {
+      CallStateManager().reset();
+    }
+  }
+  
+  Future<void> _updateCallHistoryStatus(int fromUserId, int? myId, String channel, String status) async {
+       try {
+          final calls = await CallApi.fetchCallHistory();
+          CallHistory? targetCall;
+          for (final call in calls) {
+            if (call.status == CallStatus.initiated) {
+              targetCall = call;
+              break;
+            }
+          }
+          if (targetCall != null) {
+              await CallApi.updateCallStatus(targetCall.id, status, duration: 0);
+          }
+       } catch (_) {}
   }
 
   Future<void> _loadCallerProfile() async {
@@ -77,6 +148,8 @@ class _IncomingCallScreenState extends State<IncomingCallScreen>
   @override
   void dispose() {
     _rippleController.dispose();
+    _pickupTimeout?.cancel(); // ✅ Cancel timeout
+    _cancelSub?.cancel();
     // FlutterRingtonePlayer().stop();
     super.dispose();
   }

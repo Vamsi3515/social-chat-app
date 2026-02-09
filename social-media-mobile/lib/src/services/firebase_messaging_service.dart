@@ -60,6 +60,23 @@ class FirebaseMessagingService {
     print('[FCM] 🗣️ Context Active Chat set to: $_currentActiveChatId');
   }
 
+  /// Force sync FCM token after login (Critical for switching accounts)
+  static Future<void> syncTokenAfterLogin() async {
+    print('[FCM] 🔄 Force syncing FCM token after login...');
+    try {
+      final token = await _firebaseMessaging.getToken();
+      if (token != null && token.isNotEmpty) {
+        print('[FCM] 🔑 Found token, sending to backend for current user...');
+        await ApiService.saveFCMToken(token);
+        print('[FCM] ✅ FCM token synced for new user');
+      } else {
+        print('[FCM] ❌ No token found to sync');
+      }
+    } catch (e) {
+      print('[FCM] ❌ Error syncing token after login: $e');
+    }
+  }
+
   /// Initialize Firebase and FCM
   static Future<void> initializeFirebase() async {
     print('[FCM] 🚀🚀🚀 initializeFirebase() CALLED 🚀🚀🚀');
