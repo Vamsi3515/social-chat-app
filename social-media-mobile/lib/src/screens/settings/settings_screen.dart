@@ -10,6 +10,7 @@ import '../../state/app_state_manager.dart';
 import '../../state/chat_store.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_settings_screen.dart';
+import '../../services/call_signaling_service.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -58,6 +59,7 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         print('[LOGOUT] 🔴 Step 3: Clearing local state...');
         ref.read(postProvider.notifier).clearPosts();
         provider.Provider.of<ChatStore>(context, listen: false).clear();
+        CallSignalingService().clearSession(); // ✅ Clear cached user ID for calls
         print('[LOGOUT] ✅ Local state cleared - ChatStore offline');
         
         // ✅ Step 4: Logout from API

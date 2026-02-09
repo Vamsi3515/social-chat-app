@@ -103,6 +103,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         // Access the singleton instance which will register handler with current WebSocket
         // ignore: unused_local_variable
         final cs = CallSignalingService();
+        await cs.refreshUserSession(); // ✅ Ensure we have the correct user ID
         print('[LOGIN] ✅ CallSignalingService ready for incoming calls');
       } catch (e) {
         print('[LOGIN] ⚠️ CallSignalingService init failed: $e');

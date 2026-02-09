@@ -272,6 +272,20 @@ class CallSignalingService {
     }
   }
 
+  // ✅ NEW: Public method to force refresh the cached user ID (called on Login)
+  Future<void> refreshUserSession() async {
+    print('[CallSignalingService] 🔄 Refreshing user session...');
+    _cachedUserId = null; // Clear first to ensure we don't stick with old ID if fetch fails
+    await _initializeUserId();
+    print('[CallSignalingService] ✅ Session refreshed. New userId: $_cachedUserId');
+  }
+
+  // ✅ NEW: Public method to clear session (called on Logout)
+  void clearSession() {
+    print('[CallSignalingService] 🧹 Clearing user session');
+    _cachedUserId = null;
+  }
+
   void sendCallInvite(
       {required int fromUserId,
       required int toUserId,
