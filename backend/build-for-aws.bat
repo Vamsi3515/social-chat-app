@@ -1,6 +1,10 @@
 @echo off
 REM Build all services for AWS deployment
 
+REM Force Java 17 (project requires Java 17)
+set "JAVA_HOME=C:\Program Files\Java\jdk-17"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+
 echo Building all services...
 cd /d "%~dp0"
 call mvn clean package -DskipTests

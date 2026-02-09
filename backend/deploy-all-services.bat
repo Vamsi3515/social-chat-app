@@ -12,6 +12,10 @@ set EC2_IP=98.92.24.110
 set PRIVATE_IP=172.31.74.81
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 
+REM Force Java 17 (project requires Java 17)
+set "JAVA_HOME=C:\Program Files\Java\jdk-17"
+set "PATH=%JAVA_HOME%\bin;%PATH%"
+
 REM Step 1: Build all services
 echo Step 1: Building all services...
 echo =========================================

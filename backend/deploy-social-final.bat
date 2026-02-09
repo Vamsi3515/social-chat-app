@@ -16,7 +16,7 @@ if not exist "social-service\target\social-service-1.0.0.jar" (
     echo ERROR: JAR file not found!
     echo Building the project...
     set "JAVA_HOME=C:\Program Files\Java\jdk-17"
-    set "PATH=%%JAVA_HOME%%\bin;%%PATH%%"
+    set "PATH=%JAVA_HOME%\bin;%PATH%"
     call mvn clean package -pl social-service -am -DskipTests
     if errorlevel 1 (
         echo Build failed!
