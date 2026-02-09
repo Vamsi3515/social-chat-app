@@ -96,7 +96,7 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         print('[LOGIN] ⚠️ WebSocket connection failed: $e');
       }
 
-      // Re-initialize CallSignalingService to ensure handler is registered with new WebSocket connection
+      // Re-initialize CallSignalingService to ensure handler is registering with new WebSocket connection
       try {
         print('[LOGIN] 🔄 Re-initializing CallSignalingService');
         // Access the singleton instance which will register handler with current WebSocket
@@ -105,6 +105,13 @@ class _LoginScreenState extends ConsumerState<LoginScreen> with SingleTickerProv
         print('[LOGIN] ✅ CallSignalingService ready for incoming calls');
       } catch (e) {
         print('[LOGIN] ⚠️ CallSignalingService init failed: $e');
+      }
+
+      // ✅ Force FCM token sync for new user
+      try {
+        await FirebaseMessagingService.syncTokenAfterLogin();
+      } catch (e) {
+        print('[LOGIN] ⚠️ Token sync failed (non-critical): $e');
       }
 
       snack.showSnackBar(const SnackBar(content: Text('Logged in successfully')));
