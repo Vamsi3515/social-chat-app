@@ -371,7 +371,7 @@ class CallSignalingService {
     // This ensures the rejection reaches the server even if WS is connecting
     print('[CallSignalingService] 📤 calling CallApi.rejectCallSignal (HTTP)');
     try {
-      await CallApi.rejectCallSignal(fromUserId, channelName);
+      await CallApi.rejectCallSignal(toUserId, channelName);
     } catch (e) {
       print('[CallSignalingService] ⚠️ REST reject failed: $e');
     }
