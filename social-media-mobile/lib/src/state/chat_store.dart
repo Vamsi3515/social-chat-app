@@ -121,6 +121,7 @@ class ChatStore extends ChangeNotifier {
   }
 
   MessageStatus _resolveStatus(Message m) {
+    if (m.status == MessageStatus.uploading) return MessageStatus.uploading;
     if (m.readAt != null) return MessageStatus.read;
     if (m.id != 0) return MessageStatus.sent;
     return MessageStatus.sending;

@@ -6,6 +6,7 @@ import '../models/message.dart';
 /// ✓  = SENT (single gray tick - message sent to server)
 /// ✓✓ = READ (double gray ticks - message read by recipient)
 /// ⏱  = SENDING (clock icon - message being sent)
+/// 🔼 = UPLOADING (spinner - media uploading)
 /// 
 /// Note: No blue ticks. Read receipts show as double gray ticks only.
 class MessageStatusIndicator extends StatelessWidget {
@@ -20,7 +21,7 @@ class MessageStatusIndicator extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final finalColor = color ?? Colors.grey[600];
+    final finalColor = color ?? Colors.grey[600]!;
 
     // Return appropriate icon based on message status
     switch (message.status) {
@@ -57,6 +58,20 @@ class MessageStatusIndicator extends StatelessWidget {
             ),
           ),
         );
+
+      case MessageStatus.uploading:
+        // 🔼 Spinner for uploading
+        return Padding(
+          padding: const EdgeInsets.only(left: 4.0),
+          child: SizedBox(
+            width: 10,
+            height: 10,
+            child: CircularProgressIndicator(
+              strokeWidth: 1.5,
+              valueColor: AlwaysStoppedAnimation<Color>(finalColor),
+            ),
+          ),
+        );
     }
   }
 }
@@ -70,6 +85,8 @@ String getMessageStatusText(MessageStatus status) {
       return 'Sent';
     case MessageStatus.read:
       return 'Read';
+    case MessageStatus.uploading:
+      return 'Uploading...';
   }
 }
 
@@ -94,5 +111,15 @@ Widget getMessageStatusIcon(MessageStatus status, {Color? color}) {
     case MessageStatus.read:
       // Double gray ticks for read (not blue)
       return Icon(Icons.done_all, size: 14, color: finalColor);
+
+    case MessageStatus.uploading:
+      return SizedBox(
+        width: 14,
+        height: 14,
+        child: CircularProgressIndicator(
+          strokeWidth: 2,
+          valueColor: AlwaysStoppedAnimation<Color>(finalColor ?? Colors.grey),
+        ),
+      );
   }
 }

@@ -196,6 +196,8 @@ class SQLitePersistenceHelper {
         return 'SENT';
       case MessageStatus.read:
         return 'READ';
+      case MessageStatus.uploading:
+        return 'UPLOADING';
     }
   }
 

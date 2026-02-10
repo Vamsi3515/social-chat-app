@@ -3,7 +3,8 @@ import '../utils/time_utils.dart';
 enum MessageStatus { 
   sending,    // ⏱ Pending (not yet sent)
   sent,       // ✓ Single tick - Sent to server
-  read        // ✓✓ Double ticks - Read by recipient (when chat window is open)
+  read,       // ✓✓ Double ticks - Read by recipient (when chat window is open)
+  uploading   // 🔼 Uploading media
 }
 
 class Message {
@@ -86,6 +87,9 @@ class Message {
       } else if (statusField == 'read') {
         status = MessageStatus.read;
         print('[MESSAGE] 📖 Status: READ (from backend)');
+      } else if (statusField == 'uploading') {
+        status = MessageStatus.uploading;
+        print('[MESSAGE] 🔼 Status: UPLOADING (local)');
       } else {
         status = MessageStatus.sent;
         print('[MESSAGE] ✅ Status: SENT (from backend status=$statusField)');

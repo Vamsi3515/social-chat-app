@@ -506,18 +506,22 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                   final xfile = await picker.pickImage(
                       source: ImageSource.gallery, imageQuality: 95);
                   if (xfile == null) return;
+                  
+                  // Go to editor
                   final bytes = await xfile.readAsBytes();
                   final edited = await Navigator.push<Uint8List>(
                       context,
                       MaterialPageRoute(
                           builder: (_) => ChatImageEditor(imageBytes: bytes)));
+                  
                   final Uint8List toUpload = edited ?? bytes;
                   final tempDir = await getTemporaryDirectory();
                   final f = File(
                       '${tempDir.path}/chat_img_${DateTime.now().millisecondsSinceEpoch}.jpg');
                   await f.writeAsBytes(toUpload);
-                  final url = await ApiService.uploadMedia(f.path);
-                  await _sendMediaMessage(url, label: 'photo');
+
+                  // Perform optimistic send + upload
+                  await _sendMediaMessage(f.path, label: 'photo', isLocalFile: true);
                 },
               ),
               ListTile(
@@ -529,11 +533,11 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
                   final xfile =
                       await picker.pickVideo(source: ImageSource.gallery);
                   if (xfile == null) return;
-                  final url = await ApiService.uploadMedia(xfile.path);
-                  await _sendMediaMessage(url, label: 'video');
+                  
+                  // Perform optimistic send + upload
+                  await _sendMediaMessage(xfile.path, label: 'video', isLocalFile: true);
                 },
               ),
-              // Audio attach removed due to file_picker Android compatibility issues.
             ],
           ),
         );
@@ -541,8 +545,8 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
     );
   }
 
-  Future<void> _sendMediaMessage(String mediaUrl,
-      {required String label}) async {
+  Future<void> _sendMediaMessage(String mediaPath,
+      {required String label, bool isLocalFile = false}) async {
     if (!_canSendMessages) {
       ScaffoldMessenger.of(context).showSnackBar(
         const SnackBar(
@@ -550,12 +554,62 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
       );
       return;
     }
+
     try {
-      await _webSocketService.sendMessage(
-        widget.conversation.userId,
-        label,
-        mediaUrl: mediaUrl,
-      );
+      String? finalUrl = mediaPath;
+      String clientMessageId = '${_currentUserId}_${DateTime.now().millisecondsSinceEpoch}_${Random().nextInt(999999)}';
+
+      if (isLocalFile) {
+        // 1. Create optimistic uploading message
+        final optimisticMsg = Message(
+          id: 0,
+          clientMessageId: clientMessageId,
+          senderId: _currentUserId,
+          senderName: _currentUserName,
+          senderProfilePic: _currentUserProfilePic,
+          recipientId: widget.conversation.userId,
+          content: label, // 'photo' or 'video'
+          mediaUrl: mediaPath, // Local path
+          status: MessageStatus.uploading,
+          createdAt: DateTime.now(),
+          isRead: false,
+        );
+
+        // 2. Add to store immediately for UI update
+        final chatStore = Provider.of<ChatStore>(context, listen: false);
+        chatStore.addIncomingMessage(optimisticMsg, _currentUserId);
+        _scrollToBottom();
+
+        try {
+          // 3. Upload the file
+          finalUrl = await ApiService.uploadMedia(mediaPath);
+          
+          // 4. Send real message (this updates optimistic message to 'sending' and sets remote URL)
+          // We must use the SAME clientMessageId so reconciliation works
+          _webSocketService.sendChatMessage(
+            widget.conversation.userId,
+            label,
+            mediaUrl: finalUrl,
+            clientMessageId: clientMessageId,
+          );
+        } catch (e) {
+            // Upload failure
+            print('[ChatDetailScreen] Upload failed: $e');
+            ScaffoldMessenger.of(context).showSnackBar(
+                SnackBar(content: Text('Upload failed: $e'))
+            );
+            // Remove optimistic message on failure
+            chatStore.removeMessage(widget.conversation.userId, clientMessageId);
+            return;
+        }
+      } else {
+        // Fallback for non-local files (shouldn't happen with this flow)
+        await _webSocketService.sendMessage(
+          widget.conversation.userId,
+          label,
+          mediaUrl: mediaPath,
+        );
+      }
       _scrollToBottom();
     } catch (e) {
       ScaffoldMessenger.of(context)
@@ -945,18 +999,24 @@ class _ChatDetailScreenState extends State<ChatDetailScreen> with WidgetsBinding
 extension _MediaWidgets on _ChatDetailScreenState {
   Widget _buildMediaBubble(Message msg, bool isMine, ThemeData theme) {
     final url = msg.mediaUrl!;
+    final isUploading = msg.status == MessageStatus.uploading;
+    final isLocal = !url.startsWith('http');
+
+    Widget childWidget;
+
     if (_isImageUrl(url)) {
-      // If the message content encodes a forwarded post token, open the post detail instead of image viewer
-      final content = msg.content ?? '';
+      // Check for forwarded post token
+      final content = msg.content;
       final forwardedPrefix = 'FORWARDED_POST:';
       if (content.startsWith(forwardedPrefix)) {
         try {
           final parts = content.split('|');
-          final token = parts.first; // e.g. FORWARDED_POST:123
+          final token = parts.first; 
           final idStr = token.substring(forwardedPrefix.length);
           final postId = int.tryParse(idStr);
           if (postId != null) {
-            return GestureDetector(
+            // Forwarded post logic - fetch post (network only mostly)
+            childWidget = GestureDetector(
               onTap: () async {
                 try {
                   final post = await ApiService.getPost(postId);
@@ -966,12 +1026,11 @@ extension _MediaWidgets on _ChatDetailScreenState {
                       MaterialPageRoute(
                           builder: (_) => PostDetailScreen(post: post)));
                 } catch (e) {
-                  // Fallback to image viewer if post load fails
+                  // Fallback
                   Navigator.push(
                       context,
                       MaterialPageRoute(
-                          builder: (_) =>
-                              FullscreenImageViewer(imageUrl: url)));
+                          builder: (_) => FullscreenImageViewer(imageUrl: url)));
                 }
               },
               child: ClipRRect(
@@ -984,30 +1043,57 @@ extension _MediaWidgets on _ChatDetailScreenState {
                 ),
               ),
             );
+          } else {
+             // Fallback
+             childWidget = const SizedBox(); 
           }
         } catch (_) {
-          // ignore parse errors and fall back to image viewer
+          childWidget = const SizedBox();
         }
-      }
-
-      return GestureDetector(
-        onTap: () => Navigator.push(
-            context,
-            MaterialPageRoute(
-                builder: (_) => FullscreenImageViewer(imageUrl: url))),
-        child: ClipRRect(
-          borderRadius: BorderRadius.circular(8),
-          child: Image.network(
+      } else {
+        // Standard Image
+        Widget imageDisplay;
+        if (isLocal) {
+          imageDisplay = Image.file(
+            File(url),
+            width: 200,
+            height: 200,
+            fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) {
+               return Container(
+                 width: 200, height: 200,
+                 color: Colors.grey[300],
+                 child: const Icon(Icons.broken_image, color: Colors.grey),
+               );
+            },
+          );
+        } else {
+          imageDisplay = Image.network(
             url,
             width: 200,
             height: 200,
             fit: BoxFit.cover,
+            errorBuilder: (context, error, stackTrace) => Container(
+                 width: 200, height: 200,
+                 color: Colors.grey[300],
+                 child: const Icon(Icons.broken_image, color: Colors.grey),
+            ),
+          );
+        }
+
+        childWidget = GestureDetector(
+          onTap: () => Navigator.push(
+              context,
+              MaterialPageRoute(
+                  builder: (_) => FullscreenImageViewer(imageUrl: url))),
+          child: ClipRRect(
+            borderRadius: BorderRadius.circular(8),
+            child: imageDisplay,
           ),
-        ),
-      );
-    }
-    if (_isVideoUrl(url)) {
-      return FutureBuilder<Uint8List?>(
+        );
+      }
+    } else if (_isVideoUrl(url)) {
+      childWidget = FutureBuilder<Uint8List?>(
         future: VideoThumbnail.thumbnailData(
           video: url,
           imageFormat: ImageFormat.PNG,
@@ -1069,15 +1155,40 @@ extension _MediaWidgets on _ChatDetailScreenState {
           );
         },
       );
+    } else {
+      childWidget = Row(
+        mainAxisSize: MainAxisSize.min,
+        children: const [
+          Icon(Icons.audiotrack, color: Colors.green),
+          SizedBox(width: 6),
+          Text('Audio attachment'),
+        ],
+      );
     }
-    return Row(
-      mainAxisSize: MainAxisSize.min,
-      children: const [
-        Icon(Icons.audiotrack, color: Colors.green),
-        SizedBox(width: 6),
-        Text('Audio attachment'),
-      ],
-    );
+
+    if (isUploading) {
+      return Stack(
+        alignment: Alignment.center,
+        children: [
+          Opacity(opacity: 0.6, child: childWidget),
+          Container(
+            width: 200,
+            height: _isVideoUrl(url) ? 140 : 200, 
+            decoration: BoxDecoration(
+              color: Colors.black45,
+              borderRadius: BorderRadius.circular(8),
+            ),
+            child: const Center(
+              child: CircularProgressIndicator(
+                valueColor: AlwaysStoppedAnimation<Color>(Colors.white),
+              ),
+            ),
+          ),
+        ],
+      );
+    }
+
+    return childWidget;
   }
 
   void _startCall(int toUserId, bool isVideo) {
@@ -1150,6 +1261,16 @@ extension _MediaWidgets on _ChatDetailScreenState {
           key: ValueKey('sending'),
           size: 14,
           color: Colors.white70,
+        );
+        break;
+      case MessageStatus.uploading:
+        child = SizedBox(
+          width: 10,
+          height: 10,
+          child: CircularProgressIndicator(
+            strokeWidth: 1.5,
+            valueColor: AlwaysStoppedAnimation<Color>(Colors.white70),
+          ),
         );
         break;
       case MessageStatus.read:
