@@ -25,7 +25,7 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
     super.initState();
     _controller = AnimationController(
       vsync: this,
-      duration: AnimationDurations.fadeIn,
+      duration: const Duration(milliseconds: 600), // Faster fade-in
     );
     _fade = CurvedAnimation(parent: _controller, curve: Curves.easeIn);
     _controller.forward();
@@ -57,8 +57,8 @@ class _SplashScreenState extends ConsumerState<SplashScreen>
         }
       }
       
-      // Keep a short splash pause to show the logo, then navigate and replace.
-      await Future.delayed(const Duration(milliseconds: 900));
+      // Short delay to show logo while background init runs
+      await Future.delayed(const Duration(milliseconds: 1200));
       if (!mounted) return;
       
       // Use AppStateManager instead of GoRouter

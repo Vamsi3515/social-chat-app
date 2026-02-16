@@ -53,187 +53,156 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
   }
 }
 
-Future<void> main() async {
-  WidgetsFlutterBinding.ensureInitialized();
-  print('\n\n===== [MAIN] ===== APP STARTING =====');
+/// Background initialization service - runs after UI is shown
+Future<void> _initializeAppInBackground(ChatStore chatStore) async {
+  print('\n\n===== [BACKGROUND_INIT] ===== Starting background initialization =====');
 
   // ✅ Initialize Firebase and FCM
   try {
     await FirebaseMessagingService.initializeFirebase();
-    print('[MAIN] ✅ Firebase Messaging initialized - Push notifications enabled');
+    print('[BACKGROUND_INIT] ✅ Firebase Messaging initialized');
   } catch (e) {
-    print('[MAIN] ❌ Firebase Messaging initialization failed: $e');
-    print('[MAIN] ⚠️ App will continue without push notifications');
+    print('[BACKGROUND_INIT] ❌ Firebase init failed: $e');
   }
 
-  // ✅ NEW: Initialize connectivity monitoring
+  // ✅ Initialize connectivity monitoring
   try {
     final connectivityService = ConnectivityService();
     await connectivityService.initialize();
-    print('[MAIN] ✅ ConnectivityService initialized - real-time network monitoring active');
+    print('[BACKGROUND_INIT] ✅ ConnectivityService initialized');
   } catch (e) {
-    print('[MAIN] ⚠️ ConnectivityService init error: $e');
+    print('[BACKGROUND_INIT] ⚠️ ConnectivityService error: $e');
   }
 
-  // Register app lifecycle observer for presence updates (PHASE 3 - NEW)
-  WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
-  print('[MAIN] ✅ App lifecycle observer registered for presence updates');
+  // Attempt to initialize WebSocket if there is an existing session
+  try {
+    print('[BACKGROUND_INIT] 🔄 Checking for existing session...');
+    final token = await ApiService.getToken();
+    final userId = await ApiService.getUserId();
+    
+    if (token != null && userId != null && userId > 0) {
+      print('[BACKGROUND_INIT] 🔐 Validating stored session...');
+      final isValidSession = await ApiService.validateStoredSession();
+      
+      if (!isValidSession) {
+        print('[BACKGROUND_INIT] ❌ Session validation FAILED');
+      } else {
+        try {
+          print('[BACKGROUND_INIT] 🟡 Connecting WebSocket for user=$userId...');
+          final wsService = ChatWebSocketService();
+          await wsService.connect(token, userId);
+          print('[BACKGROUND_INIT] ✅ WebSocket CONNECTED');
+          
+          chatStore.setUserOnline(userId, true);
+          
+          // Initialize SQLite persistence
+          try {
+            print('[BACKGROUND_INIT] 🗄️  Initializing SQLite...');
+            final dbHelper = DatabaseHelper();
+            await dbHelper.database;
+            
+            chatStore.setCurrentUserId(userId);
+            
+            final persistenceHelper = SQLitePersistenceHelper();
+            persistenceHelper.attachToChatService(
+              wsService.messageStream,
+              wsService.readReceiptStream,
+            );
+            
+            print('[BACKGROUND_INIT] 📂 Loading chat data from SQLite...');
+            final loaderService = SQLiteLoaderService();
+            await loaderService.loadChatDataFromSQLite(chatStore, userId);
+            print('[BACKGROUND_INIT] ✅ Chat data loaded (${chatStore.allConversations.length} conversations)');
+            
+            print('[BACKGROUND_INIT] 📋 Initializing message queue...');
+            final messageQueueService = MessageQueueService();
+            final connectivityService = ConnectivityService();
+            await messageQueueService.initialize(wsService, connectivityService);
+            print('[BACKGROUND_INIT] ✅ Message queue initialized');
+          } catch (e) {
+            print('[BACKGROUND_INIT] ⚠️ SQLite error: $e');
+          }
+          
+          try {
+            NotificationService().initialize();
+            print('[BACKGROUND_INIT] ✅ NotificationService initialized');
+          } catch (e) {
+            print('[BACKGROUND_INIT] ⚠️ NotificationService error: $e');
+          }
+        } catch (e) {
+          print('[BACKGROUND_INIT] ❌ WebSocket connection failed: $e');
+        }
+      }
+    } else {
+      print('[BACKGROUND_INIT] ⚠️ No existing session');
+    }
+  } catch (e) {
+    print('[BACKGROUND_INIT] ❌ Error: $e');
+  }
 
-  // Initialize CallOverlayManager to listen for call state changes
-  CallOverlayManager();
-  print('[MAIN] ✅ CallOverlayManager initialized');
+  print('[BACKGROUND_INIT] ===== Background initialization complete =====\n');
+}
+
+Future<void> main() async {
+  // ⚡ MINIMAL INITIALIZATION - Show UI immediately!
+  WidgetsFlutterBinding.ensureInitialized();
+  print('\n\n===== [MAIN] ===== APP STARTING (Fast Mode) =====');
+
+  // Only initialize critical services that must run before UI
+  try {
+    WidgetsBinding.instance.addObserver(_AppLifecycleObserver());
+    print('[MAIN] ✅ Lifecycle observer registered');
+  } catch (e) {
+    print('[MAIN] ⚠️ Lifecycle observer error: $e');
+  }
+
+  try {
+    CallOverlayManager();
+    print('[MAIN] ✅ CallOverlayManager initialized');
+  } catch (e) {
+    print('[MAIN] ⚠️ CallOverlayManager error: $e');
+  }
 
   // Create global ChatStore instance
   final chatStore = ChatStore();
   print('[MAIN] ✅ ChatStore created');
 
-  // Inject ChatStore into WebSocket service so it can update state
   try {
     ChatWebSocketService().setChatStore(chatStore);
-    print('[MAIN] ✅ ChatStore injected into WebSocketService');
+    print('[MAIN] ✅ ChatStore injected');
   } catch (e) {
-    print('[MAIN] ❌ Failed to inject ChatStore: $e');
+    print('[MAIN] ❌ ChatStore injection failed: $e');
   }
 
-  // ALWAYS initialize CallSignalingService early so notification handler is registered
-  // This ensures that when WebSocket connects (on login or app start), the handler is ready
   try {
-    print('[MAIN] 🔄 Initializing CallSignalingService (ALWAYS, even if no session)...');
     // ignore: unused_local_variable
     final cs = CallSignalingService();
-    print('[MAIN] ✅✅✅ CallSignalingService INITIALIZED - notification handler is READY ✅✅✅');
-  } catch (e, st) {
-    print('[MAIN] ❌❌❌ CRITICAL: CallSignalingService init FAILED: $e');
-    print('[MAIN] ❌ Stack trace: $st');
-  }
-
-  // Initialize native method channel handlers for Answer/Decline buttons
-  try {
-    print('[MAIN] 🔄 Initializing native method handlers...');
-    CallNotificationPlatform.initializeMethodHandlers();
-    CallNotificationPlatform.signalFlutterReady(); // Signal native that we are ready
-    print('[MAIN] ✅ Native method handlers initialized - Answer/Decline buttons ready');
+    print('[MAIN] ✅ CallSignalingService initialized');
   } catch (e) {
-    print('[MAIN] ⚠️ Could not initialize native method handlers: $e');
+    print('[MAIN] ❌ CallSignalingService failed: $e');
   }
 
-  // Reset any orphaned call state from previous incomplete calls (safety measure)
+  try {
+    CallNotificationPlatform.initializeMethodHandlers();
+    CallNotificationPlatform.signalFlutterReady();
+    print('[MAIN] ✅ Native method handlers initialized');
+  } catch (e) {
+    print('[MAIN] ⚠️ Native handlers error: $e');
+  }
+
   try {
     final cm = CallStateManager();
     if (cm.currentState != CallState.idle) {
-      print('[MAIN] ⚠️ WARNING: CallStateManager in state=${cm.currentState} on app startup');
-      print('[MAIN] 🔄 Resetting orphaned call state to idle...');
+      print('[MAIN] ⚠️ Resetting orphaned call state...');
       cm.reset();
-      print('[MAIN] ✅ CallStateManager reset to idle');
     }
   } catch (e) {
-    print('[MAIN] ⚠️ Could not reset CallStateManager: $e');
+    print('[MAIN] ⚠️ CallStateManager error: $e');
   }
 
-  // Attempt to initialize the global WebSocket connection if there is an existing session.
-  try {
-    print('[MAIN] 🔄 Checking for existing session...');
-    final token = await ApiService.getToken();
-    final userId = await ApiService.getUserId();
-    print('[MAIN] 🔄 token=${token?.substring(0, 20) ?? "null"}... userId=$userId');
-    
-    if (token != null && userId != null && userId > 0) {
-      // ✅ NEW: Validate stored session to prevent loading friend's credentials after hot restart
-      print('[MAIN] 🔐 Validating stored session credentials...');
-      final isValidSession = await ApiService.validateStoredSession();
-      
-      if (!isValidSession) {
-        print('[MAIN] ❌ Session validation FAILED - stored credentials are invalid or stale');
-        print('[MAIN] 🔴 User will be redirected to login screen');
-      } else {
-        // Ensure a single websocket connection is established before continuing
-        try {
-          print('[MAIN] 🟡 STARTING WebSocket connect for user=$userId...');
-          final wsService = ChatWebSocketService();
-          await wsService.connect(token, userId);
-          print('[MAIN] ✅ WebSocket CONNECTED SUCCESSFULLY');
-          print('[MAIN]    ├─ _notifyPresenceUpdate(true) already sent during connect');
-          print('[MAIN]    ├─ _requestInitialPresence() scheduled for 500ms');
-          print('[MAIN]    └─ Subscribe to presence updates active');
-          
-          // ✅ Step 1: Update local ChatStore online status immediately so UI shows right away
-          print('[MAIN] 📡 Updating local ChatStore - marking yourself as ONLINE...');
-          chatStore.setUserOnline(userId, true);
-          print('[MAIN] ✅ Your online status is now visible in the app (locally)');
-          print('[MAIN]    └─ Other users\' statuses will appear within 500ms');
-          
-          // Initialize SQLite persistence (write-behind cache for messages/conversations)
-          try {
-            print('[MAIN] 🗄️  Initializing SQLite persistence layer...');
-            final dbHelper = DatabaseHelper();
-            final db = await dbHelper.database;
-            print('[MAIN] ✅ SQLite database initialized');
-            
-            // ✅ CRITICAL: Set currentUserId in ChatStore BEFORE loading SQLite
-            // This is needed for badge counting logic
-            chatStore.setCurrentUserId(userId);
-            print('[MAIN] ✅ ChatStore currentUserId set to $userId');
-            
-            // Attach persistence helper to listen to message streams
-            final persistenceHelper = SQLitePersistenceHelper();
-            final chatService = ChatWebSocketService();
-            persistenceHelper.attachToChatService(
-              chatService.messageStream,
-              chatService.readReceiptStream,
-            );
-            print('[MAIN] ✅ SQLite persistence attached to realtime streams');
-            
-            // ✅ Load chat data from local SQLite
-            // SQLite data persists across logout, so chat history is always available
-            print('[MAIN] 📂 Loading chat data from local SQLite...');
-            final loaderService = SQLiteLoaderService();
-            await loaderService.loadChatDataFromSQLite(chatStore, userId);
-            print('[MAIN] ✅ Chat data loaded from SQLite (${chatStore.allConversations.length} conversations)');
-            
-            // ✅ Notify UI after loading
-            chatStore.notifyListeners();
-            
-            // ✅ NEW: Initialize message queue for pending messages
-            print('[MAIN] 📋 Initializing message queue service for auto-retry...');
-            final messageQueueService = MessageQueueService();
-            final connectivityService = ConnectivityService();
-            final wsService = ChatWebSocketService();
-            await messageQueueService.initialize(wsService, connectivityService);
-            print('[MAIN] ✅ Message queue service initialized - pending messages will auto-retry on reconnect');
-          } catch (e) {
-            print('[MAIN] ⚠️ SQLite initialization error (non-blocking): $e');
-          }
-          
-          // Initialize notification service to listen to real-time notifications
-          try {
-            NotificationService().initialize();
-            print('[MAIN] ✅ NotificationService initialized - real-time notifications active');
-          } catch (e) {
-            print('[MAIN] ⚠️ NotificationService init error: $e');
-          }
-        } catch (e, st) {
-          print('[MAIN] ❌ WebSocket connection failed: $e');
-          print('[MAIN] ❌ Stack: $st');
-        }
+  print('[MAIN] ===== UI READY - Showing splash screen =====\n');
 
-        // Initialize global call overlay manager so incoming calls are shown from any screen
-        try {
-          CallOverlayManager();
-          print('[MAIN] ✅ CallOverlayManager initialized');
-        } catch (e) {
-          print('[MAIN] ⚠️ CallOverlayManager init error: $e');
-        }
-      }
-    } else {
-      print('[MAIN] ⚠️ No existing session (token or userId missing)');
-    }
-  } catch (e, st) {
-    print('[MAIN] ❌ Error checking session: $e');
-    print('[MAIN] Stack trace: $st');
-  }
-
-  print('[MAIN] ===== APP INITIALIZATION COMPLETE =====\n');
-
+  // ⚡ START THE APP IMMEDIATELY - Show UI now!
   runApp(
     provider.MultiProvider(
       providers: [
@@ -244,4 +213,9 @@ Future<void> main() async {
       child: const ProviderScope(child: MyApp()),
     ),
   );
+
+  // 🔥 Do heavy initialization in background AFTER UI is shown
+  _initializeAppInBackground(chatStore).catchError((e) {
+    print('[MAIN] ❌ Background initialization error: $e');
+  });
 }
