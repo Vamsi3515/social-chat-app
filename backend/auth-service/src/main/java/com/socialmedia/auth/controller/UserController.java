@@ -73,6 +73,12 @@ public class UserController {
                     user.setFcmToken(fcmToken);
                     userRepository.save(user);
                 }
+            } else {
+                if (user.getFcmToken() != null) {
+                    user.setFcmToken(null);
+                    userRepository.save(user);
+                    System.out.println("[AuthService] ✅ Cleared FCM token for user " + userId);
+                }
             }
 
             return ResponseEntity.ok(Map.of("message", "FCM token saved successfully"));

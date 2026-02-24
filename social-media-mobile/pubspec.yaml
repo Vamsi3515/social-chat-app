@@ -38,6 +38,7 @@ dependencies:
   connectivity_plus: ^7.0.0
   firebase_core: ^4.3.0
   firebase_messaging: ^16.1.0
+  local_auth: ^2.2.0
 
 dependency_overrides:
   image: 3.2.2

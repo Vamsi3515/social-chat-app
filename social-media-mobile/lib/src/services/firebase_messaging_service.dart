@@ -97,6 +97,9 @@ class FirebaseMessagingService {
       print('[FCM] ✅ Firebase initialized');
       print('[FCM] DEBUG: Firebase.initializeApp() completed successfully');
 
+      // Ensure auto-init is enabled so token generation works after login
+      await _firebaseMessaging.setAutoInitEnabled(true);
+
       // Request notification permissions
       await _requestNotificationPermissions();
 
@@ -647,6 +650,21 @@ class FirebaseMessagingService {
     } catch (e) {
       print('[FCM] ❌ Error cancelling all notifications: $e');
       print('[FCM] DEBUG: Exception type: ${e.runtimeType}');
+    }
+  }
+
+  /// Disable push notifications on logout and clear device token
+  static Future<void> disablePushOnLogout() async {
+    try {
+      print('[FCM] 🔕 disablePushOnLogout() called');
+      await _localNotifications.cancelAll();
+      await cancelAllCallNotifications();
+      await _firebaseMessaging.deleteToken();
+      await _firebaseMessaging.setAutoInitEnabled(false);
+      _isInitialized = false;
+      print('[FCM] ✅ Push disabled and token cleared');
+    } catch (e) {
+      print('[FCM] ❌ Error disabling push on logout: $e');
     }
   }
 

@@ -230,6 +230,7 @@ class ApiService {
     };
 
     try {
+      await clearFCMToken();
       final response = await http.post(Uri.parse('$baseUrl/auth/logout'), headers: headers);
       if (response.statusCode >= 400) {
         // Swallow failures but still clear client session to avoid a stuck login state.
@@ -242,6 +243,35 @@ class ApiService {
       await MessagePersistenceService().clearAll();
       await clearSession();
       print('[LOGOUT] Local session and cached messages cleared');
+    }
+  }
+
+  /// Clear FCM token on backend to stop push notifications after logout
+  static Future<void> clearFCMToken() async {
+    try {
+      final authToken = await getToken();
+      final userId = await getUserId();
+      if (authToken == null || userId == null) {
+        print('[API] ℹ️ Cannot clear FCM token (not authenticated or userId missing)');
+        return;
+      }
+
+      final response = await http.post(
+        Uri.parse('$baseUrl/auth/users/$userId/fcm-token'),
+        headers: {
+          'Authorization': 'Bearer $authToken',
+          'Content-Type': 'application/json',
+        },
+        body: json.encode({'fcmToken': ''}),
+      );
+
+      if (response.statusCode == 200 || response.statusCode == 204) {
+        print('[API] ✅ FCM token cleared on backend');
+      } else {
+        print('[API] ⚠️ Failed to clear FCM token: ${response.statusCode}');
+      }
+    } catch (e) {
+      print('[API] ❌ Error clearing FCM token: $e');
     }
   }
 

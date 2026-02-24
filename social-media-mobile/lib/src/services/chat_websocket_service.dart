@@ -1917,12 +1917,12 @@ class ChatWebSocketService {
   }
 
   /// Clear all state (for logout)
-  void clear() {
+  Future<void> clear() async {
     _currentUserId = 0;
     _currentToken = null;
     _messageStates.clear();
     _offlineQueue.clear();
-    disconnect();
+    await disconnect();
   }
 
   /// Verify and re-subscribe if subscriptions are lost

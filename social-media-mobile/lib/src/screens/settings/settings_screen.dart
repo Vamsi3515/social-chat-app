@@ -11,6 +11,8 @@ import '../../state/chat_store.dart';
 import 'notification_settings_screen.dart';
 import 'privacy_settings_screen.dart';
 import '../../services/call_signaling_service.dart';
+import '../../services/firebase_messaging_service.dart';
+import '../../state/call_state_manager.dart';
 
 class SettingsScreen extends ConsumerStatefulWidget {
   const SettingsScreen({super.key});
@@ -45,14 +47,14 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
           print('[LOGOUT] ⚠️  Failed to send offline status: $e');
         }
         
-        // ✅ Step 2: Disconnect WebSocket to prevent stale presence data
-        print('[LOGOUT] 🔴 Step 2: Disconnecting WebSocket...');
+        // ✅ Step 2: Clear WebSocket credentials to prevent reconnect/presence
+        print('[LOGOUT] 🔴 Step 2: Clearing WebSocket session...');
         try {
           final wsService = ChatWebSocketService();
-          await wsService.disconnect();
-          print('[LOGOUT] ✅ WebSocket disconnected - no more presence updates will be received');
+          await wsService.clear();
+          print('[LOGOUT] ✅ WebSocket cleared - no reconnect will occur');
         } catch (e) {
-          print('[LOGOUT] ⚠️  Failed to disconnect WebSocket: $e');
+          print('[LOGOUT] ⚠️  Failed to clear WebSocket: $e');
         }
         
         // ✅ Step 3: Clear all cached state BEFORE logout API call
@@ -60,6 +62,8 @@ class _SettingsScreenState extends ConsumerState<SettingsScreen> {
         ref.read(postProvider.notifier).clearPosts();
         provider.Provider.of<ChatStore>(context, listen: false).clear();
         CallSignalingService().clearSession(); // ✅ Clear cached user ID for calls
+        await CallStateManager().reset(); // ✅ End any call state and clear overlays
+        await FirebaseMessagingService.disablePushOnLogout(); // ✅ Stop push + calls
         print('[LOGOUT] ✅ Local state cleared - ChatStore offline');
         
         // ✅ Step 4: Logout from API
