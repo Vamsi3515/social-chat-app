@@ -30,6 +30,7 @@ public class CommentService {
     private final UserProfileRepository userProfileRepository;
     private final NotificationService notificationService;
     private final FCMService fcmService;
+    private final BlockService blockService;
     
     @Value("${aws.s3.bucket-name}")
     private String bucketName;
@@ -41,6 +42,11 @@ public class CommentService {
     public CommentResponse createComment(CommentRequest request, Long userId) {
         Post post = postRepository.findById(request.getPostId())
                 .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (blockService.isEitherBlocked(userId, post.getUserId())) {
+            throw new RuntimeException("Cannot comment on this post");
+        }
         
         Comment comment = new Comment();
         comment.setPostId(request.getPostId());

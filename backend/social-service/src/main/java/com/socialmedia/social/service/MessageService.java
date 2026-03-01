@@ -32,6 +32,7 @@ public class MessageService {
     private final ChatDeletionRepository chatDeletionRepository;
     private final SimpMessagingTemplate messagingTemplate;
     private final FCMService fcmService;
+    private final BlockService blockService;
     
     @Value("${aws.s3.bucket-name:social-media-gidut-54513}")
     private String bucketName;
@@ -41,6 +42,11 @@ public class MessageService {
 
     @Transactional
     public MessageResponse sendMessage(MessageRequest request, Long senderId) {
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (blockService.isEitherBlocked(senderId, request.getReceiverId())) {
+            throw new RuntimeException("Cannot send message to this user");
+        }
+        
         Message message = new Message();
         message.setSenderId(senderId);
         message.setReceiverId(request.getReceiverId());

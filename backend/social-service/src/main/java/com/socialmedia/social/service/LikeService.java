@@ -22,6 +22,7 @@ public class LikeService {
     private final CommentRepository commentRepository;
     private final NotificationService notificationService;
     private final FCMService fcmService;
+    private final BlockService blockService;
 
     @Transactional
     public void likePost(Long postId, Long userId) {
@@ -34,6 +35,11 @@ public class LikeService {
         
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (blockService.isEitherBlocked(userId, post.getUserId())) {
+            throw new RuntimeException("Cannot like this post");
+        }
         
         System.out.println("[LIKE SERVICE] Post found - current likes_count: " + post.getLikesCount());
         
@@ -102,6 +108,11 @@ public class LikeService {
         
         Comment comment = commentRepository.findById(commentId)
                 .orElseThrow(() -> new RuntimeException("Comment not found"));
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (blockService.isEitherBlocked(userId, comment.getUserId())) {
+            throw new RuntimeException("Cannot like this comment");
+        }
         
         Like like = new Like();
         like.setUserId(userId);

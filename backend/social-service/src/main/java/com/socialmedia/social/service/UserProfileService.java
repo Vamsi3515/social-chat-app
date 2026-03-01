@@ -96,6 +96,11 @@ public class UserProfileService {
             throw new IllegalArgumentException("Invalid userId: " + userId);
         }
         
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (!userId.equals(requestingUserId) && blockService.isEitherBlocked(userId, requestingUserId)) {
+            throw new RuntimeException("Cannot access this user's profile");
+        }
+        
         UserProfile profile = userProfileRepository.findByUserId(userId)
                 .orElseGet(() -> {
                     System.out.println("Profile not found, auto-creating with placeholder");
@@ -174,6 +179,11 @@ public class UserProfileService {
     public UserProfileResponse getProfileByUsername(String username, Long requestingUserId) {
         UserProfile profile = userProfileRepository.findByUsername(username)
                 .orElseThrow(() -> new RuntimeException("Profile not found"));
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (!profile.getUserId().equals(requestingUserId) && blockService.isEitherBlocked(profile.getUserId(), requestingUserId)) {
+            throw new RuntimeException("Cannot access this user's profile");
+        }
         
         return mapToResponseWithStats(profile, requestingUserId);
     }

@@ -107,6 +107,12 @@ public class PostService {
     public PostResponse getPost(Long postId, Long userId) {
         Post post = postRepository.findById(postId)
                 .orElseThrow(() -> new RuntimeException("Post not found"));
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (!post.getUserId().equals(userId) && blockService.isEitherBlocked(userId, post.getUserId())) {
+            throw new RuntimeException("Cannot view this post");
+        }
+        
         return mapToResponse(post, userId);
     }
 

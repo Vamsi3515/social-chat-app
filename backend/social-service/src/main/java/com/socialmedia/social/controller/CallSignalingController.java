@@ -30,6 +30,7 @@ public class CallSignalingController {
 
     private final SimpMessagingTemplate messagingTemplate;
     private final FCMService fcmService;
+    private final com.socialmedia.social.service.BlockService blockService;
 
     @MessageMapping("/call.signal")
     public void handleCallSignal(
@@ -54,6 +55,22 @@ public class CallSignalingController {
             Long recipientUserId = extractRecipientUserId(message);
             if (recipientUserId == null) {
                 logError("handleCallSignal", "Recipient userId not found in message");
+                return;
+            }
+            
+            // ✅ BLOCKING FIX: Check if either user has blocked the other
+            if (blockService.isEitherBlocked(senderUserId, recipientUserId)) {
+                logError("handleCallSignal", "Call blocked: users have blocking relationship");
+                // Send rejection back to caller
+                Map<String, Object> rejectionPayload = new java.util.HashMap<>();
+                rejectionPayload.put("type", "CALL_REJECT");
+                rejectionPayload.put("fromUserId", recipientUserId);
+                rejectionPayload.put("toUserId", senderUserId);
+                rejectionPayload.put("reason", "blocked");
+                Map<String, Object> rejection = new java.util.HashMap<>();
+                rejection.put("type", "CALL_REJECT");
+                rejection.put("payload", rejectionPayload);
+                messagingTemplate.convertAndSend("/topic/calls." + senderUserId, rejection);
                 return;
             }
 

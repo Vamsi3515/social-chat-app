@@ -23,11 +23,17 @@ public class FollowRequestService {
     private final UserProfileService userProfileService;
     private final NotificationService notificationService;
     private final FCMService fcmService;
+    private final BlockService blockService;
 
     @Transactional
     public void sendFollowRequest(Long requesterId, Long targetId) {
         if (requesterId.equals(targetId)) {
             throw new IllegalArgumentException("Cannot request to follow yourself");
+        }
+        
+        // ✅ BLOCKING FIX: Check if either user has blocked the other
+        if (blockService.isEitherBlocked(requesterId, targetId)) {
+            throw new IllegalArgumentException("Cannot send follow request to this user");
         }
 
         if (followerService.isFollowing(requesterId, targetId)) {

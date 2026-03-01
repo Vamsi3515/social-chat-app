@@ -19,6 +19,8 @@ class HomeScreen extends ConsumerStatefulWidget {
 class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
     int _notificationCount = 0;
     int _followerRequestCount = 0;
+    DateTime? _lastPausedTime;
+    bool _wasInBackground = false;
 
     @override
     void didChangeDependencies() {
@@ -87,9 +89,23 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Refresh posts when app comes to foreground
-    if (state == AppLifecycleState.resumed && mounted) {
-      ref.read(postProvider.notifier).loadPosts();
+    // Track when app goes to background
+    if (state == AppLifecycleState.paused) {
+      _lastPausedTime = DateTime.now();
+      _wasInBackground = true;
+    }
+    
+    // Only refresh if app was truly in background for more than 3 seconds
+    // This prevents refresh when just opening notification shade
+    if (state == AppLifecycleState.resumed && mounted && _wasInBackground) {
+      if (_lastPausedTime != null) {
+        final duration = DateTime.now().difference(_lastPausedTime!);
+        // Only reload if app was in background for more than 3 seconds
+        if (duration.inSeconds > 3) {
+          ref.read(postProvider.notifier).loadPosts();
+        }
+      }
+      _wasInBackground = false;
     }
   }
 
@@ -256,6 +272,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         return true;
                       },
                       child: ListView.builder(
+                        key: const PageStorageKey<String>('home_feed_list'),
                         physics: const AlwaysScrollableScrollPhysics(),
                         padding: const EdgeInsets.fromLTRB(16, 6, 16, 90),
                         itemCount: posts.length,

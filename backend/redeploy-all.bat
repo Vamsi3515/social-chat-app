@@ -32,6 +32,17 @@ echo [2/5] Deploying Social Service...
 echo   - Uploading JAR...
 scp -i %KEY% -o StrictHostKeyChecking=no social-service\target\social-service-1.0.0.jar ec2-user@%IP%:~/social-service.jar
 
+echo   - Uploading Firebase key...
+if exist "..\serviceAccountKey.json" (
+    scp -i %KEY% -o StrictHostKeyChecking=no ..\serviceAccountKey.json ec2-user@%IP%:~/serviceAccountKey.json
+    echo   Firebase key uploaded from root
+) else if exist "social-service\src\main\resources\serviceAccountKey.json" (
+    scp -i %KEY% -o StrictHostKeyChecking=no social-service\src\main\resources\serviceAccountKey.json ec2-user@%IP%:~/serviceAccountKey.json
+    echo   Firebase key uploaded from resources
+) else (
+    echo   [WARNING] Firebase key not found! Push notifications may not work.
+)
+
 echo   - Creating environment file...
 echo SPRING_DATASOURCE_URL=jdbc:mysql://social-media-db.ca30yaou8j00.us-east-1.rds.amazonaws.com:3306/auth_db?createDatabaseIfNotExist=true^&useSSL=false^&allowPublicKeyRetrieval=true^&serverTimezone=UTC > social-env.txt
 echo SPRING_DATASOURCE_USERNAME=admin >> social-env.txt
@@ -46,12 +57,13 @@ echo AWS_S3_BUCKET=social-media-gidut-54513 >> social-env.txt
 echo AWS_REGION=us-east-1 >> social-env.txt
 echo AGORA_APP_ID=b7a780435e494cdf8c4d6e4bc59be7ab >> social-env.txt
 echo AGORA_APP_CERT=7c3359b7e6214ec6a5bcca098d47ee77 >> social-env.txt
+echo FIREBASE_KEY_PATH=/opt/social-service/serviceAccountKey.json >> social-env.txt
 
 scp -i %KEY% -o StrictHostKeyChecking=no social-env.txt ec2-user@%IP%:~/
 scp -i %KEY% -o StrictHostKeyChecking=no social-service.service ec2-user@%IP%:~/
 
 echo   - Installing and starting service...
-ssh -i %KEY% -o StrictHostKeyChecking=no ec2-user@%IP% "sudo yum install -y java-17-amazon-corretto-headless &>/dev/null && sudo mkdir -p /opt/social-service && sudo mv ~/social-service.jar /opt/social-service/ && sudo mv ~/social-env.txt /opt/social-service/env.txt && sudo mv ~/social-service.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable social-service && sudo systemctl restart social-service"
+ssh -i %KEY% -o StrictHostKeyChecking=no ec2-user@%IP% "sudo yum install -y java-17-amazon-corretto-headless &>/dev/null && sudo mkdir -p /opt/social-service && sudo mv ~/social-service.jar /opt/social-service/ && sudo mv ~/social-env.txt /opt/social-service/env.txt && [ -f ~/serviceAccountKey.json ] && sudo mv ~/serviceAccountKey.json /opt/social-service/ && sudo chmod 600 /opt/social-service/serviceAccountKey.json || echo 'No Firebase key to move' && sudo mv ~/social-service.service /etc/systemd/system/ && sudo systemctl daemon-reload && sudo systemctl enable social-service && sudo systemctl restart social-service"
 
 del social-env.txt
 echo Social Service deployed!
