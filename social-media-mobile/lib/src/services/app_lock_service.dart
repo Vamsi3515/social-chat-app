@@ -2,6 +2,10 @@ import 'package:flutter/widgets.dart';
 import 'package:local_auth/local_auth.dart';
 
 class AppLockService extends ChangeNotifier {
+  AppLockService._internal();
+  static final AppLockService _instance = AppLockService._internal();
+  factory AppLockService() => _instance;
+
   final LocalAuthentication _auth = LocalAuthentication();
 
   bool _isLocked = false;

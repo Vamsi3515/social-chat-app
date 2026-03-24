@@ -60,14 +60,6 @@ class _AppLifecycleObserver extends WidgetsBindingObserver {
 Future<void> _initializeAppInBackground(ChatStore chatStore) async {
   print('\n\n===== [BACKGROUND_INIT] ===== Starting background initialization =====');
 
-  // ✅ Initialize Firebase and FCM
-  try {
-    await FirebaseMessagingService.initializeFirebase();
-    print('[BACKGROUND_INIT] ✅ Firebase Messaging initialized');
-  } catch (e) {
-    print('[BACKGROUND_INIT] ❌ Firebase init failed: $e');
-  }
-
   // ✅ Initialize connectivity monitoring
   try {
     final connectivityService = ConnectivityService();
@@ -150,6 +142,14 @@ Future<void> main() async {
   // ⚡ MINIMAL INITIALIZATION - Show UI immediately!
   WidgetsFlutterBinding.ensureInitialized();
   print('\n\n===== [MAIN] ===== APP STARTING (Fast Mode) =====');
+
+  // Initialize FCM early so foreground/background handlers are always ready.
+  try {
+    await FirebaseMessagingService.initializeFirebase();
+    print('[MAIN] ✅ Firebase Messaging initialized at startup');
+  } catch (e) {
+    print('[MAIN] ⚠️ Firebase init error at startup: $e');
+  }
 
   // Only initialize critical services that must run before UI
   try {

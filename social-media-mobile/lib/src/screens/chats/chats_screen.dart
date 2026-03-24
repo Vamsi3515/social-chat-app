@@ -205,6 +205,16 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
       // ✅ NEW: Try to load from API, fall back to SQLite if offline
       try {
         final conversations = await ApiService.getConversations();
+
+        // Seed unread cache from backend so badges survive app restarts.
+        try {
+          final chatStore = Provider.of<ChatStore>(context, listen: false);
+          for (final conv in conversations) {
+            chatStore.updateUnreadCountCache(conv.userId, conv.unreadCount);
+          }
+        } catch (e) {
+          print('[ChatsScreen] ⚠️ Failed seeding unread cache from API: $e');
+        }
         
         // ✅ NEW: Save conversations to SQLite for offline access
         try {
@@ -285,6 +295,16 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
               _lastMessageContentByUser[conv.userId] = conv.lastMessage;
             }
           });
+
+          // Seed unread cache from SQLite-backed conversations as well.
+          try {
+            final chatStore = Provider.of<ChatStore>(context, listen: false);
+            for (final conv in offlineConversations) {
+              chatStore.updateUnreadCountCache(conv.userId, conv.unreadCount);
+            }
+          } catch (e) {
+            print('[ChatsScreen] ⚠️ Failed seeding unread cache from SQLite: $e');
+          }
           
           // Show offline indicator
           ScaffoldMessenger.of(context).showSnackBar(

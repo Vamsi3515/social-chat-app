@@ -16,14 +16,21 @@ public class ApiGatewayApplication {
     @Bean
     public CorsWebFilter corsWebFilter() {
         CorsConfiguration corsConfig = new CorsConfiguration();
-        corsConfig.addAllowedOrigin("http://localhost:50949");
-        corsConfig.addAllowedOrigin("http://localhost:3000");
-        corsConfig.addAllowedOrigin("http://localhost:4200");
-        corsConfig.addAllowedOrigin("http://localhost:8080");
-        corsConfig.addAllowedOrigin("http://192.168.31.74:8080");
+        corsConfig.addAllowedOriginPattern("http://localhost:*");
+        corsConfig.addAllowedOriginPattern("http://127.0.0.1:*");
+        corsConfig.addAllowedOriginPattern("http://192.168.*:*");
+        corsConfig.addAllowedOriginPattern("http://10.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.16.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.17.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.18.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.19.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.2*:*");
+        corsConfig.addAllowedOriginPattern("http://172.30.*:*");
+        corsConfig.addAllowedOriginPattern("http://172.31.*:*");
         corsConfig.addAllowedHeader("*");
         corsConfig.addAllowedMethod("*");
         corsConfig.setAllowCredentials(true);
+        corsConfig.addExposedHeader("Authorization");
 
         UrlBasedCorsConfigurationSource source = new UrlBasedCorsConfigurationSource();
         source.registerCorsConfiguration("/**", corsConfig);

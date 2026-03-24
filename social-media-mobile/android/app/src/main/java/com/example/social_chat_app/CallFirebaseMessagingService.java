@@ -1,12 +1,18 @@
 package com.example.social_chat_app;
 
+import android.app.NotificationChannel;
+import android.app.NotificationManager;
+import android.app.PendingIntent;
 import android.content.Intent;
+import android.os.Build;
 import androidx.core.content.ContextCompat;
+import androidx.core.app.NotificationCompat;
 import com.google.firebase.messaging.FirebaseMessagingService;
 import com.google.firebase.messaging.RemoteMessage;
 
 import android.content.Context;
 import android.os.PowerManager;
+import java.util.Locale;
 import java.util.Map;
 
 public class CallFirebaseMessagingService extends FirebaseMessagingService {
@@ -53,7 +59,8 @@ public class CallFirebaseMessagingService extends FirebaseMessagingService {
                     stopCallNotification();
                     break;
                 default:
-                    System.out.println(TAG + " ℹ️ Non-call data message ignored (type=" + type + ")");
+                    System.out.println(TAG + " ℹ️ Non-call data message received (type=" + type + "), showing standard notification");
+                    showStandardNotification(remoteMessage);
             }
         } finally {
             if (wakeLock != null && wakeLock.isHeld()) {
@@ -61,6 +68,90 @@ public class CallFirebaseMessagingService extends FirebaseMessagingService {
                 System.out.println(TAG + " ⚡ WakeLock released");
             }
         }
+    }
+
+    private void showStandardNotification(RemoteMessage remoteMessage) {
+        try {
+            Map<String, String> payload = remoteMessage.getData();
+            String type = payload.getOrDefault("type", "default");
+            String channelId = resolveChannelId(type);
+            createChannelIfNeeded(channelId);
+
+            String title = remoteMessage.getNotification() != null
+                    ? remoteMessage.getNotification().getTitle()
+                    : payload.getOrDefault("title", "Notification");
+            String body = remoteMessage.getNotification() != null
+                    ? remoteMessage.getNotification().getBody()
+                    : payload.getOrDefault("body", payload.getOrDefault("message", "You have a new notification"));
+
+            Intent openIntent = new Intent(this, MainActivity.class);
+            openIntent.setFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TOP);
+            openIntent.putExtra("notificationType", type);
+            openIntent.putExtra("senderId", payload.getOrDefault("senderId", "0"));
+            openIntent.putExtra("postId", payload.getOrDefault("postId", "0"));
+
+            PendingIntent openPendingIntent = PendingIntent.getActivity(
+                    this,
+                    (int) (System.currentTimeMillis() % 100000),
+                    openIntent,
+                    PendingIntent.FLAG_UPDATE_CURRENT | PendingIntent.FLAG_IMMUTABLE
+            );
+
+            NotificationCompat.Builder builder = new NotificationCompat.Builder(this, channelId)
+                    .setSmallIcon(android.R.drawable.ic_dialog_info)
+                    .setContentTitle(title != null ? title : "Notification")
+                    .setContentText(body != null ? body : "")
+                    .setAutoCancel(true)
+                    .setPriority(NotificationCompat.PRIORITY_HIGH)
+                    .setContentIntent(openPendingIntent);
+
+            NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+            if (notificationManager != null) {
+                int notificationId = (int) (System.currentTimeMillis() % 1000000);
+                notificationManager.notify(notificationId, builder.build());
+                System.out.println(TAG + " ✅ Standard notification shown (id=" + notificationId + ", channel=" + channelId + ")");
+            }
+        } catch (Exception e) {
+            System.out.println(TAG + " ❌ Failed to show standard notification: " + e.getMessage());
+        }
+    }
+
+    private String resolveChannelId(String type) {
+        String normalized = type == null ? "" : type.toLowerCase(Locale.ROOT);
+        if (normalized.contains("message") || normalized.contains("chat")) {
+            return "chat_channel";
+        }
+        if (normalized.contains("like") || normalized.contains("comment") || normalized.contains("follow") || normalized.contains("mention") || normalized.contains("reply")) {
+            return "interaction_channel";
+        }
+        return "default_channel";
+    }
+
+    private void createChannelIfNeeded(String channelId) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return;
+
+        NotificationManager notificationManager = (NotificationManager) getSystemService(Context.NOTIFICATION_SERVICE);
+        if (notificationManager == null) return;
+        if (notificationManager.getNotificationChannel(channelId) != null) return;
+
+        String channelName;
+        switch (channelId) {
+            case "chat_channel":
+                channelName = "Chat Messages";
+                break;
+            case "interaction_channel":
+                channelName = "Interactions";
+                break;
+            default:
+                channelName = "Default Notifications";
+        }
+
+        NotificationChannel channel = new NotificationChannel(
+                channelId,
+                channelName,
+                NotificationManager.IMPORTANCE_HIGH
+        );
+        notificationManager.createNotificationChannel(channel);
     }
 
     private void startCallNotification(Map<String, String> payload) {

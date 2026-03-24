@@ -117,12 +117,16 @@ public class FCMService {
                 // This ensures onMessageReceived is triggered even if app is closed
                 messageBuilder.setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
                         .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
-                        .setTtl(0) // Deliver immediately or drop
+                    // Keep call invite alive briefly to survive short doze/network delays.
+                    .setTtl(120 * 1000) // 120s
                         .build());
                 
                 log.info("[FCM] 📞 Sending LOW-LEVEL High Priority CALL Data Message (No Notification Payload)");
             } else {
                 // 📩 NORMAL MODE: Standard Notification with UI
+                messageBuilder.setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
+                    .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
+                    .build());
                 messageBuilder.setNotification(Notification.builder()
                         .setTitle(title)
                         .setBody(body)
@@ -156,7 +160,7 @@ public class FCMService {
                     : messagePreview;
 
             Map<String, String> data = new HashMap<>();
-            data.put("type", "chat");
+                data.put("type", "new_message");
             data.put("senderId", senderId.toString());
 
             sendNotificationToUser(

@@ -47,18 +47,7 @@ class MainActivity : FlutterActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        
-        // Ensure the activity shows over the lock screen
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
-            setShowWhenLocked(true)
-            setTurnScreenOn(true)
-        }
-        window.addFlags(
-            WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
-            WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
-            WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
-            WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
-        )
+        updateLockScreenBehavior(intent)
         
         println("$TAG onCreate called")
         handleIntent(intent)
@@ -73,7 +62,37 @@ class MainActivity : FlutterActivity() {
         super.onNewIntent(intent)
         println("$TAG 📞 onNewIntent called - App brought to foreground")
         setIntent(intent)
+        updateLockScreenBehavior(intent)
         handleIntent(intent)
+    }
+
+    private fun updateLockScreenBehavior(intent: Intent?) {
+        val isCallIntent = intent?.getBooleanExtra("callIncoming", false) == true ||
+            intent?.getBooleanExtra("acceptCall", false) == true ||
+            intent?.getBooleanExtra("declineCall", false) == true
+
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) {
+            setShowWhenLocked(isCallIntent)
+            setTurnScreenOn(isCallIntent)
+        }
+
+        if (isCallIntent) {
+            window.addFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+            println("$TAG 🔐 Lock-screen call flags ENABLED")
+        } else {
+            window.clearFlags(
+                WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_ALLOW_LOCK_WHILE_SCREEN_ON or
+                    WindowManager.LayoutParams.FLAG_SHOW_WHEN_LOCKED or
+                    WindowManager.LayoutParams.FLAG_TURN_SCREEN_ON
+            )
+            println("$TAG 🔐 Lock-screen call flags DISABLED")
+        }
     }
     
     private fun handleIntent(intent: Intent) {
@@ -98,6 +117,7 @@ class MainActivity : FlutterActivity() {
                     "isVideo" to isVideo.toString()
                 )
             }
+            clearCallIntentExtras(intent)
         } else if (intent.getBooleanExtra("declineCall", false)) {
             val callerId = intent.getStringExtra("callerId") ?: "0"
             val channelName = intent.getStringExtra("channelName") ?: ""
@@ -116,7 +136,17 @@ class MainActivity : FlutterActivity() {
                     "channelName" to channelName
                 )
             }
+            clearCallIntentExtras(intent)
         }
+    }
+
+    private fun clearCallIntentExtras(intent: Intent) {
+        intent.removeExtra("callIncoming")
+        intent.removeExtra("acceptCall")
+        intent.removeExtra("declineCall")
+        intent.removeExtra("callerId")
+        intent.removeExtra("channelName")
+        intent.removeExtra("isVideo")
     }
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
