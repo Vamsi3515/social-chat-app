@@ -1,7 +1,7 @@
 @echo off
 REM Deploy auth-service to EC2
 
-set AUTH_IP=98.92.24.110
+set AUTH_IP=98.90.116.96
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 set JAR_FILE=auth-service\target\auth-service-1.0.0.jar
 

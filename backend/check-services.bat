@@ -1,7 +1,7 @@
 @echo off
 REM Quick status check for all services
 
-set EC2_IP=98.92.24.110
+set EC2_IP=98.90.116.96
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 
 echo =========================================
@@ -10,17 +10,17 @@ echo =========================================
 echo.
 
 echo Testing API Gateway (port 8080)...
-curl -s http://98.92.24.110:8080/actuator/health
+curl -s http://98.90.116.96:8080/actuator/health
 echo.
 echo.
 
 echo Testing Auth Service (port 8081)...
-curl -s http://98.92.24.110:8081/health
+curl -s http://98.90.116.96:8081/health
 echo.
 echo.
 
 echo Testing Social Service (port 8082)...
-curl -s http://98.92.24.110:8082/health
+curl -s http://98.90.116.96:8082/health
 echo.
 echo.
 

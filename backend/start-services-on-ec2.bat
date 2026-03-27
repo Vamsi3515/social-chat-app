@@ -1,7 +1,7 @@
 @echo off
 REM Start services that are already deployed on EC2
 
-set EC2_IP=98.92.24.110
+set EC2_IP=98.90.116.96
 set KEY_FILE=C:\Users\gidut\Downloads\social-media-key.pem
 
 echo =========================================
@@ -53,9 +53,9 @@ echo All Services Started!
 echo =========================================
 echo.
 echo Services are available at:
-echo   - API Gateway: http://98.92.24.110:8080
-echo   - Auth Service: http://98.92.24.110:8081  
-echo   - Social Service: http://98.92.24.110:8082
+echo   - API Gateway: http://98.90.116.96:8080
+echo   - Auth Service: http://98.90.116.96:8081  
+echo   - Social Service: http://98.90.116.96:8082
 echo.
 echo To check logs:
 echo   ssh -i "%KEY_FILE%" ec2-user@%EC2_IP%
