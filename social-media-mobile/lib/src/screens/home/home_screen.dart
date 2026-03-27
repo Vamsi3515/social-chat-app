@@ -7,6 +7,7 @@ import '../../services/post_service.dart';
 import '../../services/api_service.dart';
 import '../../components/unread_badge.dart';
 import '../../services/badge_prefs.dart';
+import '../../services/notification_service.dart';
 import '../../state/app_state_manager.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -30,41 +31,21 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
     Future<void> _loadCounts() async {
       try {
-        // Fetch notifications and count only those newer than last visit
-        final notifications = await ApiService.getNotifications(page: 0, size: 50);
-        final lastNotifVisit = await BadgePrefs.getLastNotifVisit();
-        int notifCount = 0;
-        for (final n in notifications) {
-          final createdAt = n['createdAt'];
-          if (createdAt != null) {
-            final dt = DateTime.tryParse(createdAt);
-            if (dt != null && (lastNotifVisit == null || dt.isAfter(lastNotifVisit))) {
-              notifCount++;
-            }
-          }
-        }
-        // Fetch pending follow requests newer than last visit
-        final requests = await ApiService.getFollowRequests();
-        final lastFollowReqVisit = await BadgePrefs.getLastFollowReqVisit();
-        int followReqCount = 0;
-        for (final r in requests) {
-          final createdAt = r['createdAt'];
-          if (createdAt != null) {
-            final dt = DateTime.tryParse(createdAt);
-            if (dt != null && (lastFollowReqVisit == null || dt.isAfter(lastFollowReqVisit))) {
-              followReqCount++;
-            }
-          }
-        }
-        // 🔴 FIX: Only call setState if widget is still mounted
+        // 🔴 FIX: Notifications now come from NotificationService 
+        // Get initial count from NotificationService (which has loaded from API)
+        final notificationService = NotificationService();
+        final initialNotifCount = notificationService.unreadCount;
+        
+        // Load follower requests separately
+        await _loadFollowerRequests();
+        
         if (mounted) {
           setState(() {
-            _notificationCount = notifCount;
-            _followerRequestCount = followReqCount;
+            _notificationCount = initialNotifCount;
           });
         }
       } catch (e) {
-        // 🔴 FIX: Only call setState if widget is still mounted
+        print('[HomeScreen] Error loading counts: $e');
         if (mounted) {
           setState(() {
             _notificationCount = 0;
@@ -79,10 +60,71 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    
+    // 🔴 FIX: Listen to NotificationService for real-time updates
+    // When notifications arrive, also refresh follower request count
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final notificationService = NotificationService();
+        notificationService.addListener(_onNotificationsChanged);
+      } catch (e) {
+        print('[HomeScreen] Error adding notification listener: $e');
+      }
+    });
+  }
+
+  /// Called when NotificationService changes (new notifications or follower requests)
+  void _onNotificationsChanged() {
+    if (mounted) {
+      // Update notification count from the service
+      final notificationService = NotificationService();
+      setState(() {
+        _notificationCount = notificationService.unreadCount;
+      });
+      // Also reload follower requests to keep badge in sync
+      _loadFollowerRequests();
+    }
+  }
+
+  /// Load only follower request count (used as listener callback)
+  Future<void> _loadFollowerRequests() async {
+    try {
+      final requests = await ApiService.getFollowRequests();
+      final lastFollowReqVisit = await BadgePrefs.getLastFollowReqVisit();
+      int followReqCount = 0;
+      for (final r in requests) {
+        final createdAt = r['createdAt'];
+        if (createdAt != null) {
+          final dt = DateTime.tryParse(createdAt);
+          if (dt != null && (lastFollowReqVisit == null || dt.isAfter(lastFollowReqVisit))) {
+            followReqCount++;
+          }
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _followerRequestCount = followReqCount;
+        });
+      }
+    } catch (e) {
+      print('[HomeScreen] Error loading follower requests: $e');
+      if (mounted) {
+        setState(() {
+          _followerRequestCount = 0;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    // 🔴 FIX: Remove notification listener when widget is disposed
+    try {
+      final notificationService = NotificationService();
+      notificationService.removeListener(_onNotificationsChanged);
+    } catch (e) {
+      // Ignore errors during dispose
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
@@ -153,7 +195,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   },
                 ),
                 const SizedBox(width: 8),
-                // Notifications icon (bell) first, then followers icon (person_add)
+                // Notifications icon (bell) - now updates in real-time from NotificationService
                 Stack(
                   alignment: Alignment.topRight,
                   children: [
@@ -164,6 +206,9 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                         if (mounted) {
                           await BadgePrefs.setLastNotifVisit(DateTime.now());
                           ref.read(appStateProvider.notifier).openModal(ModalScreen.notifications);
+                          // 🔴 FIX: Mark notifications as read via NotificationService
+                          final notificationService = NotificationService();
+                          notificationService.markAsRead();
                           if (mounted) {
                             setState(() {
                               _notificationCount = 0;
@@ -181,6 +226,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   ],
                 ),
                 const SizedBox(width: 8),
+                // Followers icon - loads follower request count (attempt real-time or reload on app resume)
                 Stack(
                   alignment: Alignment.topRight,
                   children: [

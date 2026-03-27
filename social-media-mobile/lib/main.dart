@@ -16,16 +16,13 @@ import 'src/state/call_state_manager.dart';
 import 'src/database/database_helper.dart';
 import 'src/services/sqlite_persistence_helper.dart';
 import 'src/services/sqlite_loader_service.dart';
-import 'src/services/app_lock_service.dart';
 
 /// App lifecycle observer to handle presence updates (PHASE 3 - NEW)
 class _AppLifecycleObserver extends WidgetsBindingObserver {
   final ChatWebSocketService _wsService = ChatWebSocketService();
-  final AppLockService _lockService = AppLockService();
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    _lockService.onAppLifecycle(state);
     switch (state) {
       case AppLifecycleState.resumed:
         print('[AppLifecycle] APP RESUMED - Sending ONLINE status');

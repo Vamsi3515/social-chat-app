@@ -105,8 +105,9 @@ public class FCMService {
         try {
             Map<String, String> notificationData = data != null ? new HashMap<>(data) : new HashMap<>();
             
-            // 🔥 CRITICAL: Check if this is a CALL notification
+            // 🔥 CRITICAL: Check message type
             boolean isCall = notificationData.containsKey("type") && "CALL_INVITE".equalsIgnoreCase(notificationData.get("type"));
+            boolean isMessage = notificationData.containsKey("type") && "new_message".equalsIgnoreCase(notificationData.get("type"));
 
             Message.Builder messageBuilder = Message.builder()
                     .setToken(token)
@@ -121,9 +122,18 @@ public class FCMService {
                     .setTtl(120 * 1000) // 120s
                         .build());
                 
-                log.info("[FCM] 📞 Sending LOW-LEVEL High Priority CALL Data Message (No Notification Payload)");
+                log.info("[FCM] 📞 Sending CALL Data Message (Data-only, High Priority)");
+            } else if (isMessage) {
+                // 💬 MESSAGE MODE: Data-only, High Priority, No Notification Payload
+                // Flutter handles all message notification UI to prevent duplicates
+                messageBuilder.setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
+                        .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
+                        .setTtl(60 * 1000) // 60s for messages
+                        .build());
+                
+                log.info("[FCM] 💬 Sending MESSAGE Data Message (Data-only, Flutter will show UI)");
             } else {
-                // 📩 NORMAL MODE: Standard Notification with UI
+                // 📩 OTHER: Standard Notification with UI (follows, likes, comments)
                 messageBuilder.setAndroidConfig(com.google.firebase.messaging.AndroidConfig.builder()
                     .setPriority(com.google.firebase.messaging.AndroidConfig.Priority.HIGH)
                     .build());
@@ -131,6 +141,8 @@ public class FCMService {
                         .setTitle(title)
                         .setBody(body)
                         .build());
+                
+                log.info("[FCM] 📬 Sending INTERACTION Notification (with UI)");
             }
 
             String response = FirebaseMessaging.getInstance().send(messageBuilder.build());
@@ -160,17 +172,19 @@ public class FCMService {
                     : messagePreview;
 
             Map<String, String> data = new HashMap<>();
-                data.put("type", "new_message");
+            data.put("type", "new_message");
             data.put("senderId", senderId.toString());
+            data.put("senderName", senderName);
+            data.put("messagePreview", preview);
 
             sendNotificationToUser(
                     recipientId,
-                    "New Message",
-                    senderName + ": " + preview,
+                    "New Message from " + senderName,
+                    preview,
                     data
             );
 
-            log.info("[FCM] 📬 Chat notification sent to user {}", recipientId);
+            log.info("[FCM] 📬 Chat notification sent to user {} with sender: {}", recipientId, senderName);
         } catch (Exception e) {
             log.error("[FCM] Error in onNewMessage: {}", e.getMessage());
         }

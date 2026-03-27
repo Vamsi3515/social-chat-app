@@ -19,8 +19,6 @@ import 'theme/app_theme.dart';
 import 'theme/theme_provider.dart';
 import 'services/call_overlay_manager.dart';
 import 'widgets/minimized_call_overlay.dart';
-import 'services/app_lock_service.dart';
-import 'widgets/app_lock_overlay.dart';
 
 class MyApp extends ConsumerWidget {
   const MyApp({super.key});
@@ -28,24 +26,7 @@ class MyApp extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final themeMode = ref.watch(themeModeProvider);
-    final appLockService = AppLockService();
-    
-    return provider.ChangeNotifierProvider<AppLockService>.value(
-      value: appLockService,
-      child: _AppWithLock(themeMode: themeMode, ref: ref),
-    );
-  }
-}
 
-class _AppWithLock extends ConsumerWidget {
-  final ThemeMode themeMode;
-  final WidgetRef ref;
-  
-  const _AppWithLock({required this.themeMode, required this.ref});
-
-  @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final appLockService = provider.Provider.of<AppLockService>(context);
     // Use selector to watch only modal state, not full appNav (avoids full rebuilds)
     final openModal = ref.watch(appStateProvider.select((nav) => nav.openModal));
     
@@ -83,12 +64,6 @@ class _AppWithLock extends ConsumerWidget {
                   context: context,
                   callPayload: callPayload!,
                   isVideo: callPayload['isVideo'] as bool? ?? false,
-                ),
-              // 🔐 APP LOCK OVERLAY - Shows when app is locked (on top of everything)
-              if (appLockService.isLocked)
-                AppLockOverlay(
-                  isAuthenticating: appLockService.isAuthenticating,
-                  onUnlock: () => appLockService.authenticate(),
                 ),
             ],
           ),
