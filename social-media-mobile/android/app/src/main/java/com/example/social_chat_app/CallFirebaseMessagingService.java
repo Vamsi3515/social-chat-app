@@ -59,8 +59,9 @@ public class CallFirebaseMessagingService extends FirebaseMessagingService {
                     stopCallNotification();
                     break;
                 default:
-                    System.out.println(TAG + " ℹ️ Non-call data message received (type=" + type + "), showing standard notification");
-                    showStandardNotification(remoteMessage);
+                    // Non-call notifications are handled by Flutter FirebaseMessagingService
+                    // to avoid duplicate notifications from parallel native + Flutter handlers.
+                    System.out.println(TAG + " ℹ️ Non-call message ignored by native call service (type=" + type + ")");
             }
         } finally {
             if (wakeLock != null && wakeLock.isHeld()) {

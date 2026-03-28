@@ -139,7 +139,7 @@ class MyApp extends ConsumerWidget {
       case ModalScreen.notifications:
         return const NotificationsScreen();
       case ModalScreen.followers:
-        // Get current user ID for followers list
+        // 🔴 FIX: Show followers screen with follow requests integrated
         return FutureBuilder<int?>(
           future: ApiService.getUserId(),
           builder: (context, snapshot) {

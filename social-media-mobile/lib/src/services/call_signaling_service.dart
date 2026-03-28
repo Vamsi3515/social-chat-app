@@ -186,12 +186,14 @@ class CallSignalingService {
           final fromUserId = payload['fromUserId'] as int?;
           final toUserId = payload['toUserId'] as int?;
           final channelName = payload['channelName'] as String?;
+          final callerName = payload['actorUsername'] as String? ?? 'Unknown Caller';
           final myUserId = _cachedUserId;
           
           print('[CallSignalingService] 📵 ============ CALL_REJECT/CALL_END RECEIVED ============');
           print('[CallSignalingService] 📵 type=$type');
           print('[CallSignalingService] 📵 fromUserId=$fromUserId toUserId=$toUserId');
           print('[CallSignalingService] 📵 channelName=$channelName');
+          print('[CallSignalingService] 📵 callerName=$callerName');
           print('[CallSignalingService] 📵 myUserId=$myUserId');
           print('[CallSignalingService] 📵 currentState=${cm.currentState}');
           
@@ -207,9 +209,9 @@ class CallSignalingService {
 
             if (type == 'CALL_REJECT' && fromUserId != null) {
               // Call was rejected - show missed call notification
-              print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for caller: $fromUserId');
+              print('[CallSignalingService] 📵 Call rejected - showing MISSED CALL notification for: $callerName (ID: $fromUserId)');
               // Use CallStateManager to properly handle the sequence
-              await cm.handleCallRejected(fromUserId, 'Missed Call');
+              await cm.handleCallRejected(fromUserId, callerName);
               // handleCallRejected already calls reset()
             } else {
               // Call ended - just cleanup

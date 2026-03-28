@@ -128,9 +128,22 @@ class _ChatsScreenState extends State<ChatsScreen> with AutomaticKeepAliveClient
           }
         }
         
-        // Reload conversations
-        setState(() {
-          _conversationsFuture = _loadConversations();
+        // 🔴 FIX: Load new conversations WITHOUT reassigning _conversationsFuture
+        // This prevents re-showing loader when new messages arrive
+        // The FutureBuilder stays in "done" state; only the list data updates
+        _loadConversations().then((newConversations) {
+          if (mounted) {
+            setState(() {
+              _conversations = newConversations;
+              _filteredConversations = newConversations;
+              
+              // Update tracking after reloading
+              _lastKnownConversationUserIds = newConversations.map((c) => c.userId).toSet();
+              for (final conv in newConversations) {
+                _lastMessageContentByUser[conv.userId] = conv.lastMessage;
+              }
+            });
+          }
         });
       } else {
         // Even if we don't reload, update the tracking for next comparison

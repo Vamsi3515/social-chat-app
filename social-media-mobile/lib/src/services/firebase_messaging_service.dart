@@ -13,6 +13,8 @@ import '../screens/chats/chat_screen.dart';
 import '../screens/post_detail/post_detail_screen.dart';
 import '../screens/profile/user_profile_screen.dart';
 import '../navigation/root_navigator_key.dart';
+import 'package:uuid/uuid.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 
 /// Handle background messages - MUST be top-level function with @pragma
 /// This is called by native Firebase code
@@ -62,18 +64,123 @@ class FirebaseMessagingService {
 
   /// Force sync FCM token after login (Critical for switching accounts)
   static Future<void> syncTokenAfterLogin() async {
-    print('[FCM] 🔄 Force syncing FCM token after login...');
+    print('[FCM] 🔄 ========== STARTING TOKEN SYNC AFTER LOGIN ==========');
     try {
-      final token = await _firebaseMessaging.getToken();
-      if (token != null && token.isNotEmpty) {
-        print('[FCM] 🔑 Found token, sending to backend for current user...');
-        await ApiService.saveFCMToken(token);
-        print('[FCM] ✅ FCM token synced for new user');
+      // Ensure token generation is enabled (it may be disabled on logout)
+      print('[FCM] 🔄 Step 1: Enabling auto-init...');
+      await _firebaseMessaging.setAutoInitEnabled(true);
+      print('[FCM] ✅ Auto-init enabled');
+
+      // Ensure handlers/channels are restored when user logs in again without app restart
+      print('[FCM] 🔄 Step 2: Checking if Firebase initialized...');
+      if (!_isInitialized) {
+        print('[FCM] ⚠️ Not initialized yet, calling initializeFirebase()...');
+        await initializeFirebase();
+        print('[FCM] ✅ Firebase initialized');
       } else {
-        print('[FCM] ❌ No token found to sync');
+        print('[FCM] ℹ️ Already initialized');
+      }
+
+      // Give Play Services a moment to initialize (especially on real devices)
+      print('[FCM] 🔄 Step 2.5: Waiting for Play Services to initialize (2 seconds)...');
+      await Future.delayed(const Duration(seconds: 2));
+      print('[FCM] ✅ Wait complete');
+
+      print('[FCM] 🔄 Step 3: Getting FCM token (with retry)...');
+      String? token;
+      int retries = 0;
+      const maxRetries = 3;
+      
+      while (retries < maxRetries && (token == null || token.isEmpty)) {
+        try {
+          retries++;
+          print('[FCM] 🔄 Token fetch attempt $retries/$maxRetries...');
+          token = await _firebaseMessaging.getToken();
+          
+          if (token != null && token.isNotEmpty) {
+            print('[FCM] ✅ Token retrieved on attempt $retries: ${token.length} chars');
+            print('[FCM] Token preview: ${token.substring(0, 20)}...');
+            break; // Success, exit loop
+          } else {
+            print('[FCM] ⚠️ Attempt $retries returned null/empty token');
+            if (retries < maxRetries) {
+              print('[FCM] ⏳ Waiting 1.5 seconds before retry...');
+              await Future.delayed(const Duration(milliseconds: 1500));
+            }
+          }
+        } catch (e) {
+          print('[FCM] ⚠️ Attempt $retries failed: $e');
+          if (retries < maxRetries) {
+            print('[FCM] ⏳ Waiting 1.5 seconds before retry...');
+            await Future.delayed(const Duration(milliseconds: 1500));
+          }
+        }
+      }
+
+      // Fallback: force token regeneration if still null/empty
+      if (token == null || token.isEmpty) {
+        print('[FCM] ⚠️ All retries exhausted, attempting token regeneration...');
+        try {
+          await _firebaseMessaging.deleteToken();
+          print('[FCM] ✅ Old token deleted');
+          await Future.delayed(const Duration(seconds: 1));
+          token = await _firebaseMessaging.getToken();
+          print('[FCM] 🔑 New token after delete: ${token != null ? 'YES (${token.length} chars)' : 'NULL'}');
+          if (token != null) {
+            print('[FCM] Token preview: ${token.substring(0, 20)}...');
+          }
+        } catch (regenerateError) {
+          print('[FCM] ❌ Token regeneration failed: $regenerateError');
+        }
+      }
+
+      if (token != null && token.isNotEmpty) {
+        print('[FCM] 🔄 Step 4: Sending token to backend...');
+        print('[FCM] Token length: ${token.length}');
+        await ApiService.saveFCMToken(token);
+        print('[FCM] ✅ ========== TOKEN SYNC COMPLETE ==========');
+      } else {
+        print('[FCM] ❌ NO TOKEN AVAILABLE AFTER ALL ATTEMPTS! Cannot sync');
+        print('[FCM] ⚠️ Fallback: Generating local UUID as placeholder token...');
+        
+        // Fallback: Generate a local UUID if Firebase fails completely (better than nothing)
+        try {
+          // Use device ID + timestamp as fallback token
+          final deviceId = await _getDeviceId();
+          final fallbackToken = 'local_${deviceId}_${DateTime.now().millisecondsSinceEpoch}';
+          print('[FCM] 🆔 Generated fallback token: $fallbackToken');
+          await ApiService.saveFCMToken(fallbackToken);
+          print('[FCM] ✅ Fallback token saved');
+        } catch (fallbackError) {
+          print('[FCM] ❌ Fallback also failed: $fallbackError');
+        }
+        
+        print('[FCM] ❌ ========== TOKEN SYNC FAILED ==========');
       }
     } catch (e) {
-      print('[FCM] ❌ Error syncing token after login: $e');
+      print('[FCM] ❌ ERROR DURING TOKEN SYNC: $e');
+      print('[FCM] ❌ Stack trace: ${StackTrace.current}');
+      print('[FCM] ❌ ========== TOKEN SYNC FAILED WITH EXCEPTION ==========');
+    }
+  }
+
+  /// Get device ID as fallback
+  static Future<String> _getDeviceId() async {
+    try {
+      // Try to get device ID from SharedPreferences if we've cached it
+      final prefs = await SharedPreferences.getInstance();
+      String? cachedId = prefs.getString('_device_id');
+      if (cachedId != null && cachedId.isNotEmpty) {
+        return cachedId;
+      }
+      
+      // Generate a new one
+      final uuid = const Uuid().v4();
+      await prefs.setString('_device_id', uuid);
+      return uuid;
+    } catch (e) {
+      print('[FCM] ⚠️ Could not get device ID: $e');
+      return 'unknown_device';
     }
   }
 
@@ -184,6 +291,13 @@ class FirebaseMessagingService {
         onDidReceiveBackgroundNotificationResponse: _handleNotificationTap,
       );
 
+      // Explicit Android 13+ runtime permission request (device-level notifications)
+      final androidImpl = _localNotifications
+          .resolvePlatformSpecificImplementation<
+              AndroidFlutterLocalNotificationsPlugin>();
+      final granted = await androidImpl?.requestNotificationsPermission();
+      print('[FCM] 🔐 Android notifications permission granted: $granted');
+
       print('[FCM] ✅ Local notifications initialized');
 
       // Create notification channels for Android
@@ -263,17 +377,18 @@ class FirebaseMessagingService {
 
   /// Setup message handlers for different states
   static void _setupMessageHandlers() {
-    print('[FCM] 🔧 Setting up message handlers...');
+    print('[FCM] 🔧 ========== SETTING UP MESSAGE HANDLERS ==========');
 
     // Handle foreground messages (app is open)
     FirebaseMessaging.onMessage.listen((RemoteMessage message) {
-      print('[FCM] 📬 FOREGROUND MESSAGE RECEIVED: ${message.messageId}');
+      print('[FCM] 📬 ========== FOREGROUND MESSAGE RECEIVED ==========');
+      print('[FCM] Message ID: ${message.messageId}');
       print('[FCM] Title: ${message.notification?.title}');
       print('[FCM] Body: ${message.notification?.body}');
+      print('[FCM] Data keys: ${message.data.keys.toList()}');
       print('[FCM] Data: ${message.data}');
-      print('[FCM] DEBUG: Notification object: ${message.notification}');
-      print('[FCM] DEBUG: Has title? ${message.notification?.title != null}');
-      print('[FCM] DEBUG: Has body? ${message.notification?.body != null}');
+      print('[FCM] Message type: ${message.data['type'] ?? 'UNKNOWN'}');
+      print('[FCM] ℹ️ Will now show local notification...');
 
       // Show our local notification (don't rely on system notification)
       _showLocalNotification(
@@ -282,18 +397,23 @@ class FirebaseMessagingService {
         message.data,
         message.notification?.android?.smallIcon,
       );
-      print('[FCM] ✅ Foreground message processed and local notification shown');
+      print('[FCM] ✅ Foreground message processed');
     });
 
     // Handle background message tap (app is in background/terminated)
     FirebaseMessaging.onMessageOpenedApp.listen((RemoteMessage message) {
-      print('[FCM] 📲 App opened from notification: ${message.messageId}');
+      print('[FCM] 📲 ========== APP OPENED FROM NOTIFICATION ==========');
+      print('[FCM] Message ID: ${message.messageId}');
       print('[FCM] Data: ${message.data}');
       _handleMessageOpenedApp(message);
+      print('[FCM] ✅ Message opened app callback processed');
     });
 
-    // Handle background messages (app is terminated)
-    FirebaseMessaging.onBackgroundMessage(_handleBackgroundMessage);
+    print('[FCM] 🔧 ========== MESSAGE HANDLERS SETUP COMPLETE ==========');
+
+    // Background handler is registered once in initializeFirebase()
+    // using top-level _firebaseMessagingBackgroundHandler.
+
 
     print('[FCM] ✅ Message handlers registered');
   }
@@ -424,9 +544,11 @@ class FirebaseMessagingService {
       final titleLower = title.toLowerCase();
       final bodyLower = body.toLowerCase();
       
-      print('[FCM] DEBUG: Checking notification type: $notificationType');
-      print('[FCM] DEBUG: Title: $title, Body: $body');
-      print('[FCM] DEBUG: Full data map: $data');
+      print('[FCM] 🔔 ========== _showLocalNotification() ==========');
+      print('[FCM] Type: $notificationType');
+      print('[FCM] Title: "$title"');
+      print('[FCM] Body: "$body"');
+      print('[FCM] Data: $data');
       
       // � BUG FIX #3: COMPLETELY BLOCK ALL call-related Firebase notifications
       // Any message even remotely related to calls gets blocked completely
@@ -482,22 +604,39 @@ class FirebaseMessagingService {
       if (_currentActiveChatId != null && 
          (data['type'] == 'chat' || data['type'] == 'MESSAGE' || data['type'] == 'new_message')) {
             final senderId = int.tryParse(data['senderId']?.toString() ?? '0');
+            print('[FCM] 📱 Chat message check: senderId=$senderId, activeChatId=$_currentActiveChatId');
             if (senderId != 0 && senderId == _currentActiveChatId) {
-                print('[FCM] 🔕 Suppressing CHAT notification from active chat user: $senderId');
+                print('[FCM] 🔕 SUPPRESSED: User is viewing this chat - no notification needed');
                 // We still let the data process if needed but we DO NOT show the local notification
                 return;
+            } else {
+              print('[FCM] ✅ Different sender - will show notification');
             }
       }
+
+      print('[FCM] ✅ Passing suppression checks - showing notification');
 
       // Determine channel and sound based on notification type
       String channelId = 'default_channel';
       String channelName = 'Notifications';
       AndroidNotificationDetails androidDetails;
       
-      // Notification sound for other types (messages, follows, likes, comments, replies, etc.)
+      // ✅ For message notifications, use senderName and messagePreview from data
+      String displayTitle = title;
+      String displayBody = body;
+      
       if (data['type'] == 'MESSAGE' || data['type'] == 'new_message') {
         channelId = 'chat_channel';
         channelName = 'Chat Messages';
+        
+        // Extract sender name and message preview from data
+        final senderName = data['senderName'] as String? ?? 'New Message';
+        final messagePreview = data['messagePreview'] as String? ?? '';
+        
+        displayTitle = senderName;
+        displayBody = messagePreview;
+        
+        print('[FCM] 💬 Message notification: sender=$senderName, preview=$messagePreview');
       } else if (data['type'] == 'FOLLOW' || data['type'] == 'LIKE' || data['type'] == 'COMMENT' || data['type'] == 'REPLY') {
         channelId = 'interaction_channel';
         channelName = 'Interactions';
@@ -536,10 +675,11 @@ class FirebaseMessagingService {
       int notificationId = DateTime.now().millisecond;
 
       print('[FCM] DEBUG: About to show notification with ID: $notificationId');
+      print('[FCM] 🔔 Title: "$displayTitle" | Body: "$displayBody"');
       await _localNotifications.show(
         notificationId,
-        title,
-        body,
+        displayTitle,
+        displayBody,
         notificationDetails,
         payload: jsonEncode(data),
       );

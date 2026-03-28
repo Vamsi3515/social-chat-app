@@ -7,6 +7,7 @@ import '../../services/post_service.dart';
 import '../../services/api_service.dart';
 import '../../components/unread_badge.dart';
 import '../../services/badge_prefs.dart';
+import '../../services/notification_service.dart';
 import '../../state/app_state_manager.dart';
 
 class HomeScreen extends ConsumerStatefulWidget {
@@ -17,10 +18,7 @@ class HomeScreen extends ConsumerStatefulWidget {
 }
 
 class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObserver {
-    int _notificationCount = 0;
     int _followerRequestCount = 0;
-    DateTime? _lastPausedTime;
-    bool _wasInBackground = false;
 
     @override
     void didChangeDependencies() {
@@ -30,44 +28,14 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
 
     Future<void> _loadCounts() async {
       try {
-        // Fetch notifications and count only those newer than last visit
-        final notifications = await ApiService.getNotifications(page: 0, size: 50);
-        final lastNotifVisit = await BadgePrefs.getLastNotifVisit();
-        int notifCount = 0;
-        for (final n in notifications) {
-          final createdAt = n['createdAt'];
-          if (createdAt != null) {
-            final dt = DateTime.tryParse(createdAt);
-            if (dt != null && (lastNotifVisit == null || dt.isAfter(lastNotifVisit))) {
-              notifCount++;
-            }
-          }
-        }
-        // Fetch pending follow requests newer than last visit
-        final requests = await ApiService.getFollowRequests();
-        final lastFollowReqVisit = await BadgePrefs.getLastFollowReqVisit();
-        int followReqCount = 0;
-        for (final r in requests) {
-          final createdAt = r['createdAt'];
-          if (createdAt != null) {
-            final dt = DateTime.tryParse(createdAt);
-            if (dt != null && (lastFollowReqVisit == null || dt.isAfter(lastFollowReqVisit))) {
-              followReqCount++;
-            }
-          }
-        }
-        // 🔴 FIX: Only call setState if widget is still mounted
-        if (mounted) {
-          setState(() {
-            _notificationCount = notifCount;
-            _followerRequestCount = followReqCount;
-          });
-        }
+        // 🔴 FIX: Notifications now come from NotificationService singleton
+        // No need to load from API - NotificationService handles real-time updates
+        // Just load follower requests separately
+        await _loadFollowerRequests();
       } catch (e) {
-        // 🔴 FIX: Only call setState if widget is still mounted
+        print('[HomeScreen] Error loading counts: $e');
         if (mounted) {
           setState(() {
-            _notificationCount = 0;
             _followerRequestCount = 0;
           });
         }
@@ -79,34 +47,87 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
   void initState() {
     super.initState();
     WidgetsBinding.instance.addObserver(this);
+    
+    // 🔴 FIX: Listen to NotificationService singleton for real-time updates
+    // When notifications arrive, also refresh follower request count
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      try {
+        final notificationService = NotificationService();
+        notificationService.addListener(_onNotificationsChanged);
+      } catch (e) {
+        print('[HomeScreen] Error adding notification listener: $e');
+      }
+    });
+  }
+
+  /// Called when NotificationService changes (new notifications or follower requests)
+  /// Called when NotificationService changes (new notifications arrive)
+  void _onNotificationsChanged() {
+    if (mounted) {
+      // Reload follower requests to keep badge in sync when notifications arrive
+      _loadFollowerRequests();
+      
+      // Force rebuild to show updated notification badge from singleton
+      setState(() {
+        // Trigger rebuild - notification count comes from NotificationService singleton
+      });
+    }
+  }
+
+  /// Load only follower request count (used as listener callback)
+  Future<void> _loadFollowerRequests() async {
+    try {
+      final requests = await ApiService.getFollowRequests();
+      final lastFollowReqVisit = await BadgePrefs.getLastFollowReqVisit();
+      int followReqCount = 0;
+      for (final r in requests) {
+        final createdAt = r['createdAt'];
+        if (createdAt != null) {
+          final dt = DateTime.tryParse(createdAt);
+          if (dt != null && (lastFollowReqVisit == null || dt.isAfter(lastFollowReqVisit))) {
+            followReqCount++;
+          }
+        }
+      }
+      if (mounted) {
+        setState(() {
+          _followerRequestCount = followReqCount;
+        });
+      }
+    } catch (e) {
+      print('[HomeScreen] Error loading follower requests: $e');
+      if (mounted) {
+        setState(() {
+          _followerRequestCount = 0;
+        });
+      }
+    }
   }
 
   @override
   void dispose() {
+    // 🔴 FIX: Remove notification listener when widget is disposed
+    try {
+      final notificationService = NotificationService();
+      notificationService.removeListener(_onNotificationsChanged);
+    } catch (e) {
+      // Ignore errors during dispose
+    }
     WidgetsBinding.instance.removeObserver(this);
     super.dispose();
   }
 
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
-    // Track when app goes to background
-    if (state == AppLifecycleState.paused) {
-      _lastPausedTime = DateTime.now();
-      _wasInBackground = true;
-    }
-    
-    // Only refresh if app was truly in background for more than 3 seconds
-    // This prevents refresh when just opening notification shade
-    if (state == AppLifecycleState.resumed && mounted && _wasInBackground) {
-      if (_lastPausedTime != null) {
-        final duration = DateTime.now().difference(_lastPausedTime!);
-        // Only reload if app was in background for more than 3 seconds
-        if (duration.inSeconds > 3) {
-          ref.read(postProvider.notifier).loadPosts();
-        }
-      }
-      _wasInBackground = false;
-    }
+    // 🔴 FIX: Disable automatic refresh on app lifecycle
+    // Posts should only refresh on manual pull-to-refresh, not when:
+    // - Opening settings/notifications (lifecycle pause)
+    // - Toggling bluetooth/internet (lifecycle pause)
+    // - Opening system dialogs (lifecycle pause)
+    // Users can manually pull-to-refresh if they want new posts
+    //
+    // OLD BEHAVIOR: Auto-refresh after 3+ seconds in background
+    // NEW BEHAVIOR: Never auto-refresh, only on manual pull-to-refresh
   }
 
   @override
@@ -153,34 +174,40 @@ class _HomeScreenState extends ConsumerState<HomeScreen> with WidgetsBindingObse
                   },
                 ),
                 const SizedBox(width: 8),
-                // Notifications icon (bell) first, then followers icon (person_add)
-                Stack(
-                  alignment: Alignment.topRight,
-                  children: [
-                    IconButton(
-                      icon: const Icon(Icons.notifications, size: 28),
-                      tooltip: 'Notifications',
-                      onPressed: () async {
-                        if (mounted) {
-                          await BadgePrefs.setLastNotifVisit(DateTime.now());
-                          ref.read(appStateProvider.notifier).openModal(ModalScreen.notifications);
-                          if (mounted) {
-                            setState(() {
-                              _notificationCount = 0;
-                            });
-                          }
-                        }
-                      },
-                    ),
-                    if (_notificationCount > 0)
-                      Positioned(
-                        right: 2,
-                        top: 2,
-                        child: UnreadBadge(count: _notificationCount),
-                      ),
-                  ],
+                // Notifications icon (bell) - gets unread count from NotificationService singleton
+                Builder(
+                  builder: (context) {
+                    // Get current notification count from singleton
+                    final notificationService = NotificationService();
+                    final notifCount = notificationService.unreadCount;
+                    
+                    return Stack(
+                      alignment: Alignment.topRight,
+                      children: [
+                        IconButton(
+                          icon: const Icon(Icons.notifications, size: 28),
+                          tooltip: 'Notifications',
+                          onPressed: () async {
+                            if (mounted) {
+                              await BadgePrefs.setLastNotifVisit(DateTime.now());
+                              ref.read(appStateProvider.notifier).openModal(ModalScreen.notifications);
+                              // 🔴 FIX: Mark notifications as read via NotificationService
+                              notificationService.markAsRead();
+                            }
+                          },
+                        ),
+                        if (notifCount > 0)
+                          Positioned(
+                            right: 2,
+                            top: 2,
+                            child: UnreadBadge(count: notifCount),
+                          ),
+                      ],
+                    );
+                  },
                 ),
                 const SizedBox(width: 8),
+                // Followers icon - loads follower request count (attempt real-time or reload on app resume)
                 Stack(
                   alignment: Alignment.topRight,
                   children: [

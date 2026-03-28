@@ -67,6 +67,7 @@ public class CallSignalingController {
                 rejectionPayload.put("fromUserId", recipientUserId);
                 rejectionPayload.put("toUserId", senderUserId);
                 rejectionPayload.put("reason", "blocked");
+                rejectionPayload.put("actorUsername", "Unknown"); // Blocked user, don't reveal identity
                 Map<String, Object> rejection = new java.util.HashMap<>();
                 rejection.put("type", "CALL_REJECT");
                 rejection.put("payload", rejectionPayload);
