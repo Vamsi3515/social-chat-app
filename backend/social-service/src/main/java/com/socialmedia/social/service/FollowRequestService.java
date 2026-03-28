@@ -40,7 +40,7 @@ public class FollowRequestService {
             throw new IllegalArgumentException("Already following this user");
         }
 
-        if (followRequestRepository.existsByRequesterIdAndTargetId(requesterId, targetId)) {
+        if (followRequestRepository.existsByRequesterIdAndReceiverId(requesterId, targetId)) {
             throw new IllegalArgumentException("Follow request already sent");
         }
 
@@ -57,7 +57,7 @@ public class FollowRequestService {
 
     @Transactional(readOnly = true)
     public Page<FollowRequestResponse> getIncomingRequests(Long targetId, Pageable pageable) {
-        Page<FollowRequest> page = followRequestRepository.findByTargetIdOrderByCreatedAtDesc(targetId, pageable);
+        Page<FollowRequest> page = followRequestRepository.findByReceiverIdOrderByCreatedAtDesc(targetId, pageable);
 
         List<Long> requesterIds = page.getContent().stream().map(FollowRequest::getRequesterId).collect(Collectors.toList());
         final var profiles = userProfileService.getUserProfilesByIds(requesterIds, targetId);
@@ -85,7 +85,7 @@ public class FollowRequestService {
     @Transactional
     public void acceptRequest(Long requestId, Long targetId) {
         FollowRequest fr = followRequestRepository.findById(requestId).orElseThrow(() -> new RuntimeException("Follow request not found"));
-        if (!fr.getTargetId().equals(targetId)) {
+        if (!fr.getReceiverId().equals(targetId)) {
             throw new IllegalArgumentException("Not authorized to accept this request");
         }
 
@@ -105,7 +105,7 @@ public class FollowRequestService {
     @Transactional
     public void declineRequest(Long requestId, Long targetId) {
         FollowRequest fr = followRequestRepository.findById(requestId).orElseThrow(() -> new RuntimeException("Follow request not found"));
-        if (!fr.getTargetId().equals(targetId)) {
+        if (!fr.getReceiverId().equals(targetId)) {
             throw new IllegalArgumentException("Not authorized to decline this request");
         }
         followRequestRepository.delete(fr);
@@ -113,7 +113,7 @@ public class FollowRequestService {
 
     @Transactional(readOnly = true)
     public boolean hasPendingRequest(Long requesterId, Long targetId) {
-        boolean exists = followRequestRepository.existsByRequesterIdAndTargetId(requesterId, targetId);
+        boolean exists = followRequestRepository.existsByRequesterIdAndReceiverId(requesterId, targetId);
         System.out.println("[FOLLOW REQUEST CHECK] requesterId: " + requesterId + ", targetId: " + targetId + ", hasPending: " + exists);
         return exists;
     }

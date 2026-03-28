@@ -8,7 +8,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import java.util.Optional;
 
 public interface FollowRequestRepository extends JpaRepository<FollowRequest, Long> {
-    boolean existsByRequesterIdAndTargetId(Long requesterId, Long targetId);
-    Page<FollowRequest> findByTargetIdOrderByCreatedAtDesc(Long targetId, Pageable pageable);
-    Optional<FollowRequest> findByRequesterIdAndTargetId(Long requesterId, Long targetId);
+    boolean existsByRequesterIdAndReceiverId(Long requesterId, Long receiverId);
+    Page<FollowRequest> findByReceiverIdOrderByCreatedAtDesc(Long receiverId, Pageable pageable);
+    Optional<FollowRequest> findByRequesterIdAndReceiverId(Long requesterId, Long receiverId);
 }

@@ -29,7 +29,7 @@ public class FollowRequest {
     private Long requesterId;
 
     @Column(name = "receiver_id", nullable = false)
-    private Long targetId; // Keeping the Java name 'targetId' but mapping to 'receiver_id'
+    private Long receiverId; // Maps to database column 'receiver_id' (the target user receiving the request)
 
     @Column(name = "status", nullable = false, length = 20)
     private String status = "PENDING"; // Added to match SQL schema
@@ -38,9 +38,9 @@ public class FollowRequest {
     @Column(name = "created_at", nullable = false, updatable = false)
     private LocalDateTime createdAt;
 
-    public FollowRequest(Long requesterId, Long targetId) {
+    public FollowRequest(Long requesterId, Long receiverId) {
         this.requesterId = requesterId;
-        this.targetId = targetId;
+        this.receiverId = receiverId;
         this.status = "PENDING";
     }
 }

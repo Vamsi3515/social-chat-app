@@ -22,7 +22,7 @@ class UserProfileScreen extends ConsumerStatefulWidget {
   ConsumerState<UserProfileScreen> createState() => _UserProfileScreenState();
 }
 
-class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
+class _UserProfileScreenState extends ConsumerState<UserProfileScreen> with WidgetsBindingObserver {
   bool _isLoading = true;
   String? _errorMessage;
 
@@ -40,6 +40,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
   bool _followRequested = false;
   int? _currentUserId;
   bool _isPrivate = false;
+  
+  // 🔴 FIX: Track if returning from requests screen
+  bool _justReturned = false;
 
   @override
   void initState() {
@@ -48,6 +51,9 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     // from a screen that already knows a request was sent.
     _followRequested = widget.initialFollowRequested;
     _loadUserProfile();
+    
+    // 🔴 FIX: Listen for app lifecycle changes to refresh follow status
+    WidgetsBinding.instance.addObserver(this);
   }
 
   Future<void> _loadUserProfile() async {
@@ -139,6 +145,30 @@ class _UserProfileScreenState extends ConsumerState<UserProfileScreen> {
     } catch (e) {
       print('Error loading user posts: $e');
     }
+  }
+  
+  // 🔴 FIX: Add lifecycle management to refresh follow status
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+  
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    // Refresh follow status when returning from requests screen (declined/accepted)
+    if (state == AppLifecycleState.resumed && mounted && _justReturned) {
+      print('[LIFECYCLE] App resumed - refreshing follow status for userId=${widget.userId}');
+      _checkFollowStatus();
+      _justReturned = false;
+    }
+  }
+  
+  @override
+  void deactivate() {
+    // 🔴 FIX: Mark that we're leaving screen (might be visiting requests screen next)
+    _justReturned = true;
+    super.deactivate();
   }
 
   Future<void> _checkFollowStatus() async {

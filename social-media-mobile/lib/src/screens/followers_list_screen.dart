@@ -24,7 +24,9 @@ class FollowersListScreen extends ConsumerStatefulWidget {
 class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
   late Future<List<Map<String, dynamic>>> _listFuture;
   late Future<int> _currentUserIdFuture;
+  late Future<List<Map<String, dynamic>>> _followRequestsFuture;
   int? currentUserId;
+  List<Map<String, dynamic>> _followRequests = [];
   final Set<int> _requestedIds = {}; // locally track outgoing requests
 
   @override
@@ -34,6 +36,25 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
     _listFuture = widget.isFollowing
         ? ApiService.getFollowers(widget.userId)
         : ApiService.getFollowing(widget.userId);
+    
+    // 🔴 FIX: Load follow requests to show in this screen
+    _followRequestsFuture = _loadFollowRequests();
+  }
+  
+  /// 🔴 FIX: Load incoming follow requests for current user
+  Future<List<Map<String, dynamic>>> _loadFollowRequests() async {
+    try {
+      final requests = await ApiService.getFollowRequests();
+      if (mounted) {
+        setState(() {
+          _followRequests = requests;
+        });
+      }
+      return requests;
+    } catch (e) {
+      print('Error loading follow requests: $e');
+      return [];
+    }
   }
 
   Future<int> _loadCurrentUserId() async {
@@ -180,10 +201,128 @@ class _FollowersListScreenState extends ConsumerState<FollowersListScreen> {
             }
 
             final list = snapshot.data ?? [];
+            
+            // 🔴 FIX: Calculate total item count = follow requests + followers
+            final totalItems = _followRequests.length + list.length;
+            
             return ListView.builder(
-              itemCount: list.length,
+              itemCount: totalItems,
               itemBuilder: (context, index) {
-                final user = list[index];
+                // 🔴 FIX: Show follow requests first with accept/decline buttons
+                if (index < _followRequests.length) {
+                  final request = _followRequests[index];
+                  final requester = request['requester'] as Map<String, dynamic>? ?? {};
+                  final requesterId = requester['userId'] as int? ?? 0;
+                  final displayName = requester['fullName'] ?? requester['username'] ?? 'Unknown';
+                  final profilePic = requester['profilePictureUrl'] as String?;
+                  final requestId = request['id'] as int? ?? 0;
+                  
+                  return Container(
+                    margin: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+                    padding: const EdgeInsets.all(12),
+                    decoration: BoxDecoration(
+                      color: theme.cardColor,
+                      borderRadius: BorderRadius.circular(12),
+                      border: Border.all(color: Colors.green, width: 1.5),
+                    ),
+                    child: Row(
+                      children: [
+                        // Avatar
+                        CircleAvatar(
+                          radius: 28,
+                          backgroundColor: Colors.grey[300],
+                          backgroundImage: profilePic != null && profilePic.isNotEmpty
+                              ? NetworkImage(profilePic)
+                              : null,
+                          child: profilePic == null || profilePic.isEmpty
+                              ? Text(displayName.isNotEmpty ? displayName[0].toUpperCase() : '?',
+                                  style: const TextStyle(color: Colors.white, fontWeight: FontWeight.bold))
+                              : null,
+                        ),
+                        const SizedBox(width: 12),
+                        // Name & request message
+                        Expanded(
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: [
+                              Text(
+                                displayName,
+                                style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w700),
+                                maxLines: 1,
+                                overflow: TextOverflow.ellipsis,
+                              ),
+                              const SizedBox(height: 4),
+                              Text(
+                                'Wants to follow you',
+                                style: theme.textTheme.bodySmall?.copyWith(color: Colors.grey[600]),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(width: 8),
+                        // Accept button
+                        ElevatedButton(
+                          style: ElevatedButton.styleFrom(
+                            backgroundColor: Colors.green,
+                            minimumSize: const Size(60, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () async {
+                            try {
+                              await ApiService.respondFollowRequest(requestId, true);
+                              if (mounted) {
+                                setState(() {
+                                  _followRequests.removeAt(index);
+                                  _followRequestsFuture = _loadFollowRequests();
+                                });
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Request accepted')),
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error: $e')),
+                              );
+                            }
+                          },
+                          child: const Text('Accept', style: TextStyle(fontSize: 12, color: Colors.white)),
+                        ),
+                        const SizedBox(width: 6),
+                        // Decline button
+                        OutlinedButton(
+                          style: OutlinedButton.styleFrom(
+                            side: const BorderSide(color: Colors.grey),
+                            minimumSize: const Size(60, 36),
+                            padding: const EdgeInsets.symmetric(horizontal: 12),
+                          ),
+                          onPressed: () async {
+                            try {
+                              await ApiService.respondFollowRequest(requestId, false);
+                              if (mounted) {
+                                setState(() {
+                                  _followRequests.removeAt(index);
+                                  _followRequestsFuture = _loadFollowRequests();
+                                });
+                              }
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                const SnackBar(content: Text('Request declined')),
+                              );
+                            } catch (e) {
+                              ScaffoldMessenger.of(context).showSnackBar(
+                                SnackBar(content: Text('Error: $e')),
+                              );
+                            }
+                          },
+                          child: const Text('Decline', style: TextStyle(fontSize: 12)),
+                        ),
+                      ],
+                    ),
+                  );
+                }
+                
+                // Show followers list after follow requests
+                final followerIndex = index - _followRequests.length;
+                final user = list[followerIndex];
                 final userId =
                     user['userId'] as int? ?? user['id'] as int? ?? 0;
                 

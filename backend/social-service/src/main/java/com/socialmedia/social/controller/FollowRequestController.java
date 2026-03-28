@@ -28,11 +28,39 @@ public class FollowRequestController {
     @Operation(summary = "Send a follow request to a user")
     @ApiResponses({@ApiResponse(responseCode = "200", description = "Request created"), @ApiResponse(responseCode = "400", description = "Invalid request")})
     public ResponseEntity<Map<String, String>> sendRequest(@PathVariable Long userId, @RequestAttribute("userId") Long requesterId) {
-        followRequestService.sendFollowRequest(requesterId, userId);
-        Map<String, String> resp = new HashMap<>();
-        resp.put("message", "Follow request sent");
-        resp.put("targetUserId", userId.toString());
-        return ResponseEntity.ok(resp);
+        // 🔴 FIX: Add input validation
+        if (userId == null || userId <= 0) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Invalid target user ID");
+            return ResponseEntity.badRequest().body(error);
+        }
+        if (requesterId == null || requesterId <= 0) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Not authenticated - invalid requester ID");
+            return ResponseEntity.status(401).body(error);
+        }
+        
+        try {
+            followRequestService.sendFollowRequest(requesterId, userId);
+            Map<String, String> resp = new HashMap<>();
+            resp.put("message", "Follow request sent");
+            resp.put("targetUserId", userId.toString());
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException e) {
+            // Handle validation errors from service
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            // Log unexpected errors
+            System.err.println("[ERROR] sendFollowRequest failed for requesterId=" + requesterId + ", targetId=" + userId);
+            System.err.println("[ERROR] Exception: " + e.getClass().getName() + ": " + e.getMessage());
+            e.printStackTrace();
+            
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Server error: " + e.getMessage());
+            return ResponseEntity.status(500).body(error);
+        }
     }
 
     @GetMapping
@@ -59,20 +87,44 @@ public class FollowRequestController {
     @PostMapping("/{requestId}/accept")
     @Operation(summary = "Accept a follow request")
     public ResponseEntity<Map<String, String>> accept(@PathVariable Long requestId, @RequestAttribute("userId") Long targetId) {
-        followRequestService.acceptRequest(requestId, targetId);
-        Map<String, String> resp = new HashMap<>();
-        resp.put("message", "Follow request accepted");
-        resp.put("requestId", requestId.toString());
-        return ResponseEntity.ok(resp);
+        try {
+            followRequestService.acceptRequest(requestId, targetId);
+            Map<String, String> resp = new HashMap<>();
+            resp.put("message", "Follow request accepted");
+            resp.put("requestId", requestId.toString());
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            System.err.println("[ERROR] acceptRequest failed: " + e.getMessage());
+            e.printStackTrace();
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Server error: " + e.getMessage());
+            return ResponseEntity.status(500).body(error);
+        }
     }
 
     @PostMapping("/{requestId}/decline")
     @Operation(summary = "Decline a follow request")
     public ResponseEntity<Map<String, String>> decline(@PathVariable Long requestId, @RequestAttribute("userId") Long targetId) {
-        followRequestService.declineRequest(requestId, targetId);
-        Map<String, String> resp = new HashMap<>();
-        resp.put("message", "Follow request declined");
-        resp.put("requestId", requestId.toString());
-        return ResponseEntity.ok(resp);
+        try {
+            followRequestService.declineRequest(requestId, targetId);
+            Map<String, String> resp = new HashMap<>();
+            resp.put("message", "Follow request declined");
+            resp.put("requestId", requestId.toString());
+            return ResponseEntity.ok(resp);
+        } catch (IllegalArgumentException e) {
+            Map<String, String> error = new HashMap<>();
+            error.put("error", e.getMessage());
+            return ResponseEntity.badRequest().body(error);
+        } catch (Exception e) {
+            System.err.println("[ERROR] declineRequest failed: " + e.getMessage());
+            e.printStackTrace();
+            Map<String, String> error = new HashMap<>();
+            error.put("error", "Server error: " + e.getMessage());
+            return ResponseEntity.status(500).body(error);
+        }
     }
 }

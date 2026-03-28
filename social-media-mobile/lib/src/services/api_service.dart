@@ -777,11 +777,18 @@ class ApiService {
     final email = await getEmail();
     if (email == null) throw Exception('Email not found');
 
+    // 🔴 FIX: Include JWT token in Authorization header
+    final token = await getToken();
+    final headers = {
+      'Content-Type': 'application/json',
+    };
+    if (token != null) {
+      headers['Authorization'] = 'Bearer $token';
+    }
+
     final response = await http.delete(
       Uri.parse('$baseUrl/auth/account'),
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: headers,
       body: jsonEncode({
         'email': email,
         'password': password,
