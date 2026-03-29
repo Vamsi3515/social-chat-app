@@ -401,6 +401,10 @@ public class AuthService {
             logger.warn("Failed to delete user profile from social service: {}", e.getMessage());
             // Continue with auth service deletion even if social service fails
         }
+
+        // Cleanup auth-side dependent rows first.
+        // In production, password_reset_tokens.user_id uses NO ACTION and can block user delete.
+        passwordResetTokenRepository.deleteByUser(user);
         
         // Delete user from auth database
         userRepository.delete(user);
